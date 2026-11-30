@@ -44,6 +44,7 @@ export { clock } from './clock/clock.js';
 export { mockOf } from './mocks/mock-of.js';
 
 export {
+    alertdialog,
     button,
     content,
     dialog,

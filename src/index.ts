@@ -23,6 +23,7 @@ export { clock, type PinnedClock } from './clock/clock.js';
 export { mockOf, type MockOfOptions, type MockPort } from './mocks/mock-of.js';
 
 export {
+    alertdialog,
     button,
     content,
     dialog,

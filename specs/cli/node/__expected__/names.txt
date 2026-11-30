@@ -116,6 +116,7 @@
     WebsiteSpecification
     WebsiteSpecificationOptions
     WebsiteVisitor
+    alertdialog
     banner
     button
     clock
@@ -242,6 +243,7 @@
 @jterrazz/test (browser):
     Matcher
     ProcessHandle
+    alertdialog
     anthropic
     banner
     button

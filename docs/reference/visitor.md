@@ -78,15 +78,16 @@ The two a browser adds, on the website and the component:
 | `link(name)`    | accessible name, link role    |
 | `heading(name)` | accessible name, heading role |
 
-Five more roles a visitor reads and acts on, each optionally named because a surface carries several of them and one of them usually carries no name at all:
+Six more roles a visitor reads and acts on, each optionally named because a surface carries several of them and one of them usually carries no name at all:
 
-| Target            | Locates by                                              |
-| ----------------- | ------------------------------------------------------- |
-| `dialog(name?)`   | a `<dialog>` or `role="dialog"`. A closed one is absent |
-| `status(name?)`   | a live region announcing a result                       |
-| `table(name?)`    | a table, by its caption or accessible name              |
-| `row(name?)`      | a row of a table or grid, by the text of its cells      |
-| `listitem(name?)` | an item of a list, the answer to an unnamed `<li>`      |
+| Target               | Locates by                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `dialog(name?)`      | a `<dialog>` or `role="dialog"`. A closed one is absent                                          |
+| `alertdialog(name?)` | a `role="alertdialog"`, the dialog that interrupts to ask for a confirmation; never a `dialog()` |
+| `status(name?)`      | a live region announcing a result                                                                |
+| `table(name?)`       | a table, by its caption or accessible name                                                       |
+| `row(name?)`         | a row of a table or grid, by the text of its cells                                               |
+| `listitem(name?)`    | an item of a list, the answer to an unnamed `<li>`                                               |
 
 And one role that is read where it SITS rather than where it shows:
 

@@ -11,6 +11,7 @@ export type LandmarkKind =
 
 /** The element kinds a visitor acts on. */
 export type ElementKind =
+    | 'alertdialog'
     | 'button'
     | 'dialog'
     | 'field'

@@ -65,6 +65,7 @@ describe('asWritten', () => {
 
         // Then - each is spoken as its own function, text as content()
         expect(kinds.map((kind) => asWritten({ kind }))).toStrictEqual([
+            'alertdialog()',
             'banner()',
             'button()',
             'complementary()',

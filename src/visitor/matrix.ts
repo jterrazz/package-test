@@ -26,6 +26,7 @@ export const BROWSER_TARGETS: readonly MatrixRow[] = [
     { group: 'Target', name: 'heading', probe: 'heading(' },
     { group: 'Target', name: 'link', probe: 'link(' },
     { group: 'Target', name: 'dialog', probe: 'dialog(' },
+    { group: 'Target', name: 'alertdialog', probe: 'alertdialog(' },
     { group: 'Target', name: 'status', probe: 'status(' },
     { group: 'Target', name: 'table', probe: 'table(' },
     { group: 'Target', name: 'row', probe: 'row(' },
