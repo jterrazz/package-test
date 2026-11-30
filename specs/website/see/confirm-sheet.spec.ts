@@ -1,7 +1,11 @@
-import { alertdialog, button, dialog, within } from '@jterrazz/test';
+import { alertdialog, button, described, dialog, within } from '@jterrazz/test';
+import type { Target } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.js';
+
+const sheetSays = (consequence: string): Target =>
+    described(alertdialog('Delete machine?'), consequence);
 
 describe('confirm sheet', () => {
     test('names the alertdialog a destructive action opens, and sees it leave', async () => {
@@ -17,6 +21,19 @@ describe('confirm sheet', () => {
 
         // Then - the role is its own, never a dialog's, and the page stayed silent
         expect(result.tree.text).not.toContain('alertdialog');
+        expect(result.errors.text).toBe('');
+    });
+
+    test('says what the alertdialog is described as, which no accessibility tree carries', async () => {
+        // Given - the sheet opened, read by the consequence its aria-describedby points at
+        const result = await website.visit('/confirm', async (visitor) => {
+            await visitor.click(button('Delete machine'));
+            await visitor.see(sheetSays('Its disk and its snapshots are erased.'));
+            await visitor.gone(sheetSays('Its disk is erased.'));
+        });
+
+        // Then - the tree names the sheet and shows the paragraph, never which element it describes
+        expect(result.tree.text).toContain('alertdialog "Delete machine?"');
         expect(result.errors.text).toBe('');
     });
 });

@@ -124,6 +124,7 @@
     component
     content
     contentinfo
+    described
     dialog
     directory
     disabled
@@ -254,6 +255,7 @@
     contentinfo
     defineStub
     defineStubs
+    described
     dialog
     directory
     disabled

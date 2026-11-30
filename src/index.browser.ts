@@ -69,7 +69,14 @@ export {
     search,
     within,
 } from './visitor/targets/landmarks.js';
-export { disabled, enabled, focused, selected, valued } from './visitor/targets/modifiers.js';
+export {
+    described,
+    disabled,
+    enabled,
+    focused,
+    selected,
+    valued,
+} from './visitor/targets/modifiers.js';
 
 export { match, Matcher } from './expectations/tokens/match.js';
 export { text } from './expectations/text/text-subject.browser.js';

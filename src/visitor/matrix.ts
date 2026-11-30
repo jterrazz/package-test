@@ -48,6 +48,7 @@ export const BROWSER_STATES: readonly MatrixRow[] = [
     { group: 'Target', name: 'focused', probe: 'focused(' },
     { group: 'Target', name: 'selected', probe: 'selected(' },
     { group: 'Target', name: 'valued', probe: 'valued(' },
+    { group: 'Target', name: 'described', probe: 'described(' },
     { group: 'Target', name: 'disabled', probe: 'disabled(' },
     { group: 'Target', name: 'enabled', probe: 'enabled(' },
 ];

@@ -14,3 +14,9 @@ export const selected = (target: Target): Target => ({ ...target, selected: true
 
 /** What the field holds, read from its live value: `see(valued(field('Title'), '...'))`. */
 export const valued = (target: Target, value: string): Target => ({ ...target, value });
+
+/** What the element is described as, whole, read from what its `aria-describedby` points at: `see(described(alertdialog('Delete?'), '...'))`. */
+export const described = (target: Target, description: string): Target => ({
+    ...target,
+    description,
+});

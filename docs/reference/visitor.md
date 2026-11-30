@@ -112,14 +112,15 @@ The **landmarks** are the ARIA landmark set and nothing more: a closed vocabular
 
 ### Modifiers
 
-Four, and none is a target of its own: each narrows a target by a STATE the vocabulary can already name the element of, and each is accepted by both `see` and `gone`.
+Five, and none is a target of its own: each narrows a target by a STATE the vocabulary can already name the element of, and each is accepted by both `see` and `gone`.
 
-| Modifier                   | Asks                                                                         |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| `focused(element)`         | Where the keyboard is                                                        |
-| `disabled(element)`        | Whether the control refuses input; `enabled(element)` is the other direction |
-| `selected(element)`        | Which option the field is on                                                 |
-| `valued(element, 'value')` | What the field holds: its live value, never its `value` attribute            |
+| Modifier                     | Asks                                                                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `focused(element)`           | Where the keyboard is                                                                                                                     |
+| `disabled(element)`          | Whether the control refuses input; `enabled(element)` is the other direction                                                              |
+| `selected(element)`          | Which option the field is on                                                                                                              |
+| `valued(element, 'value')`   | What the field holds: its live value, never its `value` attribute                                                                         |
+| `described(element, 'text')` | What the element is described as, whole: the text of what its `aria-describedby` points at, in that order, each by its `aria-label` first |
 
 ```typescript
 await visitor.press('Escape');
@@ -128,7 +129,10 @@ await visitor.see(focused(button('Open')));
 await visitor.see(disabled(button('Publish')));
 await visitor.see(selected(option('LinkedIn')));
 await visitor.see(valued(field('Title'), 'Launch teaser'));
+await visitor.see(described(alertdialog('Delete machine?'), 'Its disk is erased.'));
 ```
+
+A DESCRIPTION is a modifier's business too: `see(content(...))` finds a consequence's paragraph wherever it sits, while `described()` says it is wired to the sheet. It reads `aria-describedby` alone, the same on the website and in a component, and an element pointing at nothing is described as `''`.
 
 FOCUS is a verb's business and never a golden's: the accessibility tree carries none, so a tree snapshot of a surface that handed the keyboard back and one that did not are byte-identical. ENABLEMENT the tree does carry (a disabled control reads `button "Publish" [disabled]`, a selected option `[selected]`), so a golden pins it for a whole outline and `see(disabled(...))` names the one control a test is about. The modifier also buys a direction a behavioural substitute cannot reach: clicking a disabled control is a timeout, not an answer.
 

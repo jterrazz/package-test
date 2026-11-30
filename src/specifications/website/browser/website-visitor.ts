@@ -4,6 +4,7 @@ import { untilDeadline } from '../../../chain/pause.js';
 import { refusal } from '../../../chain/refusals/refusal.js';
 import { ambiguousTargetError } from '../../../visitor/matching/ambiguous.js';
 import { CANDIDATE_LIMITS, candidatesOf } from '../../../visitor/matching/candidates.js';
+import { descriptionOf } from '../../../visitor/matching/readings.js';
 import { dragAcross } from '../../../visitor/pointer.js';
 import { asWritten } from '../../../visitor/targets/as-written.js';
 import { scopeChain } from '../../../visitor/targets/landmarks.js';
@@ -12,7 +13,7 @@ import type { WebsiteVisitor } from './browser.port.js';
 
 type MatchScope = Locator | Page;
 
-/* invariant: Playwright's actionability default, so `see(valued(...))` waits as long as `see()`. */
+/* invariant: Playwright's actionability default, so `see(valued(...))` and `see(described(...))` wait as long as `see()`. */
 const VALUE_TIMEOUT_MS = 30_000;
 const VALUE_POLL_MS = 100;
 
@@ -105,11 +106,36 @@ function byPresence(target: Target): boolean {
     return target.kind === 'option';
 }
 
-async function currentValue(locator: Locator): Promise<null | string> {
+type Reading = {
+    fix: string;
+    never: string;
+    now: string;
+    read: (locator: Locator) => Promise<null | string>;
+    still: string;
+};
+
+const VALUE_READING: Reading = {
+    fix: 'correct the value the scenario states, or what the page puts in the field',
+    never: 'never held',
+    now: 'it holds',
+    read: async (locator) => await locator.inputValue({ timeout: VALUE_POLL_MS }),
+    still: 'still holds',
+};
+
+const DESCRIPTION_READING: Reading = {
+    fix: 'correct the description the scenario states, or what its aria-describedby points at',
+    never: 'was never described as',
+    now: 'it is described as',
+    read: async (locator) =>
+        await locator.evaluate(descriptionOf, undefined, { timeout: VALUE_POLL_MS }),
+    still: 'is still described as',
+};
+
+async function currentReading(locator: Locator, reading: Reading): Promise<null | string> {
     try {
-        return await locator.inputValue({ timeout: VALUE_POLL_MS });
+        return await reading.read(locator);
     } catch (error) {
-        // invariant: a strict-mode violation is `act()`'s `target-matches-one-element` refusal; anything else means the field is not there yet.
+        // invariant: a strict-mode violation is `act()`'s `target-matches-one-element` refusal; anything else means the element is not there yet.
         if (isStrictViolation(error)) {
             throw error;
         }
@@ -117,27 +143,28 @@ async function currentValue(locator: Locator): Promise<null | string> {
     }
 }
 
-// invariant: a poll: a value is a property, and a locator's CSS reads the attribute, which a controlled input never moves.
-export async function waitForValue(
+// invariant: a poll: a value is a property, and a description is computed from other elements, so neither is a locator's CSS condition.
+export async function waitForReading(
     locator: Locator,
     target: Target,
     wanted: boolean,
     timeout: number = VALUE_TIMEOUT_MS,
 ): Promise<void> {
-    const value = target.value ?? '';
+    const reading = target.description === undefined ? VALUE_READING : DESCRIPTION_READING;
+    const stated = target.description ?? target.value ?? '';
     let actual: null | string = null;
     const held = await untilDeadline(
         async () => {
-            actual = await currentValue(locator);
-            return (actual === value) === wanted || undefined;
+            actual = await currentReading(locator, reading);
+            return (actual === stated) === wanted || undefined;
         },
         { interval: VALUE_POLL_MS, timeout },
     );
     if (held === undefined) {
         throw new Error(
             refusal({
-                fix: 'correct the value the scenario states, or what the page puts in the field',
-                found: `${asWritten(target)} ${wanted ? 'never held' : 'still holds'} ${JSON.stringify(value)}${actual === null ? ' (it is not on the page)' : `, it holds ${JSON.stringify(actual)}`}`,
+                fix: reading.fix,
+                found: `${asWritten(target)} ${wanted ? reading.never : reading.still} ${JSON.stringify(stated)}${actual === null ? ' (it is not on the page)' : `, ${reading.now} ${JSON.stringify(actual)}`}`,
                 read: 'docs/reference/visitor.md#see-and-gone-are-the-synchronization',
                 why: 'A verb waits for what it states to hold, within its budget, and never sleeps.',
             }),
@@ -152,8 +179,8 @@ async function settle(
     target: Target,
     present: boolean,
 ): Promise<void> {
-    if (target.value !== undefined) {
-        await waitForValue(locator, target, present);
+    if (target.value !== undefined || target.description !== undefined) {
+        await waitForReading(locator, target, present);
         return;
     }
     const narrowed = stateOnly(page, locator, target);
