@@ -58,7 +58,7 @@ A target that never shows fails the drag the way it fails `hover()`, with the br
 
 Which surface declares which verb, target and modifier is generated from the code: [Test § The capability matrix](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-capability-matrix), its **Verb** and **Target** sections, an `n/a` for a word the specification does not declare. `within()` and `{ exact: false }` reach every surface. A blank cell is not a hole to be filled by a CSS selector; it is a boundary the adapter refuses at runtime, with a message naming it.
 
-The ARIA landmarks are web-only: passing one to a mobile verb refuses at runtime with a message naming the boundary: an iOS screen has no ARIA regions, and inventing an equivalent would be a second vocabulary wearing the first one's words.
+The ARIA landmarks are web-only: passing one to a mobile verb refuses at runtime with a message naming the boundary: an iOS screen has no ARIA regions, and inventing an equivalent would be a second vocabulary wearing the first one's words. The browser roles a device does not declare (`alertdialog()`, `dialog()`, `heading()`, `link()` and the rest past the four every surface has) are refused the same way, naming the role, and so is `described()`: an XCUITest element carries no accessible description, and a modifier dropped would let the verb pass on the bare target.
 
 ## Targets
 

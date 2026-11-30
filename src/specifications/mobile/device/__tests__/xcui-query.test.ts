@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import { navigation } from '../../../../visitor/targets/landmarks.js';
-import { button, content, field, testId } from '../../../../visitor/targets/roles.js';
+import { described } from '../../../../visitor/targets/modifiers.js';
+import { alertdialog, button, content, field, testId } from '../../../../visitor/targets/roles.js';
+import type { Target } from '../../../../visitor/targets/target.js';
 import {
     captureMatches,
     compilePredicate,
@@ -18,6 +20,16 @@ function asList(elements: unknown): never {
 }
 
 const asDriver = asList;
+
+// invariant: the first line of a refusal names its boundary; a target that compiles has none.
+function foundOf(target: Target): string {
+    try {
+        compilePredicate(target);
+        return 'compiled';
+    } catch (error) {
+        return error instanceof Error ? (error.message.split('\n')[0] ?? '') : String(error);
+    }
+}
 
 async function scrolled(found: string[], refusing = false): Promise<DeviceLog> {
     const log: DeviceLog = [];
@@ -76,6 +88,80 @@ describe('xcui-query', () => {
                     'why: An iOS screen has no ARIA landmark: a mobile verb is scoped with `within(testId(...), ...)`.',
                     "fix: scope with within(testId('...'), ...): any target works as the scope",
                     'read: docs/reference/linting.md#no-landmark-on-mobile',
+                ].join('\n'),
+            ),
+        );
+    });
+
+    test('a browser role is refused by its name, not as a landmark', () => {
+        // Given - the alertdialog a confirm sheet is on the web
+        // Then - the device has no such element type, and the refusal says it is a role
+        expect(() => compilePredicate(alertdialog('Delete machine?'))).toThrow(
+            new Error(
+                [
+                    `found: alertdialog("Delete machine?"), a browser role: an iOS screen has no 'alertdialog' element`,
+                    'why: A word the mobile specification does not declare is refused at runtime, never approximated: XCUITest has no element type to compile it to.',
+                    'fix: name it by what the screen carries: button(), field(), content() or testId()',
+                    'read: docs/reference/visitor.md#the-per-specification-matrix',
+                ].join('\n'),
+            ),
+        );
+    });
+
+    test('every kind a device does not declare is refused under its own boundary', () => {
+        // Given - one bare target of each browser-only kind
+        const kinds = [
+            'alertdialog',
+            'banner',
+            'complementary',
+            'contentinfo',
+            'dialog',
+            'form',
+            'heading',
+            'link',
+            'listitem',
+            'main',
+            'navigation',
+            'option',
+            'region',
+            'row',
+            'search',
+            'status',
+            'table',
+        ] as const;
+
+        // Then - the eight landmarks are refused as regions, the nine roles as elements
+        expect(kinds.map((kind) => foundOf({ kind }))).toStrictEqual([
+            "found: alertdialog(), a browser role: an iOS screen has no 'alertdialog' element",
+            "found: banner(), a landmark: an iOS screen has no 'banner' region",
+            "found: complementary(), a landmark: an iOS screen has no 'complementary' region",
+            "found: contentinfo(), a landmark: an iOS screen has no 'contentinfo' region",
+            "found: dialog(), a browser role: an iOS screen has no 'dialog' element",
+            "found: form(), a landmark: an iOS screen has no 'form' region",
+            "found: heading(), a browser role: an iOS screen has no 'heading' element",
+            "found: link(), a browser role: an iOS screen has no 'link' element",
+            "found: listitem(), a browser role: an iOS screen has no 'listitem' element",
+            "found: main(), a landmark: an iOS screen has no 'main' region",
+            "found: navigation(), a landmark: an iOS screen has no 'navigation' region",
+            "found: option(), a browser role: an iOS screen has no 'option' element",
+            "found: region(), a landmark: an iOS screen has no 'region' region",
+            "found: row(), a browser role: an iOS screen has no 'row' element",
+            "found: search(), a landmark: an iOS screen has no 'search' region",
+            "found: status(), a browser role: an iOS screen has no 'status' element",
+            "found: table(), a browser role: an iOS screen has no 'table' element",
+        ]);
+    });
+
+    test('a description is refused, not dropped', () => {
+        // Given - a button read by its accessible description
+        // Then - an XCUITest element carries none, so the modifier is refused rather than the bare button matched
+        expect(() => compilePredicate(described(button('Delete'), 'Erases the disk'))).toThrow(
+            new Error(
+                [
+                    'found: described(button("Delete"), "Erases the disk") on a device: an XCUITest element carries no accessible description',
+                    'why: A modifier a surface cannot answer is refused at runtime, never ignored: dropped, it would let the verb pass on the bare target.',
+                    'fix: read what the screen shows with content(...), or name the element by its label',
+                    'read: docs/reference/visitor.md#the-per-specification-matrix',
                 ].join('\n'),
             ),
         );
