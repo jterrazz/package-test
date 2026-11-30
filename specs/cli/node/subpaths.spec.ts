@@ -21,7 +21,7 @@ describe('subpaths', () => {
         expect(result.stdout).toMatch(`
             @jterrazz/test (types) → ./dist/index.d.ts: held
             @jterrazz/test (browser) → ./dist/browser/index.js: reaches 2 modules, imports @jterrazz/typescript/rules, msw, msw/browser, vitest, vitest-browser-react, vitest-mock-extended, vitest/browser, each resolved under the browser condition
-            @jterrazz/test (import) → ./dist/index.js: loads, 39 names
+            @jterrazz/test (import) → ./dist/index.js: loads, 41 names
             @jterrazz/test/services (types) → ./dist/services.d.ts: held
             @jterrazz/test/services (browser) → ./dist/browser/services.js: reaches 2 modules, imports @jterrazz/typescript/rules, msw, msw/browser, vitest, vitest-browser-react, vitest-mock-extended, vitest/browser, each resolved under the browser condition
             @jterrazz/test/services (import) → ./dist/services.js: loads, 5 names
