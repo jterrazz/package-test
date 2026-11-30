@@ -37,6 +37,9 @@ export const option: NamedTargetFactory = named('option');
 /** A modal or non-modal `<dialog>`, by accessible name. A closed one is absent. */
 export const dialog: OptionallyNamedTargetFactory = optionallyNamed('dialog');
 
+/** A dialog that interrupts to ask for a confirmation: `role="alertdialog"`, by accessible name. */
+export const alertdialog: OptionallyNamedTargetFactory = optionallyNamed('alertdialog');
+
 /** A live region announcing a result: `role="status"`, an `<output>`. */
 export const status: OptionallyNamedTargetFactory = optionallyNamed('status');
 

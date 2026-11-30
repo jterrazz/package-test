@@ -1186,7 +1186,7 @@
         {
             "audience": "consumer",
             "channel": "type",
-            "sentence": "The verb set is the boundary between the specifications: `goto` is the page's, `rerender`/`unmount` the component's, `tap` the screen's, and `focused`/`disabled`/`selected`/`valued` reach only where `see` and `gone` do.",
+            "sentence": "The verb set is the boundary between the specifications: `goto` is the page's, `rerender`/`unmount` the component's, `tap` the screen's, and `focused`/`disabled`/`selected`/`valued`/`described` reach only where `see` and `gone` do.",
             "specification": "model",
             "family": "visitor",
             "fix": "Reach for the verb the specification offers; a missing one is a decision, not an omission.",

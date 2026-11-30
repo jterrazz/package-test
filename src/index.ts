@@ -23,6 +23,7 @@ export { clock, type PinnedClock } from './clock/clock.js';
 export { mockOf, type MockOfOptions, type MockPort } from './mocks/mock-of.js';
 
 export {
+    alertdialog,
     button,
     content,
     dialog,
@@ -47,7 +48,14 @@ export {
     search,
     within,
 } from './visitor/targets/landmarks.js';
-export { disabled, enabled, focused, selected, valued } from './visitor/targets/modifiers.js';
+export {
+    described,
+    disabled,
+    enabled,
+    focused,
+    selected,
+    valued,
+} from './visitor/targets/modifiers.js';
 export type { ElementKind, LandmarkKind, Target, TargetOptions } from './visitor/targets/target.js';
 export type { ElementMatch } from './visitor/matching/candidates.js';
 

@@ -11,6 +11,7 @@ export type LandmarkKind =
 
 /** The element kinds a visitor acts on. */
 export type ElementKind =
+    | 'alertdialog'
     | 'button'
     | 'dialog'
     | 'field'
@@ -26,6 +27,8 @@ export type ElementKind =
 
 /** What a visitor acts on, named as its user sees it; it must designate exactly one element (`target-matches-one-element`). */
 export type Target = {
+    /** The accessible description, built by `described(x, text)`; read from what `aria-describedby` points at. */
+    description?: string;
     /** Match the accessible name whole; absent means the default, exact. */
     exact?: boolean;
     /** Assert focus rather than presence, built by `focused(target)`. */

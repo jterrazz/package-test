@@ -5,6 +5,7 @@ import type { Locator, LocatorSelectors } from 'vitest/browser';
 import { refusal } from '../../../chain/refusals/refusal.js';
 import { ambiguousTargetError } from '../../../visitor/matching/ambiguous.js';
 import { CANDIDATE_LIMITS, candidatesOf } from '../../../visitor/matching/candidates.js';
+import { descriptionOf, valueOf } from '../../../visitor/matching/readings.js';
 import { asWritten } from '../../../visitor/targets/as-written.js';
 import { scopeChain } from '../../../visitor/targets/landmarks.js';
 import type { Target } from '../../../visitor/targets/target.js';
@@ -113,14 +114,6 @@ function byPresence(target: Target): boolean {
     return target.kind === 'option';
 }
 
-function valueOf(node: Element | null): string | undefined {
-    return node instanceof HTMLInputElement ||
-        node instanceof HTMLSelectElement ||
-        node instanceof HTMLTextAreaElement
-        ? node.value
-        : undefined;
-}
-
 function isGone(locator: Locator, target: Target): boolean {
     const node = locator.query();
     if (target.focused === true) {
@@ -134,6 +127,9 @@ function isGone(locator: Locator, target: Target): boolean {
     }
     if (target.value !== undefined) {
         return node === null || valueOf(node) !== target.value;
+    }
+    if (target.description !== undefined) {
+        return descriptionOf(node) !== target.description;
     }
     return node === null || (byPresence(target) ? false : !node.checkVisibility());
 }
@@ -153,10 +149,6 @@ function polling<T>(probe: () => T, message: string): ReturnType<typeof expect.p
     return expect.poll(probe, { message, ...(timeout === undefined ? {} : { timeout }) });
 }
 
-function keystroke(key: string): string {
-    return key.length > 1 ? `{${key}}` : key;
-}
-
 // invariant: the one matcher a target's stated condition answers to; a bare target is seen once visible.
 async function seen(locator: Locator, target: Target): Promise<void> {
     if (target.focused === true) {
@@ -173,6 +165,12 @@ async function seen(locator: Locator, target: Target): Promise<void> {
         ).toBe(target.selected);
     } else if (target.value !== undefined) {
         await expect.element(locator).toHaveValue(target.value);
+    } else if (target.description !== undefined) {
+        // invariant: the description every surface computes, never a matcher's own algorithm.
+        await polling(
+            () => descriptionOf(locator.query()),
+            `${asWritten(target)} is not described as ${JSON.stringify(target.description)}`,
+        ).toBe(target.description);
     } else if (byPresence(target)) {
         await expect.element(locator).toBeInTheDocument();
     } else {
@@ -221,7 +219,7 @@ export function componentVerbs(surface: MountedSurface): ComponentVisitor {
             });
         },
         press: async (key) => {
-            await userEvent.keyboard(keystroke(key));
+            await userEvent.keyboard(key.length > 1 ? `{${key}}` : key);
         },
         rerender: surface.rerender,
         see: async (target) => {

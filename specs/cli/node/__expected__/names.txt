@@ -116,6 +116,7 @@
     WebsiteSpecification
     WebsiteSpecificationOptions
     WebsiteVisitor
+    alertdialog
     banner
     button
     clock
@@ -123,6 +124,7 @@
     component
     content
     contentinfo
+    described
     dialog
     directory
     disabled
@@ -242,6 +244,7 @@
 @jterrazz/test (browser):
     Matcher
     ProcessHandle
+    alertdialog
     anthropic
     banner
     button
@@ -252,6 +255,7 @@
     contentinfo
     defineStub
     defineStubs
+    described
     dialog
     directory
     disabled

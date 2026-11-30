@@ -1,6 +1,7 @@
 import type { Target } from './target.js';
 
 export const FUNCTION_NAME_OF_KIND: Record<Target['kind'], string> = {
+    alertdialog: 'alertdialog',
     banner: 'banner',
     button: 'button',
     complementary: 'complementary',

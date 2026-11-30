@@ -32,17 +32,62 @@ const PREDICATES: Record<MobileElementKind, (parts: PredicateParts) => string> =
         `(${contains('label')} OR ${contains('value')}) AND ${visible}`,
 };
 
+// invariant: every kind a device does not declare, true for a landmark and false for a browser role, each refused under the boundary it crosses.
+const IS_LANDMARK: Record<Exclude<Target['kind'], MobileElementKind>, boolean> = {
+    alertdialog: false,
+    banner: true,
+    complementary: true,
+    contentinfo: true,
+    dialog: false,
+    form: true,
+    heading: false,
+    link: false,
+    listitem: false,
+    main: true,
+    navigation: true,
+    option: false,
+    region: true,
+    row: false,
+    search: true,
+    status: false,
+    table: false,
+};
+
 function isMobileKind(kind: Target['kind']): kind is MobileElementKind {
     return Object.hasOwn(PREDICATES, kind);
 }
 
-/** Landmarks have no XCUITest analog: the boundary is refused, not approximated. */
-export function compilePredicate(target: Target, options?: { anyVisibility?: boolean }): string {
-    if (!isMobileKind(target.kind)) {
-        throw new Error(
+function browserOnly(target: Target, kind: keyof typeof IS_LANDMARK): Error {
+    if (IS_LANDMARK[kind]) {
+        return new Error(
             refusal('no-landmark-on-mobile', {
                 fix: `scope with within(testId('...'), ...): any target works as the scope`,
-                found: `${asWritten(target)}, a landmark: an iOS screen has no '${target.kind}' region`,
+                found: `${asWritten(target)}, a landmark: an iOS screen has no '${kind}' region`,
+            }),
+        );
+    }
+    return new Error(
+        refusal({
+            fix: 'name it by what the screen carries: button(), field(), content() or testId()',
+            found: `${asWritten(target)}, a browser role: an iOS screen has no '${kind}' element`,
+            read: 'docs/reference/visitor.md#the-per-specification-matrix',
+            why: 'A word the mobile specification does not declare is refused at runtime, never approximated: XCUITest has no element type to compile it to.',
+        }),
+    );
+}
+
+/** Landmarks, browser roles and descriptions have no XCUITest analog: the boundary is refused, not approximated. */
+export function compilePredicate(target: Target, options?: { anyVisibility?: boolean }): string {
+    if (!isMobileKind(target.kind)) {
+        throw browserOnly(target, target.kind);
+    }
+    if (target.description !== undefined) {
+        throw new Error(
+            refusal({
+                fix: 'read what the screen shows with content(...), or name the element by its label',
+                found: `described(${asWritten(target)}, ${JSON.stringify(target.description)}) on a device: an XCUITest element carries no accessible description`,
+                read: 'docs/reference/visitor.md#the-per-specification-matrix',
+                why: 'A modifier a surface cannot answer is refused at runtime, never ignored: dropped, it would let the verb pass on the bare target.',
             }),
         );
     }

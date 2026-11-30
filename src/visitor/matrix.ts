@@ -26,6 +26,7 @@ export const BROWSER_TARGETS: readonly MatrixRow[] = [
     { group: 'Target', name: 'heading', probe: 'heading(' },
     { group: 'Target', name: 'link', probe: 'link(' },
     { group: 'Target', name: 'dialog', probe: 'dialog(' },
+    { group: 'Target', name: 'alertdialog', probe: 'alertdialog(' },
     { group: 'Target', name: 'status', probe: 'status(' },
     { group: 'Target', name: 'table', probe: 'table(' },
     { group: 'Target', name: 'row', probe: 'row(' },
@@ -47,6 +48,7 @@ export const BROWSER_STATES: readonly MatrixRow[] = [
     { group: 'Target', name: 'focused', probe: 'focused(' },
     { group: 'Target', name: 'selected', probe: 'selected(' },
     { group: 'Target', name: 'valued', probe: 'valued(' },
+    { group: 'Target', name: 'described', probe: 'described(' },
     { group: 'Target', name: 'disabled', probe: 'disabled(' },
     { group: 'Target', name: 'enabled', probe: 'enabled(' },
 ];

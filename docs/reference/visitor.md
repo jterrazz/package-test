@@ -58,7 +58,7 @@ A target that never shows fails the drag the way it fails `hover()`, with the br
 
 Which surface declares which verb, target and modifier is generated from the code: [Test § The capability matrix](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-capability-matrix), its **Verb** and **Target** sections, an `n/a` for a word the specification does not declare. `within()` and `{ exact: false }` reach every surface. A blank cell is not a hole to be filled by a CSS selector; it is a boundary the adapter refuses at runtime, with a message naming it.
 
-The ARIA landmarks are web-only: passing one to a mobile verb refuses at runtime with a message naming the boundary: an iOS screen has no ARIA regions, and inventing an equivalent would be a second vocabulary wearing the first one's words.
+The ARIA landmarks are web-only: passing one to a mobile verb refuses at runtime with a message naming the boundary: an iOS screen has no ARIA regions, and inventing an equivalent would be a second vocabulary wearing the first one's words. The browser roles a device does not declare (`alertdialog()`, `dialog()`, `heading()`, `link()` and the rest past the four every surface has) are refused the same way, naming the role, and so is `described()`: an XCUITest element carries no accessible description, and a modifier dropped would let the verb pass on the bare target.
 
 ## Targets
 
@@ -78,15 +78,16 @@ The two a browser adds, on the website and the component:
 | `link(name)`    | accessible name, link role    |
 | `heading(name)` | accessible name, heading role |
 
-Five more roles a visitor reads and acts on, each optionally named because a surface carries several of them and one of them usually carries no name at all:
+Six more roles a visitor reads and acts on, each optionally named because a surface carries several of them and one of them usually carries no name at all:
 
-| Target            | Locates by                                              |
-| ----------------- | ------------------------------------------------------- |
-| `dialog(name?)`   | a `<dialog>` or `role="dialog"`. A closed one is absent |
-| `status(name?)`   | a live region announcing a result                       |
-| `table(name?)`    | a table, by its caption or accessible name              |
-| `row(name?)`      | a row of a table or grid, by the text of its cells      |
-| `listitem(name?)` | an item of a list, the answer to an unnamed `<li>`      |
+| Target               | Locates by                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `dialog(name?)`      | a `<dialog>` or `role="dialog"`. A closed one is absent                                          |
+| `alertdialog(name?)` | a `role="alertdialog"`, the dialog that interrupts to ask for a confirmation; never a `dialog()` |
+| `status(name?)`      | a live region announcing a result                                                                |
+| `table(name?)`       | a table, by its caption or accessible name                                                       |
+| `row(name?)`         | a row of a table or grid, by the text of its cells                                               |
+| `listitem(name?)`    | an item of a list, the answer to an unnamed `<li>`                                               |
 
 And one role that is read where it SITS rather than where it shows:
 
@@ -111,14 +112,15 @@ The **landmarks** are the ARIA landmark set and nothing more: a closed vocabular
 
 ### Modifiers
 
-Four, and none is a target of its own: each narrows a target by a STATE the vocabulary can already name the element of, and each is accepted by both `see` and `gone`.
+Five, and none is a target of its own: each narrows a target by a STATE the vocabulary can already name the element of, and each is accepted by both `see` and `gone`.
 
-| Modifier                   | Asks                                                                         |
-| -------------------------- | ---------------------------------------------------------------------------- |
-| `focused(element)`         | Where the keyboard is                                                        |
-| `disabled(element)`        | Whether the control refuses input; `enabled(element)` is the other direction |
-| `selected(element)`        | Which option the field is on                                                 |
-| `valued(element, 'value')` | What the field holds: its live value, never its `value` attribute            |
+| Modifier                     | Asks                                                                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `focused(element)`           | Where the keyboard is                                                                                                                     |
+| `disabled(element)`          | Whether the control refuses input; `enabled(element)` is the other direction                                                              |
+| `selected(element)`          | Which option the field is on                                                                                                              |
+| `valued(element, 'value')`   | What the field holds: its live value, never its `value` attribute                                                                         |
+| `described(element, 'text')` | What the element is described as, whole: the text of what its `aria-describedby` points at, in that order, each by its `aria-label` first |
 
 ```typescript
 await visitor.press('Escape');
@@ -127,7 +129,14 @@ await visitor.see(focused(button('Open')));
 await visitor.see(disabled(button('Publish')));
 await visitor.see(selected(option('LinkedIn')));
 await visitor.see(valued(field('Title'), 'Launch teaser'));
+await visitor.see(described(alertdialog('Delete machine?'), 'Its disk is erased.'));
 ```
+
+A DESCRIPTION is a modifier's business too: `see(content(...))` finds a consequence's paragraph wherever it sits, while `described()` says it is wired to the sheet. It reads `aria-describedby` alone, the same on the website and in a component, and an element pointing at nothing is described as `''`.
+
+The ids resolve in the element's own root, as the browser resolves them: an element inside a shadow root is described by what that shadow root holds under the id, never by an element of the document carrying the same one, and a reference that crosses the boundary describes nothing.
+
+A target states one reading. `described(valued(...), ...)`, or `valued(described(...), ...)`, is refused as it is built, since a verb waits for one condition and would otherwise drop the other: write two verbs, one reading each.
 
 FOCUS is a verb's business and never a golden's: the accessibility tree carries none, so a tree snapshot of a surface that handed the keyboard back and one that did not are byte-identical. ENABLEMENT the tree does carry (a disabled control reads `button "Publish" [disabled]`, a selected option `[selected]`), so a golden pins it for a whole outline and `see(disabled(...))` names the one control a test is about. The modifier also buys a direction a behavioural substitute cannot reach: clicking a disabled control is a timeout, not an answer.
 

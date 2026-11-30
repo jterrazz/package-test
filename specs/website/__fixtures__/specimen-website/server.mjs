@@ -226,6 +226,25 @@ const pages = {
     <main><h1>Listed</h1></main>
     <footer><a href="/">Home</a></footer>
     </body></html>`,
+    // A confirm sheet hidden until a destructive button asks for it: an
+    // alertdialog named by its title and described by its consequence.
+    '/confirm': `<!doctype html><html lang="en"><head>${head('Fixture — Confirm', '/confirm')}
+    </head><body>
+    <main><h1>Machines</h1><button type="button" id="delete">Delete machine</button></main>
+    <div role="alertdialog" id="sheet" aria-labelledby="sheet-title" aria-describedby="sheet-consequence" hidden>
+        <h2 id="sheet-title">Delete machine?</h2>
+        <p id="sheet-consequence">Its disk and its snapshots are erased.</p>
+        <button type="button" id="cancel">Cancel</button>
+    </div>
+    <script>
+        document.getElementById('delete').addEventListener('click', () => {
+            document.getElementById('sheet').hidden = false;
+        });
+        document.getElementById('cancel').addEventListener('click', () => {
+            document.getElementById('sheet').hidden = true;
+        });
+    </script>
+    </body></html>`,
     // A page whose script throws, with nothing to catch it and nothing logged.
     '/thrown': `<!doctype html><html lang="en"><head><title>Fixture — Thrown</title></head>
     <body><h1>Thrown</h1><script>throw new Error('the page broke');</script></body></html>`,

@@ -104,6 +104,7 @@ export const SIBLINGLESS_KINDS: SiblinglessKind[] = [
         claims: oneOf(
             'src/specifications/component/render/console-recorder.ts',
             'src/specifications/component/render/render.action.ts',
+            'src/visitor/matching/readings.ts',
         ),
         name: 'a module that runs only in a page',
         why: 'it reads the `document` and `window` of the page it renders in, which node has none of (`no-simulated-dom` forbids a simulated one and `no-vitest-time-or-global-stub` a stubbed global), so `specs/component/`, run in a real browser under Vitest Browser Mode, is its proof',
