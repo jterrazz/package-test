@@ -81,6 +81,8 @@ export default defineConfig({
             ignore: {
                 'src/specifications/website/browser/page-scripts.ts':
                     'the functions Playwright serialises into the page, where the helpers an instrumented copy calls do not exist: a mutated build throws before it reads or seeds anything; module test and specs/website judge them',
+                'src/visitor/matching/readings.ts':
+                    "`descriptionOf` is serialised into the page by Playwright, where an instrumented copy's helpers do not exist: a mutated build throws on every read; its browser module test, specs/component and specs/website judge it",
             },
         },
         roots: {

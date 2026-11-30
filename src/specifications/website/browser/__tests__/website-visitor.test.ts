@@ -29,6 +29,17 @@ async function waited(reading: null | string, target: Target, wanted: boolean): 
     );
 }
 
+// invariant: records the options of every read, and answers each with Playwright's strict-mode error.
+function ambiguousElement(reads: unknown[]): Locator {
+    const answer = async (...args: unknown[]): Promise<string> => {
+        reads.push(args.at(-1));
+        return await Promise.reject(new Error('locator: strict mode violation: 2 elements'));
+    };
+    const locator = { evaluate: answer, inputValue: answer };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the poll reads a field's value or an element's description and nothing else of a locator
+    return locator as unknown as Locator;
+}
+
 const refused = (found: string, fix: string): string =>
     [
         `found: ${found}`,
@@ -102,5 +113,31 @@ describe('website-visitor', () => {
                 DESCRIPTION_FIX,
             ),
         ]);
+    });
+
+    test('waitForReading — a read that matches several elements — is the ambiguity, never a wait, and each read is bounded by the poll', async () => {
+        // Given - a value and a description each read off a target matching two elements
+        const reads: unknown[] = [];
+        const targets = [valued(field('Email'), 'a'), described(alertdialog(), 'Erased')];
+
+        // When - each verb waits on each
+        const outcomes = await Promise.all(
+            targets.map(
+                async (target) =>
+                    await waitForReading(ambiguousElement(reads), target, true, 30_000).then(
+                        () => 'held',
+                        (error: unknown) => (error instanceof Error ? error.message : ''),
+                    ),
+            ),
+        );
+
+        // Then - the strict-mode error comes straight out, after one read each, bounded by the poll's interval
+        expect({ outcomes, reads }).toStrictEqual({
+            outcomes: [
+                'locator: strict mode violation: 2 elements',
+                'locator: strict mode violation: 2 elements',
+            ],
+            reads: [{ timeout: 100 }, { timeout: 100 }],
+        });
     });
 });
