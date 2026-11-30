@@ -1,4 +1,4 @@
-import { alertdialog, button, described, dialog, within } from '@jterrazz/test';
+import { alertdialog, button, described, dialog, field, valued, within } from '@jterrazz/test';
 import type { Target } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
@@ -6,6 +6,16 @@ import { website } from '../website.specification.js';
 
 const sheetSays = (consequence: string): Target =>
     described(alertdialog('Delete machine?'), consequence);
+
+// invariant: what building a target throws, or `built` when it builds.
+function refusalOf(build: () => Target): string {
+    try {
+        build();
+        return 'built';
+    } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+    }
+}
 
 describe('confirm sheet', () => {
     test('names the alertdialog a destructive action opens, and sees it leave', async () => {
@@ -35,5 +45,22 @@ describe('confirm sheet', () => {
         // Then - the tree names the sheet and shows the paragraph, never which element it describes
         expect(result.tree.text).toContain('alertdialog "Delete machine?"');
         expect(result.errors.text).toBe('');
+    });
+
+    test('refuses a target stating both a value and a description, in either order', () => {
+        // Given - one field asked for two readings, built both ways round
+        const refusals = [
+            refusalOf(() => valued(described(field('Email'), 'b'), 'a')),
+            refusalOf(() => described(valued(field('Email'), 'a'), 'b')),
+        ];
+
+        // Then - each is refused whole as it is built, before a verb could drop one reading
+        const refused = [
+            'found: field("Email") states both a value and a description',
+            'why: A target states one reading: a verb waits for one condition, and would drop the other.',
+            'fix: write two verbs, one reading each: see(valued(...)) and see(described(...))',
+            'read: docs/reference/visitor.md#modifiers',
+        ].join('\n');
+        expect(refusals).toStrictEqual([refused, refused]);
     });
 });

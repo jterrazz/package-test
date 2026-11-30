@@ -329,7 +329,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 | Capability      | api | job | cli | lint | integration | website | mobile | component | module |
 | --------------- | --- | --- | --- | ---- | ----------- | ------- | ------ | --------- | ------ |
 | `button`        | n/a | n/a | n/a | n/a  | n/a         | 5       | 3      | 9         | n/a    |
-| `field`         | n/a | n/a | n/a | n/a  | n/a         | 6       | 1      | 8         | n/a    |
+| `field`         | n/a | n/a | n/a | n/a  | n/a         | 7       | 1      | 8         | n/a    |
 | `content`       | n/a | n/a | n/a | n/a  | n/a         | 7       | 6      | 18        | n/a    |
 | `testId`        | n/a | n/a | n/a | n/a  | n/a         | 2       | 1      | 2         | n/a    |
 | `heading`       | n/a | n/a | n/a | n/a  | n/a         | 5       | n/a    | 3         | n/a    |
@@ -352,7 +352,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `within`        | n/a | n/a | n/a | n/a  | n/a         | 5       | 1      | 7         | n/a    |
 | `focused`       | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
 | `selected`      | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
-| `valued`        | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
+| `valued`        | n/a | n/a | n/a | n/a  | n/a         | 2       | n/a    | 1         | n/a    |
 | `described`     | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
 | `disabled`      | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
 | `enabled`       | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | 1         | n/a    |
