@@ -134,6 +134,8 @@ await visitor.see(described(alertdialog('Delete machine?'), 'Its disk is erased.
 
 A DESCRIPTION is a modifier's business too: `see(content(...))` finds a consequence's paragraph wherever it sits, while `described()` says it is wired to the sheet. It reads `aria-describedby` alone, the same on the website and in a component, and an element pointing at nothing is described as `''`.
 
+The ids resolve in the element's own root, as the browser resolves them: an element inside a shadow root is described by what that shadow root holds under the id, never by an element of the document carrying the same one, and a reference that crosses the boundary describes nothing.
+
 A target states one reading. `described(valued(...), ...)`, or `valued(described(...), ...)`, is refused as it is built, since a verb waits for one condition and would otherwise drop the other: write two verbs, one reading each.
 
 FOCUS is a verb's business and never a golden's: the accessibility tree carries none, so a tree snapshot of a surface that handed the keyboard back and one that did not are byte-identical. ENABLEMENT the tree does carry (a disabled control reads `button "Publish" [disabled]`, a selected option `[selected]`), so a golden pins it for a whole outline and `see(disabled(...))` names the one control a test is about. The modifier also buys a direction a behavioural substitute cannot reach: clicking a disabled control is a timeout, not an answer.
