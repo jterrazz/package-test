@@ -138,6 +138,17 @@ A project that does not list `test()` runs none of these rules and writes its te
 
 To set one rule apart, write it in `studio.config.ts` with its reason, never in the derived file. [Linting](../reference/linting.md#deviating-from-a-rule) shows how, and how to silence a single finding.
 
+### A project `bun test` runs
+
+A project whose tests run under `bun test` and import `bun:test` declares it, `presets: [test({ runner: 'bun' })]`, and keeps the conventions with no Vitest in its tree ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)):
+
+- no `vitest.config.ts` is derived, so `typescript fix` writes none and the Config pass asks for none;
+- `vitest/prefer-importing-vitest-globals` is off on the test files: it reads a `bun:test` import as no import, and its fix wrote `import { expect, test } from 'vitest'` beside it;
+- `vitest`, `@vitest/*`, `jest` and `@jest/*` are the second runner a test file may not import (`no-second-test-runtime-runner`), its fix naming `bun:test`;
+- the fix of `one-describe-per-file` takes `describe` from the module the file takes its tests from.
+
+The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`. oxlint's Vitest and Jest rules read no call imported from `bun:test` as a test (measured on oxlint 1.89.0), so a project on `bun test` loses `no-focused-tests` and `expect-expect` until oxlint reads that import.
+
 ## Pitfalls
 
 - **Forgetting `afterAll(cleanup)` in a specification file.** The services outlive the suite and disturb the next one (rule `cleanup-passed-to-after-all`).
