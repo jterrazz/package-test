@@ -161,7 +161,9 @@ typescript: {
 },
 ```
 
-The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`.
+Under an installer that hoists nothing, pnpm among them, the unit declares `bun-types` in its `devDependencies` for the compiler to find those globals, and the Knip pass reads it as loaded by name, never as unused.
+
+The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`, and neither is `clock` yet: the entry `@jterrazz/test` does not load under `bun test`, so such a project pins no time today ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
 
 ## Pitfalls
 

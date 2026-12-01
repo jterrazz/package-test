@@ -35,7 +35,10 @@ Whatever the declaration: `bun:test` is a second runner of a project on Vitest; 
 
 ## Consequences
 
-- No rule of the Vitest mode is lost or loosened under `bun test`; `specs/lint/bun-runner/` holds a sample of each family to it, and a rule that reads test calls reads these.
+- No rule of the Vitest mode is switched off under `bun test` but the one that asks for the import. What is proved and what is argued:
+    - proved, `specs/lint/no-second-test-runtime/on-bun.spec.ts`: the import law, the refusal of `jest`, three of this package's own rules (`given-in-the-test`, `given-and-then-markers-present`, `no-module-mock`), and nine `vitest/*` rules (`expect-expect`, `max-nested-describe`, `no-disabled-tests`, `no-duplicate-hooks`, `no-focused-tests`, `no-identical-title`, `no-restricted-matchers`, `no-restricted-vi-methods`, `prefer-lowercase-title`), each drawing its finding from a file written with the globals. That specification runs a reduced config (`specs/lint/bun-preset-lint.specification.ts`), not the toolchain's whole profile;
+    - argued: oxlint reads every `vitest/*` rule through the one test-call detection those nine go through, so the rules the sample leaves out (`vitest/valid-expect`, `prefer-strict-equal`, `max-expects` and the others the profile arms) read a global call as they do. No fixture holds each of them under the whole profile.
 - A Bun test file takes its doubles from the global `vi` (`vi.fn()`, `vi.spyOn()`), never from `mock` or `spyOn` of `bun:test`, which the import law refuses.
-- The globals are typed by `bun-types/test-globals`, which the project adds to its `tsconfig` types under `typescript.tsconfig`.
+- Open: time. `vitest/no-restricted-vi-methods` sends `vi.useFakeTimers` to `clock.at(iso)`, and `clock` does not load under `bun test`: the entry `@jterrazz/test` reaches `TestRunner` of `vitest`, which Bun's alias of `vitest` to `bun:test` does not export (Bun 1.4.5). Until `clock` has a path on Bun, a project on `bun test` has no permitted way to pin time.
+- The globals are typed by `bun-types/test-globals`, which the project adds to its `tsconfig` types under `typescript.tsconfig`; where the installer hoists nothing the unit declares `bun-types`, which the preset names as loaded so knip does not read it as unused.
 - The specifications run on Vitest, so a project on `bun test` writes plain tests; offering them under `bun test` would be a decision of its own.
