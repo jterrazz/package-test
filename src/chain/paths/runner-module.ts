@@ -22,7 +22,7 @@ export function esModule(specifier: string): unknown {
 /** Whether a loaded module carries a function at each of `names`, the members its reader takes off it. */
 export function carriesFunctions<Module>(
     loaded: unknown,
-    names: readonly (keyof Module & string)[],
+    names: readonly [keyof Module & string, ...(keyof Module & string)[]],
 ): loaded is Module {
     return isRecord(loaded) && names.every((name) => typeof loaded[name] === 'function');
 }
