@@ -207,6 +207,24 @@ describe('preset', () => {
         ]);
     });
 
+    test('testPreset — on bun the package that types the runner’s globals is loaded by name, after the peers of the projects, and on vitest it is not', () => {
+        // Given - a tree with a website folder, and a tree of module tests
+        const root = mkdtempSync(join(tmpdir(), 'test-preset-bun-loaded-'));
+        mkdirSync(join(root, 'specs/website'), { recursive: true });
+        const bare = mkdtempSync(join(tmpdir(), 'test-preset-bun-bare-'));
+
+        // Then - `bun-types` is loaded wherever the runner is bun, since the tsconfig names `bun-types/test-globals` and no module imports it
+        expect([
+            testPreset({ runner: 'bun' }).loadedPackages?.(root),
+            testPreset({ runner: 'bun' }).loadedPackages?.(bare),
+            testPreset().loadedPackages?.(root),
+        ]).toStrictEqual([
+            ['@vitest/browser-playwright', 'playwright', 'bun-types'],
+            ['bun-types'],
+            ['@vitest/browser-playwright', 'playwright'],
+        ]);
+    });
+
     test('testPreset — the specification folders the checker holds a runner to are among those its standard files specs under', () => {
         // Given - the folders the standard names
         const named = testPreset().settings?.specifications;

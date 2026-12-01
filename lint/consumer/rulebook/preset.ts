@@ -18,7 +18,7 @@ import { isRecord } from '../../kit/project/json-shape.js';
 import { packagesLoadedFor } from '../../kit/project/loaded-packages.js';
 import { TEST_SECTION } from '../../kit/project/test-section.js';
 import { consumerRows, recommendedRules } from '../catalogue/manifest.js';
-import { bunOnTests, onBun } from './bun.js';
+import { bunOnTests, loadedOnBun, onBun } from './bun.js';
 import { importRulesForSpecifications } from './import.js';
 import { vitestOnTests } from './vitest.js';
 
@@ -284,7 +284,7 @@ export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Prese
         },
         derive: (root) => ({ projects: Object.fromEntries(derivedProjects(root)) }),
         entries: (section, root) => [...loadedByName(section), ...specificationModules(root)],
-        loadedPackages: packagesLoadedFor,
+        loadedPackages: runsOnBun ? loadedOnBun : packagesLoadedFor,
         files: runsOnBun
             ? {}
             : {
