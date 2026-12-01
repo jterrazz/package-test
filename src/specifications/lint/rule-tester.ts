@@ -3,7 +3,8 @@ import type { RuleTester } from 'oxlint/plugins-dev';
 import type { describe, it } from 'vitest';
 
 import { isRecord } from '../../../lint/kit/project/json-shape.js';
-import { carriesFunctions, esModule, testRunner } from '../../chain/paths/runner-module.js';
+import { carriesFunctions } from '../../chain/paths/loaded-module.js';
+import { esModule, testRunner } from '../../chain/paths/runner-module.js';
 import { invariant, refusal } from '../../chain/refusals/refusal.js';
 
 type Tester = typeof RuleTester;

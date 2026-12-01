@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import type { onTestFinished, TestRunner } from 'vitest';
 
 import { invariant } from '../refusals/refusal.js';
-import { carriesFunctions, esModule, testRunner } from './runner-module.js';
+import { carriesFunctions } from './loaded-module.js';
+import { esModule, testRunner } from './runner-module.js';
 
 type Hooks = { onTestFinished: typeof onTestFinished; TestRunner: typeof TestRunner };
 

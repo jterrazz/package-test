@@ -1,25 +1,21 @@
 import type { VitestUtils } from 'vitest';
 
-import { isRecord } from '../../lint/kit/project/json-shape.js';
+import { carriesFunctions } from '../chain/paths/loaded-module.js';
 import { invariant } from '../chain/refusals/refusal.js';
 import type { TimePort } from './time.port.js';
 
-const TIMERS = ['advanceTimersByTimeAsync', 'isFakeTimers', 'useFakeTimers', 'useRealTimers'];
-
-function isVitestTimers(loaded: unknown): loaded is { vi: VitestUtils } {
-    if (!isRecord(loaded)) {
-        return false;
-    }
-    const { vi } = loaded;
-    return isRecord(vi) && TIMERS.every((name) => typeof vi[name] === 'function');
-}
-
-/** Vitest's fake timers, read off the loaded `vitest`: `toFake: ['Date']` pins the calendar alone, and the default set takes the scheduler too. */
-export function vitestTime(loaded: unknown): TimePort {
-    if (!isVitestTimers(loaded)) {
+/** Vitest's fake timers, read off its `vi`: `toFake: ['Date']` pins the calendar alone, and the default set takes the scheduler too. */
+export function vitestTime(vi: unknown): TimePort {
+    if (
+        !carriesFunctions<VitestUtils>(vi, [
+            'advanceTimersByTimeAsync',
+            'isFakeTimers',
+            'useFakeTimers',
+            'useRealTimers',
+        ])
+    ) {
         throw invariant('vitest carries no vi with fake timers');
     }
-    const { vi } = loaded;
     return {
         advance: async (ms) => {
             await vi.advanceTimersByTimeAsync(ms);

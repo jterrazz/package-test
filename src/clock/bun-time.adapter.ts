@@ -1,60 +1,59 @@
-import { isRecord } from '../../lint/kit/project/json-shape.js';
+import { carriesFunctions, memberOf } from '../chain/paths/loaded-module.js';
 import { invariant } from '../chain/refusals/refusal.js';
 import type { TimePort } from './time.port.js';
 
+type BunCalendar = { readonly setSystemTime: (now?: Date) => void };
+
 type BunTimers = {
-    readonly setSystemTime: (now?: Date) => void;
-    readonly vi: {
-        readonly advanceTimersByTime: (ms: number) => void;
-        readonly isFakeTimers: () => boolean;
-        readonly useFakeTimers: () => void;
-        readonly useRealTimers: () => void;
-    };
+    readonly advanceTimersByTime: (ms: number) => void;
+    readonly isFakeTimers: () => boolean;
+    readonly useFakeTimers: () => void;
+    readonly useRealTimers: () => void;
 };
-
-const TIMERS = ['advanceTimersByTime', 'isFakeTimers', 'useFakeTimers', 'useRealTimers'];
-
-function isBunTimers(loaded: unknown): loaded is BunTimers {
-    if (!isRecord(loaded) || typeof loaded.setSystemTime !== 'function') {
-        return false;
-    }
-    const { vi } = loaded;
-    return isRecord(vi) && TIMERS.every((name) => typeof vi[name] === 'function');
-}
 
 // invariant: Bun's `setSystemTime` pins `Date` and `Date.now` and leaves the scheduler real; `useFakeTimers()` resets `Date` to the real instant and freezes it, and `Date` stays frozen past `useRealTimers()` until `setSystemTime()` with no instant gives the real one back.
 /** `bun:test`'s hold on time: `setSystemTime` for the calendar, its `vi` for the scheduler. */
 export function bunTime(loaded: unknown): TimePort {
-    if (!isBunTimers(loaded)) {
+    const vi = memberOf(loaded, 'vi');
+    if (
+        !carriesFunctions<BunCalendar>(loaded, ['setSystemTime']) ||
+        !carriesFunctions<BunTimers>(vi, [
+            'advanceTimersByTime',
+            'isFakeTimers',
+            'useFakeTimers',
+            'useRealTimers',
+        ])
+    ) {
         throw invariant('bun:test carries no setSystemTime, or its vi no fake timers');
     }
-    const runner = loaded;
+    const calendarOf = loaded;
+    const timers = vi;
     let calendar = false;
     return {
         advance: async (ms) => {
-            if (runner.vi.isFakeTimers()) {
-                runner.vi.advanceTimersByTime(ms);
+            if (timers.isFakeTimers()) {
+                timers.advanceTimersByTime(ms);
             } else {
-                runner.setSystemTime(new Date(Date.now() + ms));
+                calendarOf.setSystemTime(new Date(Date.now() + ms));
             }
         },
-        isPinned: () => calendar || runner.vi.isFakeTimers(),
+        isPinned: () => calendar || timers.isFakeTimers(),
         pinCalendar: (now) => {
             calendar = true;
-            runner.setSystemTime(now);
+            calendarOf.setSystemTime(now);
         },
         pinScheduler: (now) => {
-            runner.vi.useFakeTimers();
+            timers.useFakeTimers();
             if (now !== undefined) {
-                runner.setSystemTime(now);
+                calendarOf.setSystemTime(now);
             }
         },
         release: () => {
             calendar = false;
-            if (runner.vi.isFakeTimers()) {
-                runner.vi.useRealTimers();
+            if (timers.isFakeTimers()) {
+                timers.useRealTimers();
             }
-            runner.setSystemTime();
+            calendarOf.setSystemTime();
         },
     };
 }
