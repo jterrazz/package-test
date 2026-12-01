@@ -55,6 +55,20 @@ It works, and it is a stopover: `using _ = clock.at(...)` inside the test puts t
 
 A timer a subject sets and must release is proven by `vi.getTimerCount()` after `clock.run()`: a count of zero says the `clearTimeout` ran, and kills the mutants of a `finally` or of the clear itself without a directive.
 
+### Under `bun test`
+
+A project run by `bun test` ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)) takes the same `clock` from `@jterrazz/test`, in the same `using` form, with the same refusals; it runs on `bun:test`'s own timers, and the entry loads no `vitest` there. `specs/cli/node/bun.spec.ts` holds each line below under Bun 1.4.5.
+
+| Form or rule        | Under Vitest                                                            | Under `bun test`                                                                                              |
+| ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `clock.at(iso)`     | `Date` and `Date.now()` pinned; the timers and `performance.now()` real | the same, by `setSystemTime`                                                                                  |
+| `clock.run(iso?)`   | the timers queued, `Date` frozen                                        | the same, by Bun's `vi.useFakeTimers()`, then `setSystemTime` at the instant                                  |
+| `clock.advance(ms)` | fires each timer that came due, settling promises between two of them   | fires each timer that came due at once: a timer a promise schedules during the advance waits for the next one |
+| the scope's end     | the real calendar and scheduler back                                    | the same: `useRealTimers()`, then `setSystemTime()` with no instant                                           |
+| one clock per test  | refused when Vitest's timers are faked                                  | refused when `clock` holds a pin or Bun's timers are faked                                                    |
+
+So a subject whose backoff awaits between two timers (an `await` on a `setTimeout` inside a loop) is advanced one step per `clock.advance()` under `bun test`, where one call fires every step under Vitest.
+
 ### `.clock()` on a chain
 
 A chain pins the same instant for its own action with `.clock(iso)`, released when the action resolves:
@@ -120,6 +134,8 @@ describe('checkout', () => {
 It is deep by default: reading a member nobody stubbed hands back another double, however far the port nests. `mockOf<Port>({ deep: false })` is the flat form: every member of the port and nothing beneath them.
 
 State the port. `T` has no default, so `mockOf()` with no type argument answers for `object` and the error lands where the double is used, not where it was made. A double a runner hands the app (a class implementing the port, swapped in by the specification) is a test adapter, and lives in `__setup__/<port>.adapter.ts` ([Conventions § The naming recap](../concepts/conventions.md#the-naming-recap)).
+
+Under `bun test`, `mockOf()` is refused by name: it is built on `vitest-mock-extended`, whose deep double fails on Bun 1.4.5 at the first stub of a nested member. Each member the subject calls is doubled there with the global `vi.fn()`.
 
 ### A rejection the subject must handle
 

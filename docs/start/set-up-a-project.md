@@ -193,7 +193,7 @@ typescript: {
 
 Under an installer that hoists nothing, pnpm among them, the unit declares `bun-types` in its `devDependencies` for the compiler to find those globals, and the Knip pass reads it as loaded by name, never as unused.
 
-The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`, and neither is `clock` yet: the entry `@jterrazz/test` does not load under `bun test`, so such a project pins no time today ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
+The entry `@jterrazz/test` loads under `bun test` and reaches no `vitest` there. `clock` pins time on `bun:test`'s own timers with the contract it keeps under Vitest, and one difference in `clock.advance()` ([Time and doubles § Under `bun test`](../reference/time-and-doubles.md#under-bun-test)). The specifications (`specification.api()` and the rest) run on Vitest and are not offered there, and `mockOf()` and `ruleTester()` refuse by name: the double is the global `vi.fn()`, and oxlint's `RuleTester` parses on Node alone ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
 
 ## Where a run writes
 
