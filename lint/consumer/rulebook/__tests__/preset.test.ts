@@ -1,3 +1,4 @@
+import type { ArchitectureRule } from '@jterrazz/typescript/config';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,9 +6,13 @@ import { describe, expect, test } from 'vitest';
 
 import { SPECIFICATIONS } from '../../../kit/project/specifications.js';
 import { recommendedRules } from '../../catalogue/manifest.js';
+import { bunOnTests } from '../bun.js';
 import { importRulesForSpecifications } from '../import.js';
 import { presetSeamLawsApartFrom, TEST_COMMENT_OPENINGS, testPreset } from '../preset.js';
 import { vitestOnTests } from '../vitest.js';
+
+const runnerLawOf = (preset: ReturnType<typeof testPreset>): ArchitectureRule | undefined =>
+    preset.layers?.find((layer) => layer.name === 'no-second-test-runtime-runner');
 
 describe('preset', () => {
     test('testPreset — the test preset — hands on its standard as written — the defaults of the test section, beside the file they come from', () => {
@@ -77,6 +82,51 @@ describe('preset', () => {
                     text: "import { vitestConfig } from '@jterrazz/test/vitest';\n\nexport default await vitestConfig(import.meta.url);\n",
                 },
             },
+        ]);
+    });
+
+    test('testPreset — the test preset — on a project bun test runs, derives no vitest config and leaves the test files their bun:test import', () => {
+        // Given - the preset a repository run by bun test lists
+        const preset = testPreset({ runner: 'bun' });
+
+        // Then - the same plugin, rules and checker, no editor file, and the vitest import rule off where the rulebook arms it
+        expect([preset.oxlint, preset.checker?.label, preset.files]).toStrictEqual([
+            {
+                jsPlugins: ['@jterrazz/test/oxlint'],
+                overrides: [importRulesForSpecifications, vitestOnTests, bunOnTests],
+                rules: {
+                    ...recommendedRules,
+                    'jterrazz-typescript/comment-states-its-kind': [
+                        'error',
+                        { openings: [...TEST_COMMENT_OPENINGS] },
+                    ],
+                },
+            },
+            'Test Conventions (@jterrazz/test)',
+            {},
+        ]);
+        expect(bunOnTests).toStrictEqual({
+            files: [
+                '**/*.{test,spec,test-d,spec-d}.{ts,tsx,js,jsx}',
+                '**/specs/**/*.{ts,tsx}',
+                '**/__tests__/**/*.{ts,tsx,js,jsx}',
+            ],
+            rules: { 'vitest/prefer-importing-vitest-globals': 'off' },
+        });
+    });
+
+    test('testPreset — the test preset — on a project bun test runs, refuses vitest and jest in a test file, and names bun:test as the runner', () => {
+        // Given - the runner law of each mode
+        const onBun = runnerLawOf(testPreset({ runner: 'bun' }));
+        const onVitest = runnerLawOf(testPreset());
+
+        // Then - on bun, vitest joins jest among the runners refused, and the fix names bun:test; on vitest, the law is as it was
+        expect([onBun?.fix, onBun?.to, onVitest?.fix]).toStrictEqual([
+            'bun:test is the runner this project declares: `test`, `expect` and `mock` come from it',
+            {
+                path: '(?:((^|/)node_modules/vitest([./]|$)|^vitest([./]|$))|((^|/)node_modules/@vitest/[^/]*([./]|$)|^@vitest/[^/]*([./]|$))|((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$)))',
+            },
+            'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
         ]);
     });
 

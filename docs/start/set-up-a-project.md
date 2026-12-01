@@ -168,6 +168,17 @@ export default await oxlintConfig(import.meta.url);
 
 `npx typescript check` then runs all of it: the oxlint plugin, the import and naming rules, and the conventions checker over `specs/`. Nothing is detected from your dependencies: a project that does not list `test()` runs none of these rules, and writes its tests all the same. A rule you set apart is written in `studio.config.ts` with its reason, never in the derived file; how, how to suppress one finding, and the full catalogue are [Linting](../reference/linting.md).
 
+### A project `bun test` runs
+
+A project whose tests run under `bun test` and import `bun:test` declares it, `presets: [test({ runner: 'bun' })]`, and keeps the conventions with no Vitest in its tree ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)):
+
+- no `vitest.config.ts` is derived, so `typescript fix` writes none and the Config pass asks for none;
+- `vitest/prefer-importing-vitest-globals` is off on the test files: it reads a `bun:test` import as no import, and its fix wrote `import { expect, test } from 'vitest'` beside it;
+- `vitest`, `@vitest/*`, `jest` and `@jest/*` are the second runner a test file may not import (`no-second-test-runtime-runner`), its fix naming `bun:test`;
+- the fix of `one-describe-per-file` takes `describe` from the module the file takes its tests from.
+
+The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`. oxlint's Vitest and Jest rules read no call imported from `bun:test` as a test (measured on oxlint 1.89.0), so a project on `bun test` loses `no-focused-tests` and `expect-expect` until oxlint reads that import.
+
 ## Where a run writes
 
 **In the project, only under `.artifacts/`**, one folder per tool, one line in `.gitignore`, one `rm -rf .artifacts` for a clean slate:
