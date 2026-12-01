@@ -191,7 +191,9 @@ typescript: {
 },
 ```
 
-The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`.
+Under an installer that hoists nothing, pnpm among them, the unit declares `bun-types` in its `devDependencies` for the compiler to find those globals, and the Knip pass reads it as loaded by name, never as unused.
+
+The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`, and neither is `clock` yet: the entry `@jterrazz/test` does not load under `bun test`, so such a project pins no time today ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
 
 ## Where a run writes
 
@@ -225,6 +227,17 @@ The specifications (`specification.api()` and the rest) run on Vitest and are no
 ## Upgrading
 
 Each release's notes are its [GitHub release](https://github.com/jterrazz/package-test/releases); the package keeps no changelog. A major carries no bridge from the one before (no codemod, no rename map, no rule that recognises the old spellings; see [ADR-014](https://github.com/jterrazz/package-test/blob/main/docs/decisions/014-a-major-carries-no-bridge-from-the-one-before.md)), so a project moves by hand, and the rules of the new major name each leftover in their own terms.
+
+### Within 19, the release that brings the Bun runner
+
+The release that adds `test({ runner: 'bun' })` also holds a project that stays on Vitest, and opted into nothing, to four things 19.2.0 did not ask:
+
+| What a 19.2.0 project on Vitest could write                                    | What the release holds it to                                                                                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| a test file importing `bun:test`                                               | refused as a second runner (`no-second-test-runtime-runner`), and counted as test material by `no-test-code-in-production` |
+| a global `expect()` outside a test, in a file that imports no runner           | refused by `no-expect-outside-a-test`, which reads the runner's `expect` as a global too                                   |
+| `jest.mock()`, `jest.doMock()` or `mock.module()`                              | refused by `no-module-mock`, beside `vi.mock()` and `vi.doMock()`                                                          |
+| a file of several `describe` that imports no runner, fixed by `typescript fix` | merged as before, and the fix writes no `vitest` import in a file that held none: the file names its own                   |
 
 ### From 18 to 19
 
