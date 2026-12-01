@@ -227,6 +227,7 @@
     website
 
 @jterrazz/test/config:
+    TestPresetOptions
     TestProject
     TestSettings
     TestSpecification
