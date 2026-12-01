@@ -1,12 +1,30 @@
-/* oxlint-disable vitest/expect-expect, vitest/valid-describe-callback, vitest/valid-title -- this module declares no suite of its own: it hands the runner's primitives to oxlint's RuleTester, which declares one per rule and a test per case, so the titles and the assertions are the tester's */
 import { createRequire } from 'node:module';
 import type { RuleTester } from 'oxlint/plugins-dev';
-import { it as declareCase, describe as declareSuite } from 'vitest';
+import type { describe, it } from 'vitest';
 
 import { isRecord } from '../../../lint/kit/project/json-shape.js';
-import { refusal } from '../../chain/refusals/refusal.js';
+import { esModule, testRunner } from '../../chain/paths/runner-module.js';
+import { invariant, refusal } from '../../chain/refusals/refusal.js';
 
 type Tester = typeof RuleTester;
+
+type Declarations = { describe: typeof describe; it: typeof it };
+
+function isDeclarations(loaded: unknown): loaded is Declarations {
+    return (
+        isRecord(loaded) && typeof loaded.describe === 'function' && typeof loaded.it === 'function'
+    );
+}
+
+function declarationsOf(loaded: unknown): Declarations {
+    if (!isDeclarations(loaded)) {
+        throw invariant('vitest carries no describe or it');
+    }
+    return loaded;
+}
+
+// invariant: oxlint's RuleTester parses on Node alone (oxlint 1.89.0 refuses Bun's runtime), so `bun test` loads no `vitest` here.
+const vitest = testRunner === 'vitest' ? declarationsOf(esModule('vitest')) : undefined;
 
 // outside: `column` is 0-based, as oxlint's RuleTester reads it; the report a lint spec compares prints it 1-based, as the compiler does.
 type PositionedError = RuleTester.Error & { column: number; line: number };
@@ -59,6 +77,17 @@ function loadedTester(): Tester {
 
 /** oxlint's `RuleTester`, declaring its suites and cases with vitest, refusing an invalid case that does not state where each error is reported. */
 export function ruleTester(config?: RuleTester.Config): PositionedRuleTester {
+    if (vitest === undefined) {
+        throw new Error(
+            refusal({
+                fix: 'test the rule from a project run by Vitest, or through `specification.lint()` there',
+                found: 'ruleTester(), under bun test',
+                read: 'docs/guides/lint-specs.md#a-rule-alone-ruletester',
+                why: "oxlint's RuleTester parses on Node alone, and refuses Bun's runtime.",
+            }),
+        );
+    }
+    const { describe: declareSuite, it: declareCase } = vitest;
     const Loaded = loadedTester();
     Loaded.describe = (name, body) => {
         declareSuite(name, body);
