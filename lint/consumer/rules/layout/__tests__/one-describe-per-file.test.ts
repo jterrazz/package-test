@@ -221,6 +221,20 @@ ruleTester().run('one-describe-per-file', oneDescribePerFile, {
             output: "import { describe, test } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
         },
         {
+            name: 'A file run by bun test takes describe from bun:test, the module it takes its tests from.',
+            code: "import { expect, test } from 'bun:test';\ntest('a', () => {});",
+            errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
+            filename: SPEC,
+            output: "import { describe, expect, test } from 'bun:test';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+        },
+        {
+            name: 'A namespace import of bun:test gets a named import of its own from bun:test.',
+            code: "import * as bun from 'bun:test';\ntest('a', () => {});",
+            errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
+            filename: SPEC,
+            output: "import { describe } from 'bun:test';\nimport * as bun from 'bun:test';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+        },
+        {
             name: 'A namespace import of vitest gets a named import of its own.',
             code: "import * as vitest from 'vitest';\ntest('a', () => {});",
             errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
