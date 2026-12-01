@@ -3,22 +3,13 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import type { onTestFinished, TestRunner } from 'vitest';
 
-import { isRecord } from '../../../lint/kit/project/json-shape.js';
 import { invariant } from '../refusals/refusal.js';
-import { esModule, testRunner } from './runner-module.js';
+import { carriesFunctions, esModule, testRunner } from './runner-module.js';
 
 type Hooks = { onTestFinished: typeof onTestFinished; TestRunner: typeof TestRunner };
 
-function isHooks(loaded: unknown): loaded is Hooks {
-    return (
-        isRecord(loaded) &&
-        typeof loaded.onTestFinished === 'function' &&
-        typeof loaded.TestRunner === 'function'
-    );
-}
-
 function hooksOf(loaded: unknown): Hooks {
-    if (!isHooks(loaded)) {
+    if (!carriesFunctions<Hooks>(loaded, ['onTestFinished', 'TestRunner'])) {
         throw invariant('vitest carries no onTestFinished or TestRunner');
     }
     return loaded;

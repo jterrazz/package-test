@@ -1,7 +1,6 @@
 import type { DeepMockProxy, mock, mockDeep, MockProxy } from 'vitest-mock-extended';
 
-import { isRecord } from '../../lint/kit/project/json-shape.js';
-import { esModule, testRunner } from '../chain/paths/runner-module.js';
+import { carriesFunctions, esModule, testRunner } from '../chain/paths/runner-module.js';
 import { invariant, refusal } from '../chain/refusals/refusal.js';
 
 /** How much of the port the double answers for. */
@@ -12,16 +11,8 @@ export type MockOfOptions = {
 
 type Doubles = { mock: typeof mock; mockDeep: typeof mockDeep };
 
-function isDoubles(loaded: unknown): loaded is Doubles {
-    return (
-        isRecord(loaded) &&
-        typeof loaded.mock === 'function' &&
-        typeof loaded.mockDeep === 'function'
-    );
-}
-
 function doublesOf(loaded: unknown): Doubles {
-    if (!isDoubles(loaded)) {
+    if (!carriesFunctions<Doubles>(loaded, ['mock', 'mockDeep'])) {
         throw invariant('vitest-mock-extended carries no mock or mockDeep');
     }
     return loaded;
