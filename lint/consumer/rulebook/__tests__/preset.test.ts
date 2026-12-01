@@ -87,11 +87,11 @@ describe('preset', () => {
         ]);
     });
 
-    test('testPreset — the test preset — on a project bun test runs, derives no vitest config and leaves the test files their bun:test import', () => {
+    test('testPreset — the test preset — on a project bun test runs, derives no vitest config and adds the override of bun’s test files', () => {
         // Given - the preset a repository run by bun test lists
         const preset = testPreset({ runner: 'bun' });
 
-        // Then - the same plugin, rules and checker, no editor file, and the vitest import rule off where the rulebook arms it
+        // Then - the same plugin, rules and checker, every vitest option kept, bun's override after them, and no editor file
         expect([preset.oxlint, preset.checker?.label, preset.files]).toStrictEqual([
             {
                 jsPlugins: ['@jterrazz/test/oxlint'],
@@ -107,29 +107,33 @@ describe('preset', () => {
             'Test Conventions (@jterrazz/test)',
             {},
         ]);
-        expect(bunOnTests).toStrictEqual({
-            files: [
-                '**/*.{test,spec,test-d,spec-d}.{ts,tsx,js,jsx}',
-                '**/specs/**/*.{ts,tsx}',
-                '**/__tests__/**/*.{ts,tsx,js,jsx}',
-            ],
-            rules: { 'vitest/prefer-importing-vitest-globals': 'off' },
-        });
     });
 
-    test('testPreset — the test preset — on a project bun test runs, refuses vitest and jest in a test file, and names bun:test as the runner', () => {
-        // Given - the runner law of each mode
+    test('testPreset — the test preset — a test file imports the runner of neither mode but its own: bun:test is refused on vitest, and bun:test, vitest and jest on bun, where the globals are the vocabulary', () => {
+        // Given - the runner law of each mode, and the browser-mode law on bun
         const onBun = lawNamed(testPreset({ runner: 'bun' }), 'no-second-test-runtime-runner');
         const onVitest = lawNamed(testPreset(), 'no-second-test-runtime-runner');
+        const browserMode = lawNamed(
+            testPreset({ runner: 'bun' }),
+            'no-second-test-runtime-browser-mode',
+        );
 
-        // Then - on bun, vitest joins jest among the runners refused, and the fix names bun:test; on vitest, the law is as it was
-        expect([onBun?.fix, onBun?.to, onVitest?.fix]).toStrictEqual([
-            'bun:test is the runner this project declares: `test`, `expect` and `mock` come from it',
-            {
-                path: '(?:((^|/)node_modules/vitest([./]|$)|^vitest([./]|$))|((^|/)node_modules/@vitest/[^/]*([./]|$)|^@vitest/[^/]*([./]|$))|((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$)))',
-            },
-            'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
-        ]);
+        // Then - each law names its packages, and on bun no package is named by both
+        expect([onBun?.fix, onBun?.to, onVitest?.fix, onVitest?.to, browserMode?.to]).toStrictEqual(
+            [
+                '`bun test` puts `describe`, `test`, `expect` and `vi` in scope of a test file: write them with no import, since a `bun:test` import takes those globals away and no rule reads a call it brings',
+                {
+                    path: '(?:((^|/)node_modules/bun:test([./]|$)|^bun:test([./]|$))|((^|/)node_modules/vitest([./]|$)|^vitest([./]|$))|((^|/)node_modules/@vitest/[^/]*([./]|$)|^@vitest/[^/]*([./]|$))|((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$)))',
+                },
+                'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
+                {
+                    path: '(?:((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$))|((^|/)node_modules/bun:test([./]|$)|^bun:test([./]|$)))',
+                },
+                {
+                    path: '(?:((^|/)node_modules/vitest-browser-[^/]*([./]|$)|^vitest-browser-[^/]*([./]|$)))',
+                },
+            ],
+        );
     });
 
     test('testPreset — the test preset — holds a test file, and a test file alone, to importing no other test, whatever its runner', () => {

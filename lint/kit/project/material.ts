@@ -19,6 +19,7 @@ const TOOL_CONFIG = /\.config\.[cm]?[jt]sx?$/u;
 const TEST_PACKAGES = new Set([
     '@jterrazz/test',
     '@playwright/test',
+    'bun:test',
     'msw',
     'playwright',
     'playwright-core',

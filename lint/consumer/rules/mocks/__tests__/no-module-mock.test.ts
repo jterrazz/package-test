@@ -39,6 +39,16 @@ ruleTester().run('no-module-mock', noModuleMock, {
             filename: SRC_TEST,
         },
         {
+            name: 'The module doubles of jest and of bun:test are the same double under another name.',
+            code: 'jest.mock("./match.js");\njest.doMock("./match.js");\nmock.module("./match.js", () => ({}));',
+            errors: [
+                { column: 0, data: { call: 'jest.mock' }, line: 1, messageId: 'viMock' },
+                { column: 0, data: { call: 'jest.doMock' }, line: 2, messageId: 'viMock' },
+                { column: 0, data: { call: 'mock.module' }, line: 3, messageId: 'viMock' },
+            ],
+            filename: SRC_TEST,
+        },
+        {
             name: 'Data assets are code, not files.',
             code: 'import data from "./payload.json";',
             errors: [{ column: 17, line: 1, messageId: 'assetImport' }],
@@ -122,7 +132,7 @@ ruleTester().run('no-module-mock', noModuleMock, {
         },
         {
             name: 'A computed `vi[…]`, another object, another method, a bare `mock()`, or production code, double nothing here.',
-            code: 'vi[mock]("./x.js");\nvi["mock"]("./x.js");\njest.mock("./x.js");\nvi.spyOn(a, "b");\nmock("./x.js");',
+            code: 'vi[mock]("./x.js");\nvi["mock"]("./x.js");\nchai.mock("./x.js");\nvi.spyOn(a, "b");\nmock("./x.js");\nmock.restore();',
             filename: SRC_TEST,
         },
         {

@@ -39,11 +39,11 @@ ruleTester().run('one-describe-per-file', oneDescribePerFile, {
             output: "import { describe, test } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\ntest('b', () => {});\n});",
         },
         {
-            name: 'A file with no vitest import gets one line of its own.',
+            name: 'A file that imports no runner holds its tests as globals, as bun test gives them, so the describe is the global too and no import is written.',
             code: "test('a', () => {});",
             errors: [{ column: 0, line: 1, messageId: 'noDescribe' }],
             filename: SPEC,
-            output: "import { describe } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+            output: "describe('pagination', () => {\ntest('a', () => {});\n});",
         },
         {
             name: 'A title that is not the aspect is reported, never renamed: no title of an author is rewritten.',

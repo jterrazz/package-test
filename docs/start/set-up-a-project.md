@@ -170,14 +170,28 @@ export default await oxlintConfig(import.meta.url);
 
 ### A project `bun test` runs
 
-A project whose tests run under `bun test` and import `bun:test` declares it, `presets: [test({ runner: 'bun' })]`, and keeps the conventions with no Vitest in its tree ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)):
+A project whose tests run under `bun test` declares it, `presets: [test({ runner: 'bun' })]`, and keeps every rule of the conventions with no Vitest in its tree ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
 
+Its test files are written with the globals `bun test` puts in scope (`describe`, `test`, `expect`, the hooks, `vi`) and import no runner. oxlint reads a global call as a test's and never one imported from `bun:test`, and `bun test` withdraws the globals from a file that imports `bun:test`, so the import is what the mode refuses:
+
+- `bun:test`, `vitest`, `@vitest/*`, `jest` and `@jest/*` are the runners a test file may not import (`no-second-test-runtime-runner`);
+- `vitest/prefer-importing-vitest-globals` is off on the test files, the one rule that asks for an import;
+- the global `jest` is refused in a test file (`no-restricted-globals`): a double is `vi.fn()` or `vi.spyOn()`, and `vitest/no-restricted-vi-methods` and `no-module-mock` read `vi`;
 - no `vitest.config.ts` is derived, so `typescript fix` writes none and the Config pass asks for none;
-- `vitest/prefer-importing-vitest-globals` is off on the test files: it reads a `bun:test` import as no import, and its fix wrote `import { expect, test } from 'vitest'` beside it;
-- `vitest`, `@vitest/*`, `jest` and `@jest/*` are the second runner a test file may not import (`no-second-test-runtime-runner`), its fix naming `bun:test`;
-- the fix of `one-describe-per-file` takes `describe` from the module the file takes its tests from.
+- the fix of `one-describe-per-file` writes no import in a file that holds none.
 
-The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`. oxlint's Vitest and Jest rules read no call imported from `bun:test` as a test (measured on oxlint 1.89.0), so a project on `bun test` loses `no-focused-tests` and `expect-expect` until oxlint reads that import.
+The compiler reads the globals from `bun-types/test-globals`, which the project names beside its platform's types:
+
+```ts
+typescript: {
+    tsconfig: {
+        compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+        reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+    },
+},
+```
+
+The specifications (`specification.api()` and the rest) run on Vitest and are not offered under `bun test`.
 
 ## Where a run writes
 

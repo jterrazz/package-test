@@ -12,6 +12,20 @@ describe('no-second-test-runtime', () => {
         expect(result.report).toMatch('');
     });
 
+    test('rejects bun:test in a test of a project vitest runs', async () => {
+        // Given - a module test that takes its tests from bun:test, under the preset's default runner
+        const result = await preset.fixture(directory('./__fixtures__/bun-import/')).run();
+
+        // Then - the import is a second runner
+        expect(result.report).toMatch(`
+            src/__tests__/widget.test.ts:1:30  architecture(no-second-test-runtime-runner)
+                found: \`src/__tests__/widget.test.ts\` imports \`bun:test\`
+                why: A test file imports no second test runtime: \`@testing-library/*\`, \`happy-dom\`, \`jsdom\`, \`vitest/browser\`, \`vitest-browser-*\`, \`@vitest/browser*\`, \`msw\`, \`msw/*\`, \`nock\`, \`sinon\`, \`vitest-mock-extended\`, \`jest\`, \`@jest/*\`, \`mockdate\`, \`playwright\`, \`playwright-core\`, \`@playwright/test\`, \`webdriverio\` and \`appium\` are errors, one layer per seam (\`no-second-test-runtime-<seam>\`), each named with what replaces it; \`react-dom/server\` is one too, in the \`module\` role alone.
+                fix: vitest is the runner this vocabulary speaks: \`test\`, \`expect\` and \`vi\` come from it
+                read: docs/reference/linting.md#no-second-test-runtime
+        `);
+    });
+
     test('rejects a second renderer imported by a test', async () => {
         // Given - the violation tree
         const result = await preset.fixture(directory('./__fixtures__/violation/')).run();

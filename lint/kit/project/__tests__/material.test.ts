@@ -87,6 +87,7 @@ describe('material', () => {
 
     test.each([
         { name: 'vitest', specifier: 'vitest/config' },
+        { name: 'bun:test', specifier: 'bun:test' },
         { name: '@vitest/browser-playwright', specifier: '@vitest/browser-playwright' },
         { name: '@testing-library/react', specifier: '@testing-library/react' },
         { name: 'vitest-browser-react', specifier: 'vitest-browser-react' },

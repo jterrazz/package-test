@@ -120,7 +120,9 @@ function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
             RUNNERS.has(stringValue(child(statement, 'source')) ?? ''),
     );
     const specifiers = childList(runner, 'specifiers');
+    // invariant: a file that imports no runner holds `test` as a global, and `describe` is the global beside it: an import written here would take a file of `bun test` its globals away.
     if (
+        runner === undefined ||
         specifiers.some((specifier) => identifierName(child(specifier, 'imported')) === 'describe')
     ) {
         return undefined;
@@ -130,12 +132,13 @@ function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
         return fixer.insertTextBeforeRange([nodeStart(first), nodeStart(first)], 'describe, ');
     }
     const [top] = statements;
+    const source = stringValue(child(runner, 'source'));
     // Stryker disable next-line ConditionalExpression: a file with a test to wrap has a first statement
     return top === undefined
         ? undefined
         : fixer.insertTextBeforeRange(
               [nodeStart(top), nodeStart(top)],
-              `import { describe } from '${stringValue(child(runner, 'source')) ?? 'vitest'}';\n`,
+              `import { describe } from '${String(source)}';\n`,
           );
 }
 
