@@ -1,5 +1,7 @@
 import type { OxlintConfig } from '@jterrazz/typescript/oxlint';
 
+import { packagesLoadedFor } from '../../kit/project/loaded-packages.js';
+
 type Override = NonNullable<OxlintConfig['overrides']>[number];
 
 // invariant: the globs are those the toolchain's rulebook arms its vitest rules over, so the override reaches every file those rules do.
@@ -32,6 +34,9 @@ const JEST_GLOBAL = {
         '`jest` is a second name for what `vi` holds, and no rule reads it: write `vi.fn()`, `vi.spyOn()`, and take time from `clock.at(iso)`.',
     name: 'jest',
 };
+
+// outside: the compiler reads the runner's globals from `bun-types/test-globals`, which the tsconfig names and no module imports; an installer that hoists nothing resolves it only where the unit declares `bun-types`.
+export const loadedOnBun = (root: string): string[] => [...packagesLoadedFor(root), 'bun-types'];
 
 export const bunOnTests: Override = {
     files: TEST_FILES,
