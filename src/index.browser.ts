@@ -40,8 +40,8 @@ export { intercept } from './stubs/delivery/browser-page/intercept.js';
 
 export { packed, type PackedPackage } from './disk/packed.js';
 export { directory, file } from './disk/spec-path.js';
-export { clock } from './clock/clock.js';
-export { mockOf } from './mocks/mock-of.js';
+export { clock } from './clock/clock.browser.js';
+export { mockOf } from './mocks/mock-of.browser.js';
 
 export {
     button,
