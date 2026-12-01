@@ -1,6 +1,7 @@
 import type { DeepMockProxy, mock, mockDeep, MockProxy } from 'vitest-mock-extended';
 
-import { carriesFunctions, esModule, testRunner } from '../chain/paths/runner-module.js';
+import { carriesFunctions } from '../chain/paths/loaded-module.js';
+import { esModule, testRunner } from '../chain/paths/runner-module.js';
 import { invariant, refusal } from '../chain/refusals/refusal.js';
 
 /** How much of the port the double answers for. */
