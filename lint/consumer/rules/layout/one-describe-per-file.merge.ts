@@ -110,14 +110,16 @@ function mergedText(
     return `${beforeDescribe}describe('${subject.named}', () => {\n${grouped.trim()}\n});`;
 }
 
+const RUNNERS: ReadonlySet<string> = new Set(['bun:test', 'vitest']);
+
 function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
-    const vitest = statements.find(
+    const runner = statements.find(
         (statement) =>
-            // Stryker disable next-line ConditionalExpression: only an import names vitest as its source
+            // Stryker disable next-line ConditionalExpression: only an import names a runner as its source
             statement.type === 'ImportDeclaration' &&
-            stringValue(child(statement, 'source')) === 'vitest',
+            RUNNERS.has(stringValue(child(statement, 'source')) ?? ''),
     );
-    const specifiers = childList(vitest, 'specifiers');
+    const specifiers = childList(runner, 'specifiers');
     if (
         specifiers.some((specifier) => identifierName(child(specifier, 'imported')) === 'describe')
     ) {
@@ -133,7 +135,7 @@ function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
         ? undefined
         : fixer.insertTextBeforeRange(
               [nodeStart(top), nodeStart(top)],
-              "import { describe } from 'vitest';\n",
+              `import { describe } from '${stringValue(child(runner, 'source')) ?? 'vitest'}';\n`,
           );
 }
 
