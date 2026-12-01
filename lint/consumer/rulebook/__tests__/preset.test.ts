@@ -11,8 +11,10 @@ import { importRulesForSpecifications } from '../import.js';
 import { presetSeamLawsApartFrom, TEST_COMMENT_OPENINGS, testPreset } from '../preset.js';
 import { vitestOnTests } from '../vitest.js';
 
-const runnerLawOf = (preset: ReturnType<typeof testPreset>): ArchitectureRule | undefined =>
-    preset.layers?.find((layer) => layer.name === 'no-second-test-runtime-runner');
+const lawNamed = (
+    preset: ReturnType<typeof testPreset>,
+    name: string,
+): ArchitectureRule | undefined => preset.layers?.find((layer) => layer.name === name);
 
 describe('preset', () => {
     test('testPreset — the test preset — hands on its standard as written — the defaults of the test section, beside the file they come from', () => {
@@ -117,8 +119,8 @@ describe('preset', () => {
 
     test('testPreset — the test preset — on a project bun test runs, refuses vitest and jest in a test file, and names bun:test as the runner', () => {
         // Given - the runner law of each mode
-        const onBun = runnerLawOf(testPreset({ runner: 'bun' }));
-        const onVitest = runnerLawOf(testPreset());
+        const onBun = lawNamed(testPreset({ runner: 'bun' }), 'no-second-test-runtime-runner');
+        const onVitest = lawNamed(testPreset(), 'no-second-test-runtime-runner');
 
         // Then - on bun, vitest joins jest among the runners refused, and the fix names bun:test; on vitest, the law is as it was
         expect([onBun?.fix, onBun?.to, onVitest?.fix]).toStrictEqual([
@@ -128,6 +130,23 @@ describe('preset', () => {
             },
             'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
         ]);
+    });
+
+    test('testPreset — the test preset — holds a test file, and a test file alone, to importing no other test, whatever its runner', () => {
+        // Given - the test-to-test law of each mode
+        const name = 'no-test-to-test-import';
+
+        // Then - it reads from the test files and reaches the module tests, on vitest and on bun alike
+        const expected = {
+            from: { path: String.raw`\.(test\.[cm]?[jt]sx?|spec\.[cm]?[jt]s)$` },
+            to: { path: String.raw`\.test\.[cm]?[jt]sx?$` },
+        };
+        expect(
+            [testPreset(), testPreset({ runner: 'bun' })].map((preset) => {
+                const law = lawNamed(preset, name);
+                return { from: law?.from, to: law?.to };
+            }),
+        ).toStrictEqual([expected, expected]);
     });
 
     test('testPreset — the test preset — derives the test projects of a tree for doctor to show', () => {
