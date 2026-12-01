@@ -88,7 +88,7 @@ const SEAMS: readonly Seam[] = [
     },
     {
         fix: 'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
-        packages: ['jest', '@jest/*'],
+        packages: ['jest', '@jest/*', 'bun:test'],
         seam: 'runner',
     },
     {

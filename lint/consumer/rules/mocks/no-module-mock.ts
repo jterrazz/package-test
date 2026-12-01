@@ -52,18 +52,23 @@ const DATA_EXTENSIONS = [
 ];
 const DATA_ASSET = new RegExp(`\\.(?:${DATA_EXTENSIONS.join('|')})$`, 'iu');
 
-function isModuleDouble(node: AstNode): boolean {
+// outside: the module doubles of each runner a test file can meet: vitest's `vi`, jest's `jest`, and `mock.module` of `bun:test`.
+const MODULE_DOUBLES: ReadonlySet<string> = new Set([
+    'jest.doMock',
+    'jest.mock',
+    'mock.module',
+    'vi.doMock',
+    'vi.mock',
+]);
+
+function moduleDoubleOf(node: AstNode): string | undefined {
     const callee = child(node, 'callee');
     // Stryker disable next-line OptionalChaining,ConditionalExpression: a call always has a callee, and only a member has an object
     if (callee?.type !== 'MemberExpression' || callee.computed === true) {
-        return false;
+        return undefined;
     }
-    const object = child(callee, 'object');
-    const property = child(callee, 'property');
-    return (
-        identifierName(object) === 'vi' &&
-        (identifierName(property) === 'mock' || identifierName(property) === 'doMock')
-    );
+    const called = `${identifierName(child(callee, 'object'))}.${identifierName(child(callee, 'property'))}`;
+    return MODULE_DOUBLES.has(called) ? called : undefined;
 }
 
 // outside: `vi.mock(import('../../../rules/mocks/x.js'), ...)` too: `vitest/prefer-import-in-mock` requires that form, so reading only the string left no green spelling.
@@ -161,7 +166,7 @@ export const noModuleMock = defineRule(
                 fix: "state why no consumer can inject it: `{ module: '{{source}}', reason: '<why>' }`",
             },
             viMock: {
-                found: '`vi.mock` doubles a module for every importer',
+                found: '`{{call}}` doubles a module for every importer',
                 fix: 'double the port instead (`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`), or put a native module no consumer can inject on the `modules` allow-list: `{ module, reason }`',
             },
         },
@@ -205,7 +210,8 @@ export const noModuleMock = defineRule(
                     return scope !== undefined;
                 },
                 CallExpression(node: AstNode) {
-                    if (!isModuleDouble(node)) {
+                    const call = moduleDoubleOf(node);
+                    if (call === undefined) {
                         return;
                     }
                     const named = mockedSpecifier(childList(node, 'arguments')[0]);
@@ -216,7 +222,7 @@ export const noModuleMock = defineRule(
                     }
                     // Stryker disable next-line ConditionalExpression: no specifier is on neither list
                     if (named === undefined || scope?.allowed.has(named) !== true) {
-                        context.report({ messageId: 'viMock', node });
+                        context.report({ data: { call }, messageId: 'viMock', node });
                     }
                 },
                 Program(node: AstNode) {

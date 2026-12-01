@@ -13,18 +13,29 @@ The trial (spwn's `spike/bun`) met three Vitest assumptions on such a project:
 - The `test()` preset derives a `vitest.config.ts` no runner of the project reads.
 - The `no-second-test-runtime-runner` law names Vitest as the one runner, and `one-describe-per-file`'s fix took `describe` from `vitest`.
 
-oxlint 1.89.0's Vitest and Jest rules read no call imported from `bun:test` as a test (`no-focused-tests` and `expect-expect` stay silent on a focused test and on one with no assertion), so switching off the import rule removes nothing that judged such a file.
+Two facts decide the form, both measured on 2026-12-01 (oxlint 1.89.0, Bun 1.4.5):
+
+- oxlint's Vitest and Jest rules read a call as a test's when its name is a runner's global or is imported from `vitest`, and never when it is imported from `bun:test`. One file with two nested `describe`s, a focused test, a `toMatchSnapshot` and a test with no assertion drew nothing from `max-nested-describe`, `prefer-lowercase-title`, `no-restricted-matchers`, `no-focused-tests` or `expect-expect` while it imported `bun:test`, and drew every one of them, as under a `vitest` import, once the import was gone.
+- `bun test` puts `describe`, `test`, `it`, `expect`, the hooks, `vi` and `jest` in scope of a test file, and only while the file imports nothing from `bun:test`: beside such an import, `test` is not defined.
+
+A first form of this decision let the test files import `bun:test` and switched one rule off. An independent read refused it: every Vitest rule stayed configured and none fired.
 
 ## Decision
 
 A project run by `bun test` says so on the preset, `test({ runner: 'bun' })`, a closed choice of `'vitest'` (the default) or `'bun'`. The runner is never guessed from the dependencies, since a project on the `bun` platform may still run Vitest.
 
-On `'bun'`, the preset derives no `vitest.config.ts`, switches `vitest/prefer-importing-vitest-globals` off over the globs the rulebook arms it on, and refuses `vitest`, `@vitest/*`, `jest` and `@jest/*` in a test file, its fix naming `bun:test`. Every other law, rule and check stays as it is.
+On `'bun'`, a test file is written with the runner's globals and imports no runner: `no-second-test-runtime-runner` refuses `bun:test` beside `vitest`, `@vitest/*`, `jest` and `@jest/*`. So every rule of the Vitest mode reads a Bun test file as it reads a Vitest one, and none is rewritten. Beside it, the preset:
 
-Whatever the declaration, `one-describe-per-file`'s fix joins the import of the runner the file already names, `bun:test` or `vitest`.
+- derives no `vitest.config.ts`;
+- switches `vitest/prefer-importing-vitest-globals` off over the globs the rulebook arms it on, the one rule that asks for the import this mode refuses;
+- refuses the global `jest` in a test file (`no-restricted-globals`), since `vi` is the one name `vitest/no-restricted-vi-methods` and `no-module-mock` read;
+- leaves `vitest/browser` and `@vitest/browser*` to the runner seam, so one import draws one finding.
+
+Whatever the declaration: `bun:test` is a second runner of a project on Vitest; it is test material to `no-test-code-in-production`; `no-expect-outside-a-test` reads the runner's `expect` from `vitest`, from `bun:test` and as a global; `no-module-mock` reads `jest.mock` and `mock.module` beside `vi.mock`; and `one-describe-per-file`'s fix joins the runner import the file already holds, and writes none in a file that holds none.
 
 ## Consequences
 
-- A Bun project keeps the conventions with no Vitest in its tree, and the fixer no longer writes a second runner's import.
+- No rule of the Vitest mode is lost or loosened under `bun test`; `specs/lint/bun-runner/` holds a sample of each family to it, and a rule that reads test calls reads these.
+- A Bun test file takes its doubles from the global `vi` (`vi.fn()`, `vi.spyOn()`), never from `mock` or `spyOn` of `bun:test`, which the import law refuses.
+- The globals are typed by `bun-types/test-globals`, which the project adds to its `tsconfig` types under `typescript.tsconfig`.
 - The specifications run on Vitest, so a project on `bun test` writes plain tests; offering them under `bun test` would be a decision of its own.
-- Until oxlint reads `bun:test` imports, a project on `bun test` has no `no-focused-tests` or `expect-expect`.

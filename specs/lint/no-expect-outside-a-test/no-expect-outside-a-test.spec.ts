@@ -19,8 +19,8 @@ describe('no-expect-outside-a-test', () => {
         // Then - each finding at its line and column, with its lesson
         expect(result.report).toMatch(`
             specs/cli/__setup__/built.ts:4:5  jterrazz(no-expect-outside-a-test)
-                found: vitest's \`expect()\` called in a file under \`specs/\` that is no test
-                why: Under \`specs/\`, vitest's \`expect\` is called in a test file alone (a \`*.spec.ts\`, a \`*.test.ts(x)\`, a \`*.test-d.ts\`): a \`__setup__/\` module, a test adapter, a stub or a \`*.specification.ts\` that asserts is refused at the call.
+                found: the runner's \`expect()\` called in a file under \`specs/\` that is no test
+                why: Under \`specs/\`, the runner's \`expect\` (vitest's by import, \`bun test\`'s by import or as its global) is called in a test file alone (a \`*.spec.ts\`, a \`*.test.ts(x)\`, a \`*.test-d.ts\`): a \`__setup__/\` module, a test adapter, a stub or a \`*.specification.ts\` that asserts is refused at the call.
                 fix: return what the module reads, and assert it in the test that calls it
                 read: docs/reference/linting.md#no-expect-outside-a-test
         `);

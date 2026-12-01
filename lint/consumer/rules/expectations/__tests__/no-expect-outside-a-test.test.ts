@@ -75,8 +75,48 @@ export function expectBuilt(stdout: string): void {
             ],
             filename: SETUP_MODULE,
         },
+        {
+            name: 'The expect bun test puts in scope, which no import brings, is the runner’s too, its soft form with it.',
+            code: `export function expectBuilt(stdout: string): void {
+    expect(stdout).toContain('Built.');
+    expect.soft(stdout).toContain('Done.');
+}`,
+            errors: [
+                { column: 4, line: 2, messageId: 'expectOutsideATest' },
+                { column: 4, line: 3, messageId: 'expectOutsideATest' },
+            ],
+            filename: SETUP_MODULE,
+        },
+        {
+            name: 'An expect imported from bun:test, by name, by namespace or by import(), is the runner’s.',
+            code: `import { expect } from 'bun:test';
+import * as bun from 'bun:test';
+export async function expectBuilt(stdout: string): Promise<void> {
+    const late = await import('bun:test');
+    expect(stdout).toContain('Built.');
+    bun.expect(stdout).toContain('Done.');
+    late.expect(stdout).toContain('Done.');
+}`,
+            errors: [
+                { column: 4, line: 5, messageId: 'expectOutsideATest' },
+                { column: 4, line: 6, messageId: 'expectOutsideATest' },
+                { column: 4, line: 7, messageId: 'expectOutsideATest' },
+            ],
+            filename: SETUP_MODULE,
+        },
     ],
     valid: [
+        {
+            name: 'An expect the module declares itself is no global of a runner.',
+            code: `const expect = (value: unknown): unknown => value;
+expect(1);`,
+            filename: SETUP_MODULE,
+        },
+        {
+            name: 'A longer path through the global is no call of it.',
+            code: 'expect.extend.something(1);',
+            filename: SETUP_MODULE,
+        },
         {
             name: "An expect of another module, another name from vitest, or an import of another module is none of vitest's.",
             code: `import { expect } from 'node:assert';
