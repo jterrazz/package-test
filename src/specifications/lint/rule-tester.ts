@@ -3,21 +3,15 @@ import type { RuleTester } from 'oxlint/plugins-dev';
 import type { describe, it } from 'vitest';
 
 import { isRecord } from '../../../lint/kit/project/json-shape.js';
-import { esModule, testRunner } from '../../chain/paths/runner-module.js';
+import { carriesFunctions, esModule, testRunner } from '../../chain/paths/runner-module.js';
 import { invariant, refusal } from '../../chain/refusals/refusal.js';
 
 type Tester = typeof RuleTester;
 
 type Declarations = { describe: typeof describe; it: typeof it };
 
-function isDeclarations(loaded: unknown): loaded is Declarations {
-    return (
-        isRecord(loaded) && typeof loaded.describe === 'function' && typeof loaded.it === 'function'
-    );
-}
-
 function declarationsOf(loaded: unknown): Declarations {
-    if (!isDeclarations(loaded)) {
+    if (!carriesFunctions<Declarations>(loaded, ['describe', 'it'])) {
         throw invariant('vitest carries no describe or it');
     }
     return loaded;
