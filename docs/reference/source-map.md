@@ -18,7 +18,7 @@ The machinery that composes a specification and knows none. It imports no other 
 - **`pause.ts`**: the one wait, and `untilDeadline`, the one deadline poll.
 - **`process-alive.ts`** says whether a pid still runs; **`listened-port.ts`** gives the port a server got.
 - **`context/`**: `.headers()` and `.with()`, what a file shares.
-- **`paths/`**: the stack reader, where a global setup sits, scratch and temp roots.
+- **`paths/`**: the stack reader, where a global setup sits, scratch and temp roots, and the runner's module, loaded under that runner alone.
 - **`refusals/`**: the messages the product throws ([below](#refusals)).
 
 ### `visitor/`
@@ -65,7 +65,7 @@ How a test names the disk, and what a chain lays on it before its action: `file(
 
 ### `clock/` and `mocks/`
 
-`clock/` holds the pinned clock, `.clock()`, the grammar of an instant and the adapter for the process clock. It imports `vitest`. `mocks/` holds `mockOf()`, the one double of a port. It imports `vitest` and `vitest-mock-extended`.
+`clock/` holds the pinned clock, `.clock()`, the grammar of an instant and the adapter for the process clock. The pinned clock goes through one time port with an adapter per runner: vitest's fake timers, or `bun:test`'s. It imports `vitest`. `mocks/` holds `mockOf()`, the one double of a port. It imports `vitest` and `vitest-mock-extended`.
 
 ### `specifications/`
 
@@ -195,7 +195,7 @@ Everywhere else it holds. That is why a constructor is named `<specification>.ha
 
 ### If vitest were replaced
 
-The change would touch `vitest/`, its entry, the specifications' projects and the component's page. It would also touch the four pieces built on vitest itself: the clock (`vi`), the scratch folder (`onTestFinished`), the doubles (`vitest-mock-extended`) and the goldens, registered on vitest's `expect`. Nothing else.
+The change would touch `vitest/`, its entry, the specifications' projects and the component's page. It would also touch the four pieces built on vitest itself: the clock's vitest adapter (`vi`), the scratch folder (`onTestFinished`), the doubles (`vitest-mock-extended`) and the goldens, registered on vitest's `expect`. Nothing else.
 
 ## How `dist/` is built
 

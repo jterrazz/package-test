@@ -53,6 +53,20 @@ afterEach(() => {
 
 Then put `using _ = clock.at(...)` in each test, where a reader sees the date.
 
+### Under `bun test`
+
+A project run by `bun test` ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)) takes the same `clock` from `@jterrazz/test`, in the same `using` form, with the same refusals; it runs on `bun:test`'s own timers, and the entry loads no `vitest` there. `specs/cli/node/bun.spec.ts` holds each line below under Bun 1.4.5.
+
+| Form or rule        | Under Vitest                                                            | Under `bun test`                                                                                              |
+| ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `clock.at(iso)`     | `Date` and `Date.now()` pinned; the timers and `performance.now()` real | the same, by `setSystemTime`                                                                                  |
+| `clock.run(iso?)`   | the timers queued, `Date` frozen                                        | the same, by Bun's `vi.useFakeTimers()`, then `setSystemTime` at the instant                                  |
+| `clock.advance(ms)` | fires each timer that came due, settling promises between two of them   | fires each timer that came due at once: a timer a promise schedules during the advance waits for the next one |
+| the scope's end     | the real calendar and scheduler back                                    | the same: `useRealTimers()`, then `setSystemTime()` with no instant                                           |
+| one clock per test  | refused when Vitest's timers are faked                                  | refused when `clock` holds a pin or Bun's timers are faked                                                    |
+
+So a subject whose backoff awaits between two timers (an `await` on a `setTimeout` inside a loop) is advanced one step per `clock.advance()` under `bun test`, where one call fires every step under Vitest.
+
 ### `.clock()` on a chain
 
 A chain takes the same date for its own action:
@@ -122,6 +136,8 @@ Only a [module test](../guides/module-tests.md) uses it, because only there does
 **Always name the type.** `mockOf()` alone answers for `object`, and the error then shows far from its cause.
 
 A class that implements an interface, and that a runner gives to the whole app, is another thing. It goes in `__setup__/<port>.adapter.ts` ([where files go](../concepts/conventions.md#the-naming-recap)).
+
+Under `bun test`, `mockOf()` is refused by name: it is built on `vitest-mock-extended`, whose deep double fails on Bun 1.4.5 at the first stub of a nested member. Each member the subject calls is doubled there with the global `vi.fn()`.
 
 ### A rejection the subject must handle
 
