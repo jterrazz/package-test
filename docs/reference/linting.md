@@ -66,6 +66,8 @@ Three rules take an option, which keeps the check while `off` would lose it:
 | `no-probe-cluster`        | `threshold`, 3 by default                                                                     |
 | `no-module-mock`          | `modules`: what you may double, each `{ module, reason }`; without a reason it allows nothing |
 
+On the `bun` runner, the message of `no-module-mock` names `vi.fn()` and `vi.spyOn()` instead of `mockOf`, which refuses there. The preset passes the runner as the oxlint setting `jterrazz.runner`, so your own `modules` stay.
+
 These rules come on top of the ones your `platform` selects ([the profiles](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/lint-presets.md#the-profiles)).
 
 ## Suppressions

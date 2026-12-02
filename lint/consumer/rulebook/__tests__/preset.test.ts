@@ -103,6 +103,7 @@ describe('preset', () => {
                         { openings: [...TEST_COMMENT_OPENINGS] },
                     ],
                 },
+                settings: { jterrazz: { runner: 'bun' } },
             },
             'Test Conventions (@jterrazz/test)',
             {},

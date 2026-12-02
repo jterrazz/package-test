@@ -38,10 +38,14 @@ const JEST_GLOBAL = {
 // outside: the compiler reads the runner's globals from `bun-types/test-globals`, which the tsconfig names and no module imports; an installer that hoists nothing resolves it only where the unit declares `bun-types`.
 export const loadedOnBun = (root: string): string[] => [...packagesLoadedFor(root), 'bun-types'];
 
+// invariant: the runner travels as a setting, never as a rule option, since an override's entry for a rule replaces the project's own options for it (a `modules` allow-list among them) while settings merge.
+export const BUN_SETTINGS: Readonly<Record<string, unknown>> = Object.freeze({
+    jterrazz: Object.freeze({ runner: 'bun' }),
+});
+
 export const bunOnTests: Override = {
     files: TEST_FILES,
     rules: {
-        'jterrazz/no-module-mock': ['error', { runner: 'bun' }],
         'no-restricted-globals': ['error', JEST_GLOBAL],
         'vitest/prefer-importing-vitest-globals': 'off',
     },

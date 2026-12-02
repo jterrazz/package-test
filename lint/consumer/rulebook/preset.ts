@@ -18,7 +18,7 @@ import { isRecord } from '../../kit/project/json-shape.js';
 import { packagesLoadedFor } from '../../kit/project/loaded-packages.js';
 import { TEST_SECTION } from '../../kit/project/test-section.js';
 import { consumerRows, recommendedRules } from '../catalogue/manifest.js';
-import { bunOnTests, loadedOnBun, onBun } from './bun.js';
+import { BUN_SETTINGS, bunOnTests, loadedOnBun, onBun } from './bun.js';
 import { importRulesForSpecifications } from './import.js';
 import { vitestOnTests } from './vitest.js';
 
@@ -260,6 +260,7 @@ function loadedByName(section: Readonly<Record<string, unknown>>): string[] {
 
 export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Preset {
     const runsOnBun = runner === 'bun';
+    const bunOverrides = runsOnBun ? [bunOnTests] : [];
     return {
         baseline: [TEST_SECTION],
         layers: layersFor(runner),
@@ -267,9 +268,7 @@ export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Prese
         names: NAMES,
         oxlint: {
             jsPlugins: ['@jterrazz/test/oxlint'],
-            overrides: runsOnBun
-                ? [importRulesForSpecifications, vitestOnTests, bunOnTests]
-                : [importRulesForSpecifications, vitestOnTests],
+            overrides: [importRulesForSpecifications, vitestOnTests, ...bunOverrides],
             rules: {
                 ...recommendedRules,
                 'jterrazz-typescript/comment-states-its-kind': [
@@ -277,6 +276,7 @@ export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Prese
                     { openings: [...TEST_COMMENT_OPENINGS] },
                 ],
             },
+            ...(runsOnBun ? { settings: BUN_SETTINGS } : {}),
         },
         checker: {
             label: 'Test Conventions (@jterrazz/test)',

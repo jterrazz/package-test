@@ -77,7 +77,7 @@ ruleTester().run('no-module-mock', noModuleMock, {
                 },
             ],
             filename: SRC_TEST,
-            options: [{ runner: 'vitest' }],
+            settings: { jterrazz: { runner: 'vitest' } },
         },
         {
             name: 'On the bun runner mockOf is not named, since it refuses there: vi.fn and vi.spyOn alone.',
@@ -91,7 +91,7 @@ ruleTester().run('no-module-mock', noModuleMock, {
                 },
             ],
             filename: SRC_TEST,
-            options: [{ runner: 'bun' }],
+            settings: { jterrazz: { runner: 'bun' } },
         },
         {
             name: 'A banned folder names vi.fn alone on bun.',
@@ -105,7 +105,7 @@ ruleTester().run('no-module-mock', noModuleMock, {
                 },
             ],
             filename: '/repo/src/specification/__mocks__/match.ts',
-            options: [{ runner: 'bun' }],
+            settings: { jterrazz: { runner: 'bun' } },
         },
         {
             name: 'Data assets are code, not files.',
@@ -248,6 +248,13 @@ ruleTester().run('no-module-mock', noModuleMock, {
             name: "A spec under specs/ reads real files by design: the asset clause is the module role's alone.",
             code: 'import seed from "./__seeds__/users.sql";',
             filename: SPEC,
+        },
+        {
+            name: 'On the bun runner the project’s own allow-list still clears its module: the runner is a setting, never an option.',
+            code: 'vi.mock("@react-native-async-storage/async-storage", () => ({}));',
+            filename: SRC_TEST,
+            options: [{ modules: [STORAGE] }],
+            settings: { jterrazz: { runner: 'bun' } },
         },
         {
             name: 'The allow-list clears the native module in both spellings, string and dynamic import.',
