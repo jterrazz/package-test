@@ -12,6 +12,29 @@ describe('on-bun', () => {
         expect(result.report).toMatch('');
     });
 
+    test('keeps the project’s own allow-list of modules on the test files of a bun project', async () => {
+        // Given - a module test that doubles an allow-listed module, the allow-list stated as a project states it
+        const result = await onBun
+            .rules({
+                'jterrazz/no-module-mock': [
+                    'error',
+                    {
+                        modules: [
+                            {
+                                module: '@react-native-async-storage/async-storage',
+                                reason: 'a native module no consumer can inject',
+                            },
+                        ],
+                    },
+                ],
+            })
+            .fixture(directory('./__fixtures__/bun-allow-listed/'))
+            .run();
+
+        // Then - nothing is reported
+        expect(result.report).toMatch('');
+    });
+
     test('holds a test file run by bun test to every rule a test file run by vitest is held to', async () => {
         // Given - a test file that imports bun:test and vitest, nests two describes, focuses a test, snapshots, freezes time and doubles a module under both names, and asserts nothing in a test
         const result = await onBun.fixture(directory('./__fixtures__/bun-violation/')).run();

@@ -128,12 +128,9 @@ function allowListOf(context: Context): AllowList {
 
 // invariant: `mockOf` is built on a library `bun test` cannot load, so on that runner the ladder of doubles starts at `vi.fn()`.
 function namesOf(context: Context): { doubles: string; inline: string } {
-    const option = context.options[0];
+    const own: unknown = 'settings' in context ? context.settings.jterrazz : undefined;
     const onBun =
-        typeof option === 'object' &&
-        option !== null &&
-        'runner' in option &&
-        option.runner === 'bun';
+        typeof own === 'object' && own !== null && 'runner' in own && own.runner === 'bun';
 
     return onBun
         ? { doubles: '`vi.fn()`, `vi.spyOn`', inline: '`vi.fn()`' }
@@ -197,8 +194,6 @@ export const noModuleMock = defineRule(
                         },
                         type: 'array',
                     },
-                    // Stryker disable next-line ObjectLiteral: the schema refuses a bad option before the rule runs, a refusal no rule tester exercises, and the rule reads only 'bun'
-                    runner: { enum: ['bun', 'vitest'] },
                 },
                 type: 'object',
             },

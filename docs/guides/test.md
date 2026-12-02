@@ -277,7 +277,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.fixture()`   | n/a | n/a | 50  | 114  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.link()`      | n/a | n/a | 13  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.prepare()`   | n/a | n/a | 2   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.rules()`     | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.rules()`     | n/a | n/a | n/a | 3    | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.storage()`   | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | n/a       | n/a    |
 | `.viewport()`  | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | 2         | n/a    |
 | `.wrap()`      | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | 1         | n/a    |
