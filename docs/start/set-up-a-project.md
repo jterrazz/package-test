@@ -176,7 +176,7 @@ Its test files are written with the globals `bun test` puts in scope (`describe`
 
 - `bun:test`, `vitest`, `@vitest/*`, `jest` and `@jest/*` are the runners a test file may not import (`no-second-test-runtime-runner`);
 - `vitest/prefer-importing-vitest-globals` is off on the test files, the one rule that asks for an import;
-- the global `jest` is refused in a test file (`no-restricted-globals`): a double is `vi.fn()` or `vi.spyOn()`, and `vitest/no-restricted-vi-methods` and `no-module-mock` read `vi`;
+- the global `jest` is refused in a test file (`no-restricted-globals`): a double is `vi.fn()` or `vi.spyOn()`, and `vitest/no-restricted-vi-methods` and `no-module-mock` read `vi`, and the latter, told the runner is bun, names `vi.fn()` and `vi.spyOn` alone, since `mockOf` refuses there;
 - no `vitest.config.ts` is derived, so `typescript fix` writes none and the Config pass asks for none;
 - the fix of `one-describe-per-file` writes no import in a file that holds none.
 

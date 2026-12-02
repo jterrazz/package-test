@@ -55,14 +55,14 @@ describe('on-bun', () => {
             src/__tests__/widget.test.ts:19:13  jterrazz(no-module-mock)
                 found: \`vi.mock\` doubles a module for every importer
                 why: A test doubles a PORT, never a module: \`vi.mock\`/\`vi.doMock\`, \`jest.mock\`/\`jest.doMock\` or \`mock.module\` of a specifier outside the \`modules\` allow-list (each entry \`{ module, reason }\`, and an entry with no reason clears nothing), a \`__mocks__/\` directory, and, in a \`module\`-role test, importing a data asset (\`.json\`, \`.sql\`, \`.yaml\`, ...) are all errors, a JSON file imported \`with { type: 'json' }\` excepted: it is data the product reads as it does, not a mock.
-                fix: double the port instead (\`mockOf<Port>()\`, \`vi.fn()\`, \`vi.spyOn\`), or put a native module no consumer can inject on the \`modules\` allow-list: \`{ module, reason }\`
+                fix: double the port instead (\`vi.fn()\`, \`vi.spyOn\`), or put a native module no consumer can inject on the \`modules\` allow-list: \`{ module, reason }\`
                 read: docs/reference/linting.md#no-module-mock
             src/__tests__/widget.test.ts:20:13  eslint(no-restricted-globals)
                 Unexpected use of 'jest'. \`jest\` is a second name for what \`vi\` holds, and no rule reads it: write \`vi.fn()\`, \`vi.spyOn()\`, and take time from \`clock.at(iso)\`.
             src/__tests__/widget.test.ts:20:13  jterrazz(no-module-mock)
                 found: \`jest.mock\` doubles a module for every importer
                 why: A test doubles a PORT, never a module: \`vi.mock\`/\`vi.doMock\`, \`jest.mock\`/\`jest.doMock\` or \`mock.module\` of a specifier outside the \`modules\` allow-list (each entry \`{ module, reason }\`, and an entry with no reason clears nothing), a \`__mocks__/\` directory, and, in a \`module\`-role test, importing a data asset (\`.json\`, \`.sql\`, \`.yaml\`, ...) are all errors, a JSON file imported \`with { type: 'json' }\` excepted: it is data the product reads as it does, not a mock.
-                fix: double the port instead (\`mockOf<Port>()\`, \`vi.fn()\`, \`vi.spyOn\`), or put a native module no consumer can inject on the \`modules\` allow-list: \`{ module, reason }\`
+                fix: double the port instead (\`vi.fn()\`, \`vi.spyOn\`), or put a native module no consumer can inject on the \`modules\` allow-list: \`{ module, reason }\`
                 read: docs/reference/linting.md#no-module-mock
             src/__tests__/widget.test.ts:23:32  vitest(no-restricted-matchers)
                 Use of \`toMatchSnapshot\` is disallowed
