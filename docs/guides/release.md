@@ -7,7 +7,7 @@ This repository ships one thing: the npm package `@jterrazz/test`. Nothing here 
 A release is four steps, in this order.
 
 1. **Bump and land the version.** The version in `package.json` moves, alone, in a commit whose subject is `chore: <version> — <what changed>`. The commit log is the changelog: this repository carries no `CHANGELOG.md`, by decision, and the release notes plus that subject line are the record. A major also adds what it makes a project rewrite to [Set up a project § Upgrading](../start/set-up-a-project.md#upgrading), the one page a consumer reads before bumping.
-2. **Rehearse the gate.** `make rehearse` runs it on that commit as the runner will, on Linux ([A rehearsal on Linux](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)), and exits 0.
+2. **Rehearse the gate.** `make rehearse` runs it on that commit as the runner will, on Linux ([A rehearsal on Linux](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)), and exits 0. Until the shared CI installs Bun, the Bun spec (`specs/cli/node/bun.spec.ts`) is skipped loudly there and proves nothing, so the release cites a run of it on a machine with Bun 1.4.5, all its tests passing and none skipped.
 3. **Create the GitHub release**, tagged at that commit. This is the trigger and the only one: `.github/workflows/publish.yaml` listens on `release: types: [created]`.
 4. **Watch the gate.** The workflow delegates to the shared `jterrazz/studio-actions/.github/workflows/publish-npm.yaml`, which runs the FULL Check job first (the same targets the push gate runs, chromium included: [Test § What CI runs](test.md#what-ci-runs)) and publishes only if it is green.
 
