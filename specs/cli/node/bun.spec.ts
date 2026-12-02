@@ -17,6 +17,7 @@ describe('bun', () => {
             bun 1.4.5+a7733435c
             (pass) the Vitest-only helpers under bun test > mockOf is refused, naming the double this runner offers
             (pass) the Vitest-only helpers under bun test > ruleTester is refused, naming the runner it needs
+            (pass) the Vitest-only helpers under bun test > the entry required no vitest and no vitest-mock-extended
         `);
     });
 
