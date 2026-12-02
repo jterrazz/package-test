@@ -5,7 +5,7 @@ Publish a new version of `@jterrazz/test` on npm. Merging to `main` publishes no
 ## The four steps
 
 1. **Change the version, alone.** In `package.json`, in a commit whose subject is `chore: <version> — <what changed>`. There is no `CHANGELOG.md`: that subject and the release notes are the record. For a major version, also add what a project must change to [Upgrade](upgrade.md).
-2. **Rehearse.** `make rehearse` runs the whole check on that commit, on Linux as CI will. It must exit with 0 ([what it does](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)).
+2. **Rehearse.** `make rehearse` runs the whole check on that commit, on Linux as CI will. It must exit with 0 ([what it does](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/commands.md#a-rehearsal-on-linux)). The shared CI has no Bun yet, so `specs/cli/node/bun.spec.ts` is skipped there and says so. Run it on a machine with Bun 1.4.5, and note the result in the release.
 3. **Create the GitHub release**, with its tag on that commit. This is the only trigger: `.github/workflows/publish.yaml` waits for it.
 4. **Watch the run.** It repeats the full check, then publishes only if it is green.
 
