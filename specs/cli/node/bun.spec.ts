@@ -1,10 +1,30 @@
 import { directory, packed } from '@jterrazz/test';
+import { spawnSync } from 'node:child_process';
 import { describe, expect, test } from 'vitest';
+import type { TestContext } from 'vitest';
 
 import { cli } from '../packed-cli.specification.js';
 
+// invariant: absent, never another version: a bun on PATH is run, and the revision each test states refuses any but 1.4.5. CI provisions no Bun yet (ADR-025, Consequences), so there the proof is skipped, named in the report.
+const BUN_ABSENT = spawnSync('bun', ['--revision']).error !== undefined;
+
+const NOT_PROVED =
+    'SKIPPED, NOT PROVED: no `bun` on PATH, so the Bun mode is unproved on this machine (ADR-025: CI provisions no Bun 1.4.5 yet)';
+
+if (BUN_ABSENT) {
+    process.stderr.write(`\n${NOT_PROVED}\n\n`);
+}
+
+function skippedWithoutBun(context: TestContext): void {
+    if (BUN_ABSENT) {
+        context.skip(NOT_PROVED);
+    }
+}
+
 describe('bun', () => {
-    test('under bun test the node entry loads with no vitest, and the helpers built on Vitest refuse by name', async () => {
+    test('under bun test the node entry loads with no vitest, and the helpers built on Vitest refuse by name', async (context) => {
+        skippedWithoutBun(context);
+
         // Given - a consumer's project run by bun test, calling mockOf and ruleTester from the installed tarball
         const result = await cli
             .link('@jterrazz/test', packed())
@@ -21,7 +41,9 @@ describe('bun', () => {
         `);
     });
 
-    test('under bun test the clock pins, moves, refuses and gives time back as it does under Vitest', async () => {
+    test('under bun test the clock pins, moves, refuses and gives time back as it does under Vitest', async (context) => {
+        skippedWithoutBun(context);
+
         // Given - a consumer's project run by bun test, taking the clock from the installed tarball
         const result = await cli
             .link('@jterrazz/test', packed())
