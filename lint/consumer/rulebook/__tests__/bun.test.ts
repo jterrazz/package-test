@@ -43,6 +43,7 @@ describe('bun', () => {
                 '**/__tests__/**/*.{ts,tsx,js,jsx}',
             ],
             rules: {
+                'jterrazz/no-module-mock': ['error', { runner: 'bun' }],
                 'no-restricted-globals': [
                     'error',
                     {

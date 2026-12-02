@@ -6,6 +6,8 @@ import { noModuleMock } from '../no-module-mock.js';
 const SRC_TEST = '/repo/src/specification/matching/match.test.ts';
 const SPEC = '/repo/specs/cli/exec/exec.spec.ts';
 
+const DOUBLES = '`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`';
+
 const UNDER_MOCKS = checkoutUnder('__mocks__', ['src']);
 
 const STORAGE = {
@@ -42,11 +44,68 @@ ruleTester().run('no-module-mock', noModuleMock, {
             name: 'The module doubles of jest and of bun:test are the same double under another name.',
             code: 'jest.mock("./match.js");\njest.doMock("./match.js");\nmock.module("./match.js", () => ({}));',
             errors: [
-                { column: 0, data: { call: 'jest.mock' }, line: 1, messageId: 'viMock' },
-                { column: 0, data: { call: 'jest.doMock' }, line: 2, messageId: 'viMock' },
-                { column: 0, data: { call: 'mock.module' }, line: 3, messageId: 'viMock' },
+                {
+                    column: 0,
+                    data: { call: 'jest.mock', doubles: DOUBLES },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+                {
+                    column: 0,
+                    data: { call: 'jest.doMock', doubles: DOUBLES },
+                    line: 2,
+                    messageId: 'viMock',
+                },
+                {
+                    column: 0,
+                    data: { call: 'mock.module', doubles: DOUBLES },
+                    line: 3,
+                    messageId: 'viMock',
+                },
             ],
             filename: SRC_TEST,
+        },
+        {
+            name: 'On the vitest runner the doubles named are mockOf, vi.fn and vi.spyOn.',
+            code: 'vi.mock("./match.js");',
+            errors: [
+                {
+                    column: 0,
+                    data: { call: 'vi.mock', doubles: DOUBLES },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+            ],
+            filename: SRC_TEST,
+            options: [{ runner: 'vitest' }],
+        },
+        {
+            name: 'On the bun runner mockOf is not named, since it refuses there: vi.fn and vi.spyOn alone.',
+            code: 'vi.mock("./match.js");',
+            errors: [
+                {
+                    column: 0,
+                    data: { call: 'vi.mock', doubles: '`vi.fn()`, `vi.spyOn`' },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+            ],
+            filename: SRC_TEST,
+            options: [{ runner: 'bun' }],
+        },
+        {
+            name: 'A banned folder names vi.fn alone on bun.',
+            code: 'export {};',
+            errors: [
+                {
+                    column: 0,
+                    data: { dir: '__mocks__', inline: '`vi.fn()`' },
+                    line: 1,
+                    messageId: 'bannedDir',
+                },
+            ],
+            filename: '/repo/src/specification/__mocks__/match.ts',
+            options: [{ runner: 'bun' }],
         },
         {
             name: 'Data assets are code, not files.',
@@ -115,9 +174,16 @@ ruleTester().run('no-module-mock', noModuleMock, {
             options: [{ modules: [STORAGE.module] }],
         },
         {
-            name: 'Banned directories.',
+            name: 'Banned directories name mockOf on vitest.',
             code: 'export {};',
-            errors: [{ column: 0, line: 1, messageId: 'bannedDir' }],
+            errors: [
+                {
+                    column: 0,
+                    data: { dir: '__mocks__', inline: '`mockOf<Port>()`' },
+                    line: 1,
+                    messageId: 'bannedDir',
+                },
+            ],
             filename: '/repo/src/specification/__mocks__/match.ts',
         },
     ],

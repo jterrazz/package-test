@@ -41,6 +41,7 @@ export const loadedOnBun = (root: string): string[] => [...packagesLoadedFor(roo
 export const bunOnTests: Override = {
     files: TEST_FILES,
     rules: {
+        'jterrazz/no-module-mock': ['error', { runner: 'bun' }],
         'no-restricted-globals': ['error', JEST_GLOBAL],
         'vitest/prefer-importing-vitest-globals': 'off',
     },

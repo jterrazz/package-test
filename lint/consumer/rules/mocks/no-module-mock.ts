@@ -126,6 +126,20 @@ function allowListOf(context: Context): AllowList {
     return { allowed, unreasoned };
 }
 
+// invariant: `mockOf` is built on a library `bun test` cannot load, so on that runner the ladder of doubles starts at `vi.fn()`.
+function namesOf(context: Context): { doubles: string; inline: string } {
+    const option = context.options[0];
+    const onBun =
+        typeof option === 'object' &&
+        option !== null &&
+        'runner' in option &&
+        option.runner === 'bun';
+
+    return onBun
+        ? { doubles: '`vi.fn()`, `vi.spyOn`', inline: '`vi.fn()`' }
+        : { doubles: '`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`', inline: '`mockOf<Port>()`' };
+}
+
 function scopeOf(context: Context): Scope | undefined {
     const { allowed, unreasoned } = allowListOf(context);
     const { role } = identityOf(context);
@@ -159,7 +173,7 @@ export const noModuleMock = defineRule(
             },
             bannedDir: {
                 found: 'a `{{dir}}/` directory',
-                fix: "write the doubles as code (`mockOf<Port>()` inline, a module test's payloads in a `<file>.fixtures.ts` beside it, a spec's in `__fixtures__/`) and delete the directory",
+                fix: "write the doubles as code ({{inline}} inline, a module test's payloads in a `<file>.fixtures.ts` beside it, a spec's in `__fixtures__/`) and delete the directory",
             },
             unreasoned: {
                 found: '"{{source}}" is on the `modules` allow-list with no reason',
@@ -167,7 +181,7 @@ export const noModuleMock = defineRule(
             },
             viMock: {
                 found: '`{{call}}` doubles a module for every importer',
-                fix: 'double the port instead (`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`), or put a native module no consumer can inject on the `modules` allow-list: `{ module, reason }`',
+                fix: 'double the port instead ({{doubles}}), or put a native module no consumer can inject on the `modules` allow-list: `{ module, reason }`',
             },
         },
         read: readAt(row, CATALOGUE_CHAPTER),
@@ -183,6 +197,8 @@ export const noModuleMock = defineRule(
                         },
                         type: 'array',
                     },
+                    // Stryker disable next-line ObjectLiteral: the schema refuses a bad option before the rule runs, a refusal no rule tester exercises, and the rule reads only 'bun'
+                    runner: { enum: ['bun', 'vitest'] },
                 },
                 type: 'object',
             },
@@ -222,13 +238,17 @@ export const noModuleMock = defineRule(
                     }
                     // Stryker disable next-line ConditionalExpression: no specifier is on neither list
                     if (named === undefined || scope?.allowed.has(named) !== true) {
-                        context.report({ data: { call }, messageId: 'viMock', node });
+                        context.report({
+                            data: { call, doubles: namesOf(context).doubles },
+                            messageId: 'viMock',
+                            node,
+                        });
                     }
                 },
                 Program(node: AstNode) {
                     if (scope?.banned !== undefined) {
                         context.report({
-                            data: { dir: scope.banned },
+                            data: { dir: scope.banned, inline: namesOf(context).inline },
                             messageId: 'bannedDir',
                             node,
                         });
