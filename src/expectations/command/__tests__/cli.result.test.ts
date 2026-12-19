@@ -208,7 +208,7 @@ describe('CliResult', () => {
         });
         const plain = resultOf('', { containers: spawned(log), testRunId: 'run-3' });
         const unidentified = resultOf('', { containers: spawned(log), withDocker: true });
-        void read.containerIds;
+        expect(read.containerIds).toStrictEqual(['c1', 'c2', 'c4', 'c5']);
         log.length = 0;
 
         // When - each is disposed

@@ -4,10 +4,9 @@ import { describe, expect, test } from 'vitest';
 import { ReleaseNote } from './release-note.js';
 
 async function refusalOf(assertion: Promise<void>): Promise<string> {
-    return await assertion.then(
-        () => 'the frozen golden matched, which the wrong one must never do',
-        (error: unknown) => (error instanceof Error ? error.message : String(error)),
-    );
+    return await assertion
+        .then(() => 'the frozen golden matched, which the wrong one must never do')
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 }
 
 describe('ReleaseNote', () => {

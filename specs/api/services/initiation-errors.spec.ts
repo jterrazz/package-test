@@ -6,9 +6,8 @@ import { postgres, redis } from '@jterrazz/test/services';
    live in a *.specification.ts file (`runner-in-specification-file`'s sanctioned home is for runners that
    boot). The failure paths themselves are the behaviour under test. */
 import { resolve } from 'node:path';
+import { stripVTControlCharacters as stripAnsi } from 'node:util';
 import { describe, expect, test, vi } from 'vitest';
-
-const stripAnsi = (text: string): string => text.replaceAll(/\[[0-9;]*m/gu, '');
 
 const unreachedApp = { request: () => Response.json({}, { status: 200 }) };
 

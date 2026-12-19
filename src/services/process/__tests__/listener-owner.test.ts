@@ -40,7 +40,10 @@ describe('listener-owner', () => {
         );
 
         // When - it starts
-        const failure = await adapter.start().then(() => '', String);
+        const failure = await adapter
+            .start()
+            .then(() => '')
+            .catch(String);
         const { pid = '', port = '' } =
             /away (?<pid>\d+) (?<port>\d+)/u.exec(failure)?.groups ?? {};
         onTestFinished(() => {
