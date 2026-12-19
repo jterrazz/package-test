@@ -24,10 +24,11 @@ A `postgres()` service runs `docker/<service>/init.sql` when it starts, under th
 ## The constructor
 
 ```typescript
-// specs/api/api.specification.ts
-import { afterAll } from 'vitest';
 import { specification } from '@jterrazz/test';
 import { postgres, redis } from '@jterrazz/test/services';
+// specs/api/api.specification.ts
+import { afterAll } from 'vitest';
+
 import { compose } from '../../src/composition/compose.js';
 import type { App } from '../../src/composition/compose.js';
 import { testConfig } from './__setup__/config.js';
@@ -242,9 +243,10 @@ Location: /orders/{{uuid#order}}
 ```
 
 ```typescript
+import { file, match } from '@jterrazz/test';
 // specs/api/orders/create/analytics.spec.ts: POST /orders, what it writes where
 import { describe, expect, test } from 'vitest';
-import { file, match } from '@jterrazz/test';
+
 import { api } from '../../api.specification.js';
 
 describe('analytics', () => {

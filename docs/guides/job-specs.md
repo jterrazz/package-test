@@ -13,10 +13,11 @@ The scheduler that invokes the job in production (a cron, a queue) is out of sco
 ## The constructor
 
 ```typescript
-// specs/job/job.specification.ts
-import { afterAll } from 'vitest';
 import { specification } from '@jterrazz/test';
 import { postgres } from '@jterrazz/test/services';
+// specs/job/job.specification.ts
+import { afterAll } from 'vitest';
+
 import { nightlyReport, supportDrafts } from '../../src/jobs.js';
 
 // Hoisted, so a test can read this database after a chain that rejected
@@ -50,6 +51,7 @@ Setups: `.seed(file('./__seeds__/<name>.sql'))`, `.intercept()`, `.clock()`, and
 // specs/job/nightly-report/pipeline.spec.ts: the job, and the aspect this file asks of it
 import { file } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
+
 import { job } from '../job.specification.js';
 import pipeline from './__setup__/stubs/pipeline.stubs.js';
 

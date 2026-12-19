@@ -218,7 +218,7 @@ export async function treeMatcherRows(): Promise<void> {
     const out = await cli.exec();
     // @ts-expect-error one-verb-per-meaning — a tree is matched against its directory(), never a value [`Argument of type 'string' is not assignable to parameter of type 'DiskDirectory'`]
     await expect(out.filesystem).toMatch('scaffolded');
-    // @ts-expect-error one-verb-per-meaning — a directory is matched against its directory(), never a value [`Argument of type 'RegExp' is not assignable to parameter of type 'DiskDirectory'`]
+    // @ts-expect-error one-verb-per-meaning — a directory is matched against its directory(), never a value [`Type 'RegExp' is missing the following properties from type 'DiskDirectory'`]
     await expect(out.directory('out')).toMatch(/index/u);
     await expect(out.directory('out')).toMatch(directory('./__expected__/out/'));
 }
@@ -231,7 +231,7 @@ export async function assertedSubjectMatcherRows(): Promise<void> {
     const out = await cli.exec();
     // @ts-expect-error one-verb-per-meaning — a table is compared whole to its rows, never a text [`Argument of type '"1"' is not assignable to parameter of type '"" | TableRows'`]
     await expect(result.table('orders')).toMatch('1');
-    // @ts-expect-error one-verb-per-meaning — a container is asserted running, never a value [`is not assignable to method's 'this' of type 'SubjectIsNoValue'`]
+    // @ts-expect-error one-verb-per-meaning — a container is asserted running, never a value [`is missing in type 'Assertion<void, ContainerAccessor>' but required in type 'SubjectIsNoValue'`]
     expect(out.container('db')).toMatch('up');
     await expect(result.table('orders')).toMatch([['{{int}}', 'ORD-1']]);
     expect(result.response).toMatch(file('./__expected__/order.http'));

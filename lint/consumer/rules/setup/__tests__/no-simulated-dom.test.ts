@@ -12,12 +12,12 @@ tester.run('no-simulated-dom', noSimulatedDom, {
     invalid: [
         {
             code: `// ${PRAGMA} happy-dom\ntest("x", () => {});`,
-            errors: [{ column: 0, line: 2, messageId: 'pragma' }],
+            errors: [{ column: 0, line: 1, messageId: 'pragma' }],
             filename: MODULE_TEST,
         },
         {
             code: `/** ${PRAGMA} jsdom */\ntest("x", () => {});`,
-            errors: [{ column: 0, line: 2, messageId: 'pragma' }],
+            errors: [{ column: 0, line: 1, messageId: 'pragma' }],
             filename: MODULE_TEST,
         },
     ],

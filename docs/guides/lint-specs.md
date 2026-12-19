@@ -15,11 +15,11 @@ What it does not do: judge the tree it runs in. The specification lints a fixtur
 The examples below are a package that ships an oxlint plugin and a preset, both built to its own `dist/`: `dist/oxlint.js` is that package's built plugin, and `dist/config.js` exports its preset, here called `acme()`. Use the paths your build writes, or the published specifier of your package (`'@acme/lint/oxlint'`). A plugin is loaded from what was built, so build before the lint project runs ([§ Pitfalls](#pitfalls)).
 
 ```typescript
+import { specification } from '@jterrazz/test';
 // specs/lint/lint.specification.ts
 import { afterAll } from 'vitest';
 
 import { recommendedRules } from '../../dist/oxlint.js';
-import { specification } from '@jterrazz/test';
 
 export const { lint, cleanup } = await specification.lint({
     config: { categories: { correctness: 'off' }, rules: recommendedRules },
@@ -32,11 +32,11 @@ afterAll(cleanup);
 A preset's laws, or a checker of the project's own, are linters of the same specification:
 
 ```typescript
+import { specification } from '@jterrazz/test';
 // specs/lint/preset-lint.specification.ts
 import { afterAll } from 'vitest';
 
 import { acme } from '../../dist/config.js';
-import { specification } from '@jterrazz/test';
 
 export const { lint, cleanup } = await specification.lint({ presets: [acme()] });
 
@@ -63,9 +63,9 @@ There is nothing to start and nothing to stop: `cleanup` is handed to `afterAll`
 Setups: `.fixture(directory('./__fixtures__/<tree>/'))` (or a `file()`, copied by name) lays the tree in a fresh working directory ([CLI specs § Fixtures](cli-specs.md#the-chain)); `.rules({ ... })` states rules and their options for this chain, over the specification's `config`, a later call winning; on a specification that runs no oxlint (no plugin, no config) it is refused, since no linter would read it. Terminal action: `.run()` (rule `one-terminal-action-per-chain`).
 
 ```typescript
+import { directory } from '@jterrazz/test';
 // specs/lint/no-module-mock/no-module-mock.spec.ts
 import { describe, expect, test } from 'vitest';
-import { directory } from '@jterrazz/test';
 
 import { lint } from '../lint.specification.js';
 

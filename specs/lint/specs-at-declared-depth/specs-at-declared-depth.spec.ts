@@ -37,12 +37,12 @@ describe('specs-at-declared-depth', () => {
 
         // Then - each finding at its line and column, with its lesson
         expect(result.report).toMatch(`
-            specs/support/next-cursor.ts:2:1  jterrazz(specs-at-declared-depth)
+            specs/support/next-cursor.ts:1:1  jterrazz(specs-at-declared-depth)
                 found: a module in \`specs/support/\`, a first-level folder that is no specification, no special folder, and holds no test of its own
                 why: A specs tree DECLARES its shape through the \`depth\` option: \`specification-domain\` (the default, a test at specification/domain depth), \`specification\` (a test at the specification root OR one domain folder down, never deeper), \`mirror\` (a test at any depth ≥ 1, named after its directory), \`off\`.
                 fix: move a runner to the root of the specification it builds (\`specs/<specification>/<name>.specification.ts\`), a test helper into the \`__setup__/\` of the lowest folder its tests share, and a fixture in the ground of the lowest folder its tests share (\`specs/__fixtures__/\` across specifications); then remove \`specs/support/\`
                 read: docs/reference/linting.md#specs-at-declared-depth
-            specs/support/support.specification.ts:2:1  jterrazz(specs-at-declared-depth)
+            specs/support/support.specification.ts:1:1  jterrazz(specs-at-declared-depth)
                 found: a module in \`specs/support/\`, a first-level folder that is no specification, no special folder, and holds no test of its own
                 why: A specs tree DECLARES its shape through the \`depth\` option: \`specification-domain\` (the default, a test at specification/domain depth), \`specification\` (a test at the specification root OR one domain folder down, never deeper), \`mirror\` (a test at any depth ≥ 1, named after its directory), \`off\`.
                 fix: move a runner to the root of the specification it builds (\`specs/<specification>/<name>.specification.ts\`), a test helper into the \`__setup__/\` of the lowest folder its tests share, and a fixture in the ground of the lowest folder its tests share (\`specs/__fixtures__/\` across specifications); then remove \`specs/support/\`
