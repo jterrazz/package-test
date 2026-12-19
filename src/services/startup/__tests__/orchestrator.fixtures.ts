@@ -120,10 +120,10 @@ export async function failedStart(
         root: tmpdir(),
         services: { [key]: fakeService(log, image, { healthcheck: failure }) },
     });
-    const rejection = await orchestrator.start().then(
-        () => 'started',
-        (error: unknown) => error,
-    );
+    const rejection = await orchestrator
+        .start()
+        .then(() => 'started')
+        .catch((error: unknown) => error);
     const printed = report.mock.calls.map(([text]) => plain(text));
     report.mockRestore();
     return { log, rejection, report: printed };

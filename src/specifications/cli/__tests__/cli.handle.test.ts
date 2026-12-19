@@ -20,10 +20,9 @@ describe('cli.handle', () => {
         // When - the port is asked, then the runner cleaned up
         const answered = await fetch(`http://127.0.0.1:${String(port)}/anything`);
         await cleanup();
-        const after = await fetch(`http://127.0.0.1:${String(port)}/anything`).then(
-            () => 'answered',
-            () => 'refused',
-        );
+        const after = await fetch(`http://127.0.0.1:${String(port)}/anything`)
+            .then(() => 'answered')
+            .catch(() => 'refused');
 
         // Then - the backend answered its unmatched request while it ran, and none after
         expect([answered.status, after]).toStrictEqual([501, 'refused']);

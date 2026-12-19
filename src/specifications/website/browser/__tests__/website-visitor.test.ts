@@ -22,10 +22,9 @@ function fieldHolding(value: null | string): Locator {
 
 async function waited(value: null | string, target: Target, wanted: boolean): Promise<string> {
     const waiting = waitForValue(fieldHolding(value), target, wanted, 30);
-    return await waiting.then(
-        () => 'held',
-        (error: unknown) => (error instanceof Error ? error.message : ''),
-    );
+    return await waiting
+        .then(() => 'held')
+        .catch((error: unknown) => (error instanceof Error ? error.message : ''));
 }
 
 const refused = (found: string): string =>

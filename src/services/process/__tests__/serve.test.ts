@@ -7,6 +7,7 @@ import { clock } from '../../../clock/clock.js';
 import { runToCompletion, ServedProcess } from '../serve.js';
 import {
     alive,
+    failureOf,
     held,
     pinnable,
     PRINTS_HANDED,
@@ -100,7 +101,7 @@ describe('serve', () => {
         );
 
         // Then - the refusal names the sleeper, and the sleeper is gone with the group
-        const failure = await adapter.start().then(() => '', String);
+        const failure = await failureOf(adapter.start());
         const sleeper = Number(/sleeper (?<pid>\d+)/u.exec(failure)?.groups?.pid);
         expect(sleeper).toBeGreaterThan(0);
         await expect.poll(() => alive(sleeper), { timeout: 3000 }).toBe(false);
@@ -146,11 +147,11 @@ describe('serve', () => {
         );
 
         // Then - the path polled is on the port the child was handed
-        const failure = await adapter.start().then(() => null, String);
+        const failure = await failureOf(adapter.start());
         const polled = /did not answer on http:\/\/127\.0\.0\.1:(?<port>\d+)\/health /u.exec(
-            failure ?? '',
+            failure,
         );
-        const handed = /handed (?<port>\d+)/u.exec(failure ?? '');
+        const handed = /handed (?<port>\d+)/u.exec(failure);
         expect(polled?.groups?.port).toBeDefined();
         expect(handed?.groups?.port).toBe(polled?.groups?.port);
     });
@@ -247,7 +248,7 @@ describe('serve', () => {
             ],
         ] as const) {
             adapter = new ServedProcess(options, process.cwd(), undefined, extra);
-            const failure = await adapter.start().then(() => '', String);
+            const failure = await failureOf(adapter.start());
             outputs.push({
                 .../found: (?<specification>specification\.\w+\(\)):[\s\S]*Output:\n(?<output>.*)\n/mu.exec(
                     failure,
@@ -282,7 +283,7 @@ describe('serve', () => {
         );
 
         // When - it starts
-        const failure = await adapter.start().then(() => '', String);
+        const failure = await failureOf(adapter.start());
 
         // Then - the before step passed (the server ran), and the server was handed the flags that keep Astro attached, beside its env
         expect(/Output:\n(?<output>.*)\n/mu.exec(failure)?.groups?.output).toBe(

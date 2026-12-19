@@ -174,3 +174,12 @@ export const REFUSALS: [string, ProcessOptions, string][] = [
         ),
     ],
 ];
+
+export async function failureOf(start: Promise<unknown>): Promise<string> {
+    try {
+        await start;
+        return '';
+    } catch (error) {
+        return String(error);
+    }
+}

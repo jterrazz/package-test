@@ -73,10 +73,10 @@ describe('postgres', () => {
         handle.connectionString = `postgresql://test:test@127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}/test`;
 
         // When - it is healthchecked
-        const answer = await handle.healthcheck().then(
-            () => 'answered',
-            () => 'refused',
-        );
+        const answer = await handle
+            .healthcheck()
+            .then(() => 'answered')
+            .catch(() => 'refused');
 
         // Then - that server was the one asked, and its hang-up refused the check
         expect([connections, answer]).toStrictEqual([1, 'refused']);
