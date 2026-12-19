@@ -18,7 +18,7 @@ function refusalsByLine(source: string): Map<number, string[]> {
         source,
         srcDir: resolve(ROOT, 'src'),
         tsconfig: resolve(ROOT, 'tsconfig.json'),
-        tscBin: resolve(ROOT, 'node_modules/typescript/bin/tsc'),
+        tscBin: resolve(ROOT, 'node_modules/tsrs/bin/tsrs'),
     })) {
         byLine.set(line, [...(byLine.get(line) ?? []), `${code} ${message}`]);
     }

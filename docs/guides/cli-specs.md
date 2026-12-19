@@ -11,10 +11,10 @@ A CLI spec answers one question: **given this file tree, this environment and th
 ## The constructor
 
 ```typescript
+import { specification } from '@jterrazz/test';
 // specs/cli/cli.specification.ts
 import { resolve } from 'node:path';
 import { afterAll } from 'vitest';
-import { specification } from '@jterrazz/test';
 
 export const { cli, cleanup } = await specification.cli(
     resolve(import.meta.dirname, '../../bin/shoply.sh'),
@@ -287,7 +287,7 @@ The project is packed once per test process, from what its build left in `dist/`
 
 The install lays the package and what its manifest requires, never what npm would hoist beside them: a consumer whose install holds `vite` under `vitest`, `@types/node` or its own devDependencies links each by name (`.link('vite')`), so every package the consumer reaches is one its spec names.
 
-**The declarations a consumer compiles against** are checked the same way: a consumer fixture holding a `.ts` module and a `tsconfig.json`, the compiler and the Node types linked beside the packed package, and `tsc` run over it: `.link('@acme/telemetry', packed()).link('typescript').link('@types/node').exec('node_modules/typescript/bin/tsc -p .')`, an exit of `0` and an empty stdout.
+**The declarations a consumer compiles against** are checked the same way: a consumer fixture holding a `.ts` module and a `tsconfig.json`, the compiler and the Node types linked beside the packed package, and `tsrs` run over it. The CLI test uses `.link('@acme/telemetry', packed()).link('tsrs').link('@types/node').exec('node_modules/tsrs/bin/tsrs -p .')`, an exit of `0` and an empty stdout.
 
 **`NODE_OPTIONS` reaches the binary on purpose.** A mutation run hands every spawned node its coverage reporter through it; a `defaults` that sets `NODE_OPTIONS: null` makes every mutant read as "no test runs". Clear what the product reads, never that.
 

@@ -178,6 +178,7 @@ describe('registerMatchers', () => {
     test("matchers — toMatch is vitest's for a value, and the golden for the disk (`one-verb-per-meaning`) — a file golden refuses a tree subject, naming directory()", () => {
         // Given - a directory subject handed a file golden, past the compiler
         // @ts-expect-error -- a directory handed where a text subject belongs, past the compiler
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the matcher must reject the wrong class at runtime
         const subject: TextAccessor = new DirectoryAccessor('/tmp', '/tmp');
 
         // Then - the refusal names the wrapper a tree takes
@@ -209,6 +210,7 @@ describe('registerMatchers', () => {
     test("matchers — toMatch is vitest's for a value, and the golden for the disk (`one-verb-per-meaning`) — a directory golden refuses a stream subject, as a rejection", async () => {
         // Given - a stream subject handed a directory golden, past the compiler
         // @ts-expect-error -- a text subject handed where a directory belongs, past the compiler
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the matcher must reject the wrong class at runtime
         const subject: DirectoryAccessor = new TextAccessor('out', 'stdout', '/tmp');
 
         // Then - the refusal is awaited like the golden it stands for

@@ -16,7 +16,7 @@ const DOCS = resolve(ROOT, 'docs');
 const README = resolve(ROOT, 'README.md');
 const SKILL = resolve(ROOT, 'skills/studio-test/SKILL.md');
 const INDEX_MODULE = resolve(ROOT, 'src/index.js');
-const TSC_BIN = resolve(ROOT, 'node_modules/typescript/bin/tsc');
+const TSC_BIN = resolve(ROOT, 'node_modules/tsrs/bin/tsrs');
 const CACHE = resolve(ROOT, 'node_modules/.cache');
 
 // invariant: the skill ships samples too, so it is guarded with the pages and the README.
@@ -92,7 +92,7 @@ describe('docs-typecheck', () => {
         // one whose samples nothing else would ever compile
         expect(blocks.some((block) => block.code.includes('specification.mobile'))).toBe(true);
 
-        // Then - tsc --noEmit accepts them all (no drift from the real API)
+        // Then - tsrs --noEmit accepts them all (no drift from the real API)
         mkdirSync(CACHE, { recursive: true });
         const result = typecheckDocBlocks({
             blocks,
@@ -144,7 +144,7 @@ describe('docs-typecheck', () => {
         expect(offenders, 'the toolchain refuses this as await-thenable').toStrictEqual([]);
     });
 
-    test('docs-typecheck — harness — the tsc binary and docs directory are present', () => {
+    test('docs-typecheck — harness — the tsrs binary and docs directory are present', () => {
         // Given - the repo layout
         // Then - the meta-test can actually run over every published surface
         expect(existsSync(TSC_BIN)).toBe(true);

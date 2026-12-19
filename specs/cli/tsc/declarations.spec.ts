@@ -9,8 +9,8 @@ describe('declarations', () => {
         const result = await cli
             .link('@jterrazz/test', packed())
             .fixture(directory('./__fixtures__/consumer/'))
-            .link('typescript')
-            .exec('node_modules/typescript/bin/tsc --project .');
+            .link('tsrs')
+            .exec('node_modules/tsrs/bin/tsrs --project .');
 
         // Then - nothing is reported: no unmarked line fails, and no marked one compiles
         expect(result.exitCode).toBe(0);
@@ -22,8 +22,8 @@ describe('declarations', () => {
         const result = await cli
             .link('@jterrazz/test', packed())
             .fixture(directory('./__fixtures__/consumer-compiling-row/'))
-            .link('typescript')
-            .exec('node_modules/typescript/bin/tsc --project .');
+            .link('tsrs')
+            .exec('node_modules/tsrs/bin/tsrs --project .');
 
         // Then - the compiler names the marker that no longer holds
         expect(result.exitCode).toBe(2);
