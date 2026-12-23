@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname } from 'node:path';
 import { describe, expect, onTestFinished, test } from 'vitest';
@@ -26,6 +26,15 @@ describe('scratchDirectory', () => {
         expect(dirname(directory)).toBe(root);
         expect(basename(dirname(root))).toBe(TEMP_ROOTS_PARENT);
         expect(readdirSync(directory)).toStrictEqual([]);
+    });
+
+    test('a fresh folder that ends with its test — already removed by the test, ends with it all the same', () => {
+        // Given - a scratch folder its test removes itself
+        const directory = scratchDirectory('scratch-');
+        rmSync(directory, { recursive: true });
+
+        // Then - it is gone, and the removal that follows the test has nothing to refuse
+        expect(existsSync(directory)).toBe(false);
     });
 
     test.concurrent('under concurrent tests, left to the run root — outlives a sibling test that finishes first', async () => {

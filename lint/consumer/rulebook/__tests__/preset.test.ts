@@ -110,6 +110,30 @@ describe('preset', () => {
         ]);
     });
 
+    test('testPreset — the test preset — keeps test data out of the sources, and an import to the subpaths the package publishes', () => {
+        // Given - the preset a repository lists
+        const preset = testPreset();
+
+        // Then - each law states where it reads, what it refuses and the way out
+        const shared = lawNamed(preset, 'no-test-to-test-import');
+        const fixtures = lawNamed(preset, 'fixtures-imported-by-tests-only');
+        const unpublished = lawNamed(preset, 'no-unpublished-subpath');
+        expect([fixtures?.fix, fixtures?.from, fixtures?.to]).toStrictEqual([
+            'import it from a `*.test.ts` or a file under `__tests__/` only, or move what the file needs into a module of its own',
+            {
+                pathNot: String.raw`(?:(\.(test\.[cm]?[jt]sx?|spec\.[cm]?[jt]s)$)|((^|/)__tests__/))`,
+            },
+            { path: String.raw`\.fixtures\.[cm]?[jt]sx?$` },
+        ]);
+        expect(shared?.fix).toBe(
+            'under `specs/`, move what both read into the `__setup__/` of the lowest folder they share; under `src/`, into a `__tests__/<file>.fixtures.ts` for typed input data',
+        );
+        expect([unpublished?.from, unpublished?.to]).toStrictEqual([
+            {},
+            { couldNotResolve: true, path: '^@jterrazz/test/' },
+        ]);
+    });
+
     test('testPreset — the test preset — a test file imports the runner of neither mode but its own: bun:test is refused on vitest, and bun:test, vitest and jest on bun, where the globals are the vocabulary', () => {
         // Given - the runner law of each mode, and the browser-mode law on bun
         const onBun = lawNamed(testPreset({ runner: 'bun' }), 'no-second-test-runtime-runner');

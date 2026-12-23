@@ -4,7 +4,7 @@ import type { describe, it } from 'vitest';
 
 import { isRecord } from '../../../lint/kit/project/json-shape.js';
 import { carriesFunctions } from '../../chain/paths/loaded-module.js';
-import { esModule, testRunner } from '../../chain/paths/runner-module.js';
+import { esModule, testRunner, underVitest } from '../../chain/paths/runner-module.js';
 import { invariant, refusal } from '../../chain/refusals/refusal.js';
 
 type Tester = typeof RuleTester;
@@ -19,7 +19,7 @@ function declarationsOf(loaded: unknown): Declarations {
 }
 
 // invariant: oxlint's RuleTester parses on Node alone (oxlint 1.89.0 refuses Bun's runtime), so `bun test` loads no `vitest` here.
-const vitest = testRunner === 'vitest' ? declarationsOf(esModule('vitest')) : undefined;
+const vitest = underVitest(testRunner, () => declarationsOf(esModule('vitest')));
 
 // outside: `column` is 0-based, as oxlint's RuleTester reads it; the report a lint spec compares prints it 1-based, as the compiler does.
 type PositionedError = RuleTester.Error & { column: number; line: number };

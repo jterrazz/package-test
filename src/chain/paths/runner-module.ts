@@ -1,9 +1,21 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+export type Runner = 'bun' | 'vitest';
+
+/** The runner of a process's tests, read off its global scope: `bun test` under Bun, Vitest under Node. */
+export function runnerOf(scope: object): Runner {
+    return 'Bun' in scope ? 'bun' : 'vitest';
+}
+
 // invariant: read off the runtime, never off the environment: a `bun test` a Vitest run spawns inherits its `VITEST`, and Vitest runs on Node, which this package's engines name.
-/** The runner of this process's tests: `bun test` under Bun, Vitest under Node. */
-export const testRunner: 'bun' | 'vitest' = 'Bun' in globalThis ? 'bun' : 'vitest';
+/** The runner of this process's tests. */
+export const testRunner: Runner = runnerOf(globalThis);
+
+/** What `load` hands back under Vitest; under `bun test` it never runs. */
+export function underVitest<Loaded>(runner: Runner, load: () => Loaded): Loaded | undefined {
+    return runner === 'vitest' ? load() : undefined;
+}
 
 const load = createRequire(import.meta.url);
 

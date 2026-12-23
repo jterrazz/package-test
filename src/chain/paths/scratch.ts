@@ -5,7 +5,7 @@ import type { onTestFinished, TestRunner } from 'vitest';
 
 import { invariant } from '../refusals/refusal.js';
 import { carriesFunctions } from './loaded-module.js';
-import { esModule, testRunner } from './runner-module.js';
+import { esModule, testRunner, underVitest } from './runner-module.js';
 
 type Hooks = { onTestFinished: typeof onTestFinished; TestRunner: typeof TestRunner };
 
@@ -17,7 +17,7 @@ function hooksOf(loaded: unknown): Hooks {
 }
 
 // invariant: the specifications run on Vitest alone, so `bun test` loads no `vitest` here, and a scratch directory there lives until the system clears its temporary folder.
-const vitest = testRunner === 'vitest' ? hooksOf(esModule('vitest')) : undefined;
+const vitest = underVitest(testRunner, () => hooksOf(esModule('vitest')));
 
 /** Removed after the test's `afterEach`; outside a test or under `test.concurrent` it lives until the run's root is removed. */
 export function scratchDirectory(prefix: string): string {
