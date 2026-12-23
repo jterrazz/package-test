@@ -56,7 +56,7 @@ This package lints itself with its own plugin, loaded from `dist/oxlint.js`, and
 
 ### This repository's own settings
 
-`studio.config.ts` lists `test()`, as your project would, then `self()`. The second is `lint/self/preset.ts`, and holds what only this repository checks:
+`studio.config.ts` lists `docs()` from [`@jterrazz/documentation`](https://github.com/jterrazz/package-documentation), which judges these pages. It lists `test()`, as your project would, then `self()`. That last one is `lint/self/preset.ts`, and holds what only this repository checks:
 
 - its layers, in `lint/self/checks/architecture.ts` and `lint/self/checks/layers.ts`: they enforce [the architecture](../concepts/architecture.md);
 - its own lint plugin, and one rule on names ([its rules](test.md#the-packages-own-rules)).

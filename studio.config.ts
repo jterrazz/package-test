@@ -1,6 +1,8 @@
+import { docs } from '@jterrazz/documentation/config';
 import { defineConfig, ownPresets } from '@jterrazz/typescript/config';
 
 export default defineConfig({
+    docs: { public: true },
     kind: 'library',
     optOuts: {
         'test/no-second-test-runtime-network':
@@ -9,10 +11,13 @@ export default defineConfig({
             'the corpus audits the self checker and the self plugin by importing them, and one self check reads the capability matrix the corpus renders (docs/concepts/architecture.md)',
     },
     platform: 'node',
-    presets: ownPresets(import.meta.url, {
-        './dist/config.js': 'test',
-        './.artifacts/dev/preset.js': 'self',
-    }),
+    presets: [
+        docs(),
+        ...ownPresets(import.meta.url, {
+            './dist/config.js': 'test',
+            './.artifacts/dev/preset.js': 'self',
+        }),
+    ],
     test: {
         production: {
             allow: {
