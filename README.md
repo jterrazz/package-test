@@ -85,7 +85,7 @@ The same sentence works on nine kinds of subject:
 
 ## Install
 
-You need Node 24, an ES module project, vitest 5 and `@jterrazz/typescript` 12.
+You need Node 24, an ES module project, vitest 5 and `@jterrazz/typescript` 12 or 13.
 
 ```bash
 npm install -D @jterrazz/test @jterrazz/typescript vitest

@@ -10,7 +10,7 @@ Three packages are always needed:
 npm install -D @jterrazz/test @jterrazz/typescript vitest
 ```
 
-`vitest` 5.0.4 or newer runs the tests. [`@jterrazz/typescript`](https://github.com/jterrazz/package-typescript) 12 is the toolchain whose settings file and message format this package uses.
+`vitest` 5.0.4 or newer runs the tests. [`@jterrazz/typescript`](https://github.com/jterrazz/package-typescript) 12 or 13 is the toolchain whose settings file and message format this package uses.
 
 Then install what the subject needs. Each row is loaded the first time a test asks for it, so a project that tests no page installs no browser.
 
