@@ -24,7 +24,8 @@ A `file()` that names a folder, or a `directory()` that names a file, is refused
 - **The command line goes through the shell**, in every form of `.exec()`. A quoted argument behaves the same everywhere.
 - **`.exec()` runs the command bare. `.exec([])` is refused**, since a sequence names at least one command.
 - **A command that ends by itself takes its whole process group with it.** The group gets `SIGTERM`, then `SIGKILL` after 2 seconds, and the test waits until it is gone. A process that ignores `SIGTERM` therefore cannot outlive the run.
-- **A command with `waitFor`** is ended the same way as [any declared process](services.md#process-the-one-shape-an-external-process-takes), on a match, an exit or a timeout. A clean exit without the pattern is reported as `1`, and a timeout as `124`.
+- **A command with `waitFor`** is ended the same way as [any declared process](services.md#process-the-one-shape-an-external-process-takes), on a match, an exit or a timeout. A match is reported as `0`, a clean exit without the pattern as `1`, and a timeout as `124`.
+- **A command with `timeout` alone** runs the same way, with no pattern to wait for. It keeps its own exit code when it ends in time, and gets `124` when it does not.
 - **On a system without process groups** (Windows), or when the group is already gone, only the command itself is killed.
 - **`cwd` combines with a sequence and with `waitFor`.** An absolute path, one that climbs out, or a folder that is not there is refused before anything runs.
 - **`NODE_OPTIONS` reaches the command on purpose.** A mutation run hands each Node process its reporter through it. A `defaults` that clears it makes every mutant read as "no test runs".

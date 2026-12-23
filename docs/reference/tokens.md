@@ -203,7 +203,7 @@ expect(() =>
 ).toThrow(/Response mismatch/);
 ```
 
-A frozen file is never written and never created. To change one, remove `{ frozen: true }`, update once, read the diff, and put it back in the same commit. Rule `negative-golden-frozen` finds the ones you forgot, inside `expect(() => ...).toThrow()` or `.rejects`.
+A frozen file is never written and never created, so a missing one fails even during an update, and the error says that it is frozen. Write the first version by hand. To change one, remove `{ frozen: true }`, update once, read the diff, and put it back in the same commit. Rule `negative-golden-frozen` finds the ones you forgot, inside `expect(() => ...).toThrow()` or `.rejects`.
 
 ### `transform` is a last resort
 

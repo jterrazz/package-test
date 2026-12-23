@@ -101,6 +101,8 @@ Another method goes in an option: `.fetch(path, { method: 'POST' })`, or `DELETE
 npm install -D playwright && npx playwright install chromium
 ```
 
+CI needs the browser too. The shared Check workflow of [studio-actions](https://github.com/jterrazz/studio-actions) installs it, and keeps it cached, when you pass `browsers: true`.
+
 ### Visit scenarios: the When
 
 A scenario is what the visitor does before the capture, so the result describes the page at the end, after a click that navigated too:

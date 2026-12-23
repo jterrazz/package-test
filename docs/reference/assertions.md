@@ -135,6 +135,8 @@ The whole table is compared: every row, and every column in the table's order. A
 
 A failure prints the table with its column names. Rows that match appear once. Each of the others is shown against the row it resembles most. A matcher appears as its token, for example `{{uuid}}`, `{{ref#order}}`, `{{ref#intent!order}}` or `{{regex:...}}`. A failed `toBeEmpty()` says how many rows it found.
 
+**An update keeps your order.** `TEST_UPDATE=1` leaves the rows where you wrote them, and adds a new row after them, so the diff shows only what changed.
+
 `toBeEmpty()` is for tables only. On a stream it does not compile.
 
 ## `result.stdout` / `result.stderr`: stream subjects (cli, container `exec`)

@@ -161,7 +161,7 @@ The schema comes from a SQL file, or from Prisma. It is built once, then copied 
 
 **Paths start from the folder vitest runs in**, usually the project root, and not from the specification file. They name your app's own schema, so they are plain strings and not `file()`.
 
-`prismaSchema` runs `npx prisma db push --force-reset --schema <absolute path>`.
+`prismaSchema` runs `npx prisma db push --force-reset --schema <absolute path>`. With neither option, the same command runs without `--schema`, and Prisma finds the schema itself, for example through your `prisma.config.ts`.
 
 ### Where the template lives
 

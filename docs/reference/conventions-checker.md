@@ -115,7 +115,7 @@ A nested oxlint config is applied to its own folder, in a run of its own. A conf
 
 You list it, and nothing is detected for you ([how presets merge](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#presets)).
 
-**It relaxes one rule.** `import/exports-last` is off in `*.specification.ts`, since such a file ends on `afterAll(cleanup)`.
+**It relaxes one rule.** `import/exports-last` is off in `*.specification.ts`, since such a file ends on `afterAll(cleanup)`. That exported `cleanup` is used only in its own file, and knip accepts it, because the toolchain's preset sets `ignoreExportsUsedInFile`.
 
 **`@jterrazz/test/oxlint` is for the linter only.** Your code never imports it, so it is the one entry that `no-test-code-in-production` lets through. A CommonJS module may read `recommendedRules` from it with `require`.
 

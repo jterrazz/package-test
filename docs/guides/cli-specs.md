@@ -93,7 +93,7 @@ test('dev server boots', async () => {
 });
 ```
 
-`waitFor` watches both output streams. When the pattern never comes, the process is killed after `timeout` (10 seconds by default) and exits with `124`. If the process exits first, the result carries a non-zero code.
+`waitFor` watches both output streams. When the pattern appears, the process is stopped and the result carries exit code `0`. When it never comes, the process is killed after `timeout` (10 seconds by default) and exits with `124`. If the process exits first, the result carries a non-zero code.
 
 #### `cwd`: a folder of the working directory
 

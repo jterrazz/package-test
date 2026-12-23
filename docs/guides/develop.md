@@ -44,11 +44,11 @@ Some commands are for one moment:
 - **Time:** two to four minutes for a day's changes. The first run in a new clone takes 75 minutes, once ([measured](https://github.com/jterrazz/package-typescript/blob/main/docs/decisions/020-mutation-measures-the-whole-suite-over-a-change.md#consequences)).
 - **Scope:** `src/`, and the shipped `lint/` code that has a module test. `lint/self/` is left out: its checks run over this repository, which they keep clean, so a loosened one would survive.
 - **Files:** it works on a copy, in `.artifacts/stryker/`, never on your checkout.
-- **A result that looks wrong:** delete `.artifacts/stryker/incremental.json` and `.artifacts/stryker/suite-incremental.json`. To ignore earlier proofs, run `make mutation MUTATION_ARGS=--cold`.
+- **A result that looks wrong:** an earlier result is kept until the source it judges changes, even when you removed the test behind it. Delete `.artifacts/stryker/incremental.json` and `.artifacts/stryker/suite-incremental.json`. To ignore earlier proofs, run `make mutation MUTATION_ARGS=--cold`.
 
 ## The build comes first
 
-This package lints itself with its own plugin, loaded from `dist/oxlint.js`, and with its own presets, loaded from `dist/config.js` and `.artifacts/dev/`. So a lint on an old build judges with the old rules. On a clone with no build at all, every command is refused and names `npm run build`.
+This package lints itself with its own plugin, loaded from `dist/oxlint.js`, and with its own presets, loaded from `dist/config.js` and `.artifacts/dev/`. So a lint on an old build judges with the old rules. The sources cannot be loaded instead: they import each other as `.js`, and Node does not look for the `.ts` file behind that name. On a clone with no build at all, every command is refused and names `npm run build`.
 
 `npm run build` is `typescript build`. It builds what `package.json` publishes, and each `*.global-setup.ts` under its own name, since vitest loads those by path. The programs only this repository runs go to `.artifacts/dev/` and never ship: each `*.cli.ts` (`schema`, `route-split`, `self`), and `preset` and `plugin` from `lint/self/`.
 

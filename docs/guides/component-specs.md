@@ -107,7 +107,7 @@ The scenario receives the visitor and holds only gestures: assertions come after
 | `rerender(ui)` | Hands new props to the same mounted component |
 | `unmount()`    | Takes the component off the screen            |
 
-**Every request needs a stub.** A component that fetches something you did not declare fails the render, and the error names the request. That holds with no stub at all, which is how you say that a component has no network.
+**Every request needs a stub.** A component that fetches something you did not declare fails the render, and the error names the request. That holds with no stub at all, which is how you say that a component has no network. When the scenario fails too, the error still names the request, because it is the cause: the button never appeared since its data never came.
 
 ## The result
 
@@ -126,7 +126,7 @@ expect(result.html.text).toContain('row row--live');
 expect(result.errors.text).toBe('');
 ```
 
-**Await `toMatch(file(...))` here.** The result is captured in the page and the file is read by Node, so the comparison crosses from one to the other. Without `await`, a failure appears as an unhandled error attached to no test, and the test itself is reported as passed.
+**Await `toMatch(file(...))` here.** The result is captured in the page and the file is read by Node, so the comparison crosses from one to the other. Without `await`, a failure appears as an unhandled error attached to no test, and the test itself is reported as passed. The run still exits with an error. Look for `Unhandled Errors` in its output.
 
 `TEST_UPDATE=1` writes the files, as everywhere.
 
@@ -218,7 +218,7 @@ A screen that renders `<Link>` or reads `useParams()` throws without a router. P
 - **Using `@testing-library/react`, `happy-dom` or jsdom.** The rule `no-second-test-runtime` refuses them: a second runtime gives a second answer.
 - **Writing `browser:` in a config by hand.** `component()` sets the browser, its version, the service worker and the dependencies to prepare. Without that last one, the first run reloads the page under your test.
 - **Checking the focus with a golden.** The outline does not carry it. Use `see(focused(...))` ([Modifiers](../reference/visitor.md#modifiers)).
-- **Opening `intercept()` around a `.render()`.** The render installs its own stubs last and answers everything. Declare them on the chain.
+- **Opening `intercept()` around a `.render()`.** The render installs its own stubs last and answers everything. Declare them on the chain. In a `.test.tsx`, keep `intercept()` for code the test calls itself.
 - **Taking the first suggestion when a name is ambiguous.** The error lists what each fix leaves. Read it: the region it offers may not be the one you meant.
 
 ## Next
