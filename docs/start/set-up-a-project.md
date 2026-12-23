@@ -138,32 +138,60 @@ A project that does not list `test()` runs none of these rules and writes its te
 
 To set one rule apart, write it in `studio.config.ts` with its reason, never in the derived file. [Linting](../reference/linting.md#deviating-from-a-rule) shows how, and how to silence a single finding.
 
-### A project `bun test` runs
+### A project run by `bun test`
 
-A project whose tests run under `bun test` declares it, `presets: [test({ runner: 'bun' })]`, and keeps every rule of the conventions with no Vitest in its tree ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
+Say so on the preset, and the conventions still hold:
 
-Its test files are written with the globals `bun test` puts in scope (`describe`, `test`, `expect`, the hooks, `vi`) and import no runner. oxlint reads a global call as a test's and never one imported from `bun:test`, and `bun test` withdraws the globals from a file that imports `bun:test`, so the import is what the mode refuses:
+```typescript
+// studio.config.ts
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
 
-- `bun:test`, `vitest`, `@vitest/*`, `jest` and `@jest/*` are the runners a test file may not import (`no-second-test-runtime-runner`);
-- `vitest/prefer-importing-vitest-globals` is off on the test files, the one rule that asks for an import;
-- the global `jest` is refused in a test file (`no-restricted-globals`): a double is `vi.fn()` or `vi.spyOn()`, and `vitest/no-restricted-vi-methods` and `no-module-mock` read `vi`, and the latter, told the runner is bun by a setting of the preset, names `vi.fn()` and `vi.spyOn` alone, since `mockOf` refuses there;
-- no `vitest.config.ts` is derived, so `typescript fix` writes none and the Config pass asks for none;
-- the fix of `one-describe-per-file` writes no import in a file that holds none.
-
-The compiler reads the globals from `bun-types/test-globals`, which the project names beside its platform's types:
-
-```ts
-typescript: {
-    tsconfig: {
-        compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
-        reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+export default defineConfig({
+    kind: 'cli',
+    platform: 'bun',
+    presets: [test({ runner: 'bun' })],
+    typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
     },
-},
+});
 ```
 
-Under an installer that hoists nothing, pnpm among them, the unit declares `bun-types` in its `devDependencies` for the compiler to find those globals, and the Knip pass reads it as loaded by name, never as unused.
+With pnpm, also add `bun-types` to your `devDependencies`: the compiler reads the types of those globals from it.
 
-The entry `@jterrazz/test` loads under `bun test` and reaches no `vitest` there. `clock` pins time on `bun:test`'s own timers with the contract it keeps under Vitest, and one difference in `clock.advance()` ([Time and doubles § Under `bun test`](../reference/time-and-doubles.md#under-bun-test)). The specifications (`specification.api()` and the rest) run on Vitest and are not offered there, and `mockOf()` and `ruleTester()` refuse by name: the double is the global `vi.fn()`, and oxlint's `RuleTester` parses on Node alone ([ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md)).
+**A test file imports no runner.** `bun test` already gives it `describe`, `test`, `expect`, the hooks and `vi`:
+
+```typescript
+// src/__tests__/receipt.test.ts
+import { clock } from '@jterrazz/test';
+
+import { issueReceipt } from '../receipt.js';
+
+describe('issueReceipt', () => {
+    test('stamps the moment the receipt was issued', () => {
+        // Given - the calendar pinned for this scope
+        using _ = clock.at('2026-03-04T09:30:00Z');
+
+        // Then - the stamp is the stated instant
+        expect(issueReceipt(42).issuedAt).toBe('2026-03-04T09:30:00.000Z');
+    });
+});
+```
+
+An import from `bun:test` is refused, because it takes those globals away and the linter no longer sees your tests (rule `no-second-test-runtime`). The global `jest` is refused too, because the rules read `vi`.
+
+| Under `bun test`                             | What you use                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `clock`                                      | The same, with [one difference](../reference/time-and-doubles.md#under-bun-test) |
+| `mockOf()`                                   | The global `vi.fn()` or `vi.spyOn()`; `mockOf()` refuses to run                  |
+| `ruleTester()`                               | A project run by Vitest; it refuses to run here                                  |
+| `specification.api()` and the other subjects | A project run by Vitest: they are not offered here                               |
+| `vitest.config.ts`                           | Nothing: `typescript fix` writes none                                            |
+
+[ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md) says why the runner is declared and never guessed.
 
 ## Pitfalls
 

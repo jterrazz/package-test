@@ -56,6 +56,7 @@ describe('bun', () => {
             bun 1.4.5+a7733435c
             (pass) clock under bun test > a calendar pinned by at refuses a second clock too
             (pass) clock under bun test > a second clock inside the first is refused, not nested
+            (pass) clock under bun test > a wait that a promise starts fires on the next advance
             (pass) clock under bun test > advance moves the pinned calendar forward
             (pass) clock under bun test > advance with no clock pinned is refused
             (pass) clock under bun test > an instant that is not one is refused

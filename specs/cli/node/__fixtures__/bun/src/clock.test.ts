@@ -42,6 +42,25 @@ describe('clock under bun test', () => {
         expect(fired).toBe('2026-03-04T09:30:05.000Z');
     });
 
+    test('a wait that a promise starts fires on the next advance', async () => {
+        using _ = clock.run(INSTANT);
+        const fired: string[] = [];
+        const subject = async (): Promise<void> => {
+            for (const wait of ['first', 'second']) {
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                fired.push(`${wait} at ${new Date().toISOString()}`);
+            }
+        };
+        const run = subject();
+        await clock.advance(1000);
+        await clock.advance(1000);
+        expect(fired).toStrictEqual([
+            'first at 2026-03-04T09:30:01.000Z',
+            'second at 2026-03-04T09:30:02.000Z',
+        ]);
+        await run;
+    });
+
     test('run gives the real scheduler and calendar back when its scope ends', () => {
         {
             using _ = clock.run(INSTANT);
