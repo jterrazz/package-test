@@ -9,7 +9,7 @@ expect(result.response).toMatch(`
 
     {"id": "{{uuid}}", "name": "Alice"}
 `);
-await expect(result.table('users')).toMatch([[1, 'Alice', 'alice@test.com']]);
+await expect(result.table('users')).toMatch([[1, 'Alice', 'alice@example.com']]);
 expect(result.stdout).toMatch(file('./__expected__/help.txt'));
 ```
 

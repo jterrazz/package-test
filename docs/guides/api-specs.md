@@ -182,11 +182,11 @@ test('the users seeded are the users listed, in the order they were inserted', a
         HTTP/1.1 200 OK
         content-type: application/json
 
-        {"users": [{"name": "Alice", "email": "alice@test.com"}, {"name": "Bob", "email": "bob@test.com"}]}
+        {"users": [{"name": "Alice", "email": "alice@example.com"}, {"name": "Bob", "email": "bob@example.com"}]}
     `);
     await expect(result.table('users')).toMatch([
-        [1, 'Alice', 'alice@test.com'],
-        [2, 'Bob', 'bob@test.com'],
+        [1, 'Alice', 'alice@example.com'],
+        [2, 'Bob', 'bob@example.com'],
     ]);
 });
 ```
