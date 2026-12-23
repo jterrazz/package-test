@@ -1,82 +1,84 @@
-# @jterrazz/test: the manual
+# The manual
 
-How to test with `@jterrazz/test`, and how this repository is built. New here: [Getting started](start/getting-started.md), then the guide of the kind of test you are writing. The front page is the root `README.md`; the brief an agent opens first is the root `CLAUDE.md`.
-
-The pages follow the package's four export families (what is tested, what surrounds the subject, acting on a screen, judging the result). The first is a guide per kind, the other three are reference.
+Everything about testing with `@jterrazz/test`, ordered by what you came to do. If you are new here, read [Getting started](start/getting-started.md), then the guide for the kind of test you are writing.
 
 ## Start
 
-| Page                                          | Answers                                                                                                    |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Getting started](start/getting-started.md)   | What the framework is and why, the five ideas behind it, a first spec, and which kind of test to write     |
-| [Set up a project](start/set-up-a-project.md) | What to install, the vitest config and its project helpers, turning the conventions on, where a run writes |
+| Page                                          | You get                                                |
+| --------------------------------------------- | ------------------------------------------------------ |
+| [Getting started](start/getting-started.md)   | A first test that passes, and which kind to write next |
+| [Set up a project](start/set-up-a-project.md) | The install, the config, and the conventions turned on |
 
-## Guides
+## Understand
 
-### What is tested: one guide per kind
+| Page                                             | You learn                                                  |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| [How a test reads](concepts/how-a-test-reads.md) | The one shape every test has                               |
+| [Conventions](concepts/conventions.md)           | Which test earns its place, what files are called, and why |
+| [Architecture](concepts/architecture.md)         | How this package is built                                  |
 
-| Guide                                            | The subject                                                                             |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| [Module tests](guides/module-tests.md)           | One module, in its folder's `__tests__/`, nothing started: `<file>.test.ts`             |
-| [Integration specs](guides/integration-specs.md) | A module against real services, or against a golden: `specification.integration()`      |
-| [Component specs](guides/component-specs.md)     | A rendered unit in a real Chromium, in its folder's `__tests__/`: the `component` chain |
-| [Website specs](guides/website-specs.md)         | A served page, fetched or driven in a browser: `specification.website()`                |
-| [Mobile specs](guides/mobile-specs.md)           | A native app on an iOS simulator: `specification.mobile()`                              |
-| [API specs](guides/api-specs.md)                 | An HTTP app, in-process or deployed at a `url`, through requests: `specification.api()` |
-| [Job specs](guides/job-specs.md)                 | A pipeline triggered by name: `specification.job()`                                     |
-| [CLI specs](guides/cli-specs.md)                 | A binary in a fresh working directory: `specification.cli()`                            |
-| [Spec documents](guides/spec-documents.md)       | A CLI session written as data: the `<case>.spec.yaml` format                            |
-| [Lint specs](guides/lint-specs.md)               | The rules a project ships, over fixture trees: `specification.lint()`, `ruleTester()`   |
+## Write a test
 
-### Developing this repository
+One guide per kind of thing you test:
 
-| Guide                        | Answers                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [Develop](guides/develop.md) | The loop, which file a change opens, what a change owes, how a page of this manual is written           |
-| [Test](guides/test.md)       | The vitest projects, the generated capability matrix, coverage, the meta-tests, the package's own rules |
-| [Release](guides/release.md) | The npm release, what leaves the tree, the footprint in a project                                       |
+| Guide                                              | You test                                     |
+| -------------------------------------------------- | -------------------------------------------- |
+| [Module tests](guides/module-tests.md)             | One source file, with nothing started        |
+| [Integration specs](guides/integration-specs.md)   | A function on a real database or cache       |
+| [Component specs](guides/component-specs.md)       | A React component, in a real browser         |
+| [Website specs](guides/website-specs.md)           | A page, as a visitor meets it                |
+| [Mobile specs](guides/mobile-specs.md)             | A native app, on an iOS simulator            |
+| [API specs](guides/api-specs.md)                   | An HTTP API, in the test's own process       |
+| [Deployed API specs](guides/deployed-api-specs.md) | An HTTP API that already runs somewhere      |
+| [Job specs](guides/job-specs.md)                   | A background job, by its name                |
+| [CLI specs](guides/cli-specs.md)                   | A command-line program                       |
+| [CLI sandbox](guides/cli-sandbox.md)               | A program that needs more prepared around it |
+| [Spec documents](guides/spec-documents.md)         | A terminal session, written as YAML          |
+| [Lint specs](guides/lint-specs.md)                 | The lint rules you publish                   |
 
-## Concepts
+Later, [Upgrade](guides/upgrade.md) takes you to a new major version.
 
-| Page                                     | Answers                                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| [Conventions](concepts/conventions.md)   | The principles: which test earns its place, one file one subject, the naming of a spec tree, what stays human |
-| [Architecture](concepts/architecture.md) | The runner model, the source trees and their edges, the enforcement channels, what the tarball publishes      |
+## Look something up
 
-## Reference
+| Page                                              | It lists                                             |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| [Assertions](reference/assertions.md)             | Every result, and what it can be compared with       |
+| [Tokens](reference/tokens.md)                     | `{{uuid}}` and the others, and update mode           |
+| [Stubs](reference/stubs.md)                       | What the network replies                             |
+| [Services](reference/services.md)                 | Databases, caches and programs a test starts         |
+| [Time and doubles](reference/time-and-doubles.md) | `clock` and `mockOf()`                               |
+| [The visitor](reference/visitor.md)               | Every action on a screen, and how to name an element |
+| [Linting](reference/linting.md)                   | Every rule, and how to set one aside                 |
+| [Glossary](reference/glossary.md)                 | The words of this manual                             |
 
-### What surrounds the subject
+### In more depth
 
-| Page                                              | Holds                                                                                  |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [Stubs](reference/stubs.md)                       | The network, declared: `defineStub`, the builders, `.intercept()` and `intercept()`    |
-| [Services](reference/services.md)                 | Real databases, caches and processes: `postgres()`, `redis()`, `sqlite()`, `process()` |
-| [Time and doubles](reference/time-and-doubles.md) | `clock`, `mockOf()`, and the doubles ladder                                            |
+| Page                                                        | It lists                                              |
+| ----------------------------------------------------------- | ----------------------------------------------------- |
+| [Vitest projects](reference/vitest-projects.md)             | Every project option, and where a run writes          |
+| [Spec tree](reference/spec-tree.md)                         | Every name and folder under `specs/`                  |
+| [HTTP files](reference/http-files.md)                       | The format of a request and of a response             |
+| [Route coverage](reference/route-coverage.md)               | How unreached routes are counted                      |
+| [CLI runs](reference/cli-runs.md)                           | How a program is started, stopped and read            |
+| [The component project](reference/component-project.md)     | Options, and what is taken from your Vite config      |
+| [Website runs](reference/website-runs.md)                   | Every member of a page's result, and the stub backend |
+| [Mobile runs](reference/mobile-runs.md)                     | Sessions, the simulator and the Appium server         |
+| [Rendered views](reference/rendered-views.md)               | Two formats for what a view looks like                |
+| [The conventions checker](reference/conventions-checker.md) | What it reads, and how findings are counted           |
 
-The disk a subject reads is laid by its chain: `.fixture()`, `.link()` and, for what git cannot carry, `.prepare()` on a CLI ([CLI specs](guides/cli-specs.md#file-state-is-the-shape-of-a-fixture-tree)) and a lint spec ([Lint specs](guides/lint-specs.md)). Every path a test names is spelled with `file()` or `directory()` ([Conventions § The naming recap](concepts/conventions.md#the-naming-recap)).
+## Change this package
 
-### Acting on a screen
+| Page                                        | You learn                                               |
+| ------------------------------------------- | ------------------------------------------------------- |
+| [Develop](guides/develop.md)                | The loop, and what a change owes                        |
+| [Test](guides/test.md)                      | What each project needs, and where a new test goes      |
+| [Hunt a flake](guides/hunt-a-flake.md)      | What to do when a test fails once                       |
+| [Release](guides/release.md)                | How a version is published, and what is in it           |
+| [Source map](reference/source-map.md)       | What each source folder holds                           |
+| [The test suite](reference/test-suite.md)   | Specimens, mutation, coverage and shards                |
+| [Rules to come](reference/rules-to-come.md) | Conventions that no program checks yet                  |
+| [Decisions](decisions/)                     | Each choice, with its reasons, in the order it was made |
 
-| Page                                | Holds                                                                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [The visitor](reference/visitor.md) | The verbs (`click`, `fill`, `see` ...), the targets (`button()`, `field()` ...), scoping, and how one element is matched |
+[Test](guides/test.md) and the decisions are not in the npm package. Read them at <https://github.com/jterrazz/package-test/tree/main/docs>.
 
-### Judging the result
-
-| Page                                  | Holds                                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| [Assertions](reference/assertions.md) | Every result subject and its matchers, goldens, sync and async             |
-| [Tokens](reference/tokens.md)         | The `{{token}}` grammar for values that move, `#ref` captures, update mode |
-
-### The rules and the words
-
-| Page                              | Answers                                                                                            |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Linting](reference/linting.md)   | The oxlint plugin, the conventions checker, the ratchet, and the generated catalogue of every rule |
-| [Glossary](reference/glossary.md) | The words this manual uses: kind, runner, chain, oracle, golden, ground, seam, ratchet, door       |
-
-The examples use made-up products: `shoply`, a shop CLI; a news app with an events feed; and hosts under `.test` and `.example`, which never resolve on the internet.
-
-## Decisions
-
-The decisions this package alone took are in [`decisions/`](decisions/), numbered in the order they were taken, beside the `_template.md` they follow. Neither [Test](guides/test.md) nor `decisions/` ships in the tarball: from inside an install, read them at <https://github.com/jterrazz/package-test/tree/main/docs>. The API itself is the types the package publishes, and no page restates it: they are browsed as the root `README.md` says, `dist/index.d.ts` first.
+The API itself is documented by its types: start at `dist/index.d.ts`.

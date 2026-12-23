@@ -1,41 +1,13 @@
-# Module tests (`__tests__/*.test.ts`, in the module's folder)
+# Module tests
 
-A module test is plain vitest: one source file, called through its own exports, with nothing started. It needs no constructor, no runner and no folder under `specs/`: it sits in the `__tests__/` of the folder of the module it covers, as `__tests__/<file>.test.ts`.
-
-It is also the exception. A behaviour a user relies on is tested end to end, through the surface the user meets; a module test is kept for a pure algorithm whose edge cases are cheaper at its own level, or for a failure no end-to-end path can provoke ([Conventions § Which test earns its place](../concepts/conventions.md#which-test-earns-its-place)).
-
-## What it specifies
-
-A module test answers one question: **given these inputs and these ports, what does this module return, and what does it ask of its collaborators?** Its subject is a unit of code, so it sits with that code, in the conventional folder of its folder (`test-in-its-tests-folder`):
-
-```text
-src/domain/posts/
-├── ranking.ts
-└── __tests__/
-    ├── ranking.test.ts      # the module's spec; the `.test.ts` suffix IS the kind
-    └── ranking.fixtures.ts  # the payloads it feeds itself, if any
-```
-
-A test in a `__tests__/` names a module of the folder above it, and imports it one folder up (`../ranking.js`); a module test anywhere else is refused, the fix naming the `__tests__/` it moves to. `__tests__/` is the one special folder a code root holds. The ground its tests stand on sits inside it (`__tests__/__expected__/`, `__tests__/__fixtures__/`) and is judged as a specification's: a short golden one test alone reads belongs in that test (`ground-shared-or-inline`), and an entry no test of the folder names is dead (`no-unused-ground`). The suffix decides which project collects the file and therefore which rules judge it. `unit()` takes `**/*.test.ts` outside `specs/` and excludes `**/*.test.tsx`; a `.test.ts` UNDER `specs/<specification>/` is rule `file-suffix-matches-place`'s error, with the fix "rename it `.spec.ts`", and a rendered thing in a `.test.ts` is rule `no-dom-in-module-test`'s, with the fix "rename it `.test.tsx`" ([Component specs](component-specs.md)).
-
-Nothing in this kind is slow, so the `unit` project is the one a developer runs on every save.
-
-## The constructor: there is none
-
-Every other kind starts something (a server, a database, a binary, a browser, a simulator) and keeps it in a `*.specification.ts`. A module starts nothing, so there is no specification file and no project to configure beyond `unit()`.
-
-The moment a test needs a real service, a real binary or a real screen, it is no longer this kind; [the fork](../start/getting-started.md#which-kind-of-test) says which one it became.
-
-## The chain: there is none either
-
-A module test is `test`, `expect` and vitest's own matchers. The framework adds four primitives (`mockOf()`, `intercept()`, `clock` and `text()`), and the two that touch shared state, `intercept()` and `clock`, are scopes that give back what they took.
+Test one source file through what it exports, with nothing started. It is plain vitest, and the fastest kind there is.
 
 ```typescript
 import { clock } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
+import { rank } from '../ranking.js';
 import { twoPosts } from './ranking.fixtures.js';
-import { rank } from './ranking.js';
 
 describe('rank', () => {
     test('ranks a fresher post above an older one of equal score', () => {
@@ -48,32 +20,51 @@ describe('rank', () => {
 });
 ```
 
-The `describe` is titled `rank` because `rank` is what `ranking.ts` exports: a module test names its subject, the export it is about, where a spec names its aspect. When a module exports several values, which one answers is [`one-describe-per-file`'s row](../reference/linting.md#one-describe-per-file), and `typescript fix` writes the title it reads.
+## When to write one
 
-## What it may and may not do
+A behaviour your user relies on is tested where they meet it: through the API, the command or the page. Keep a module test for two cases:
 
-The table is the rule set, and every row names the rule that holds it, where one does ([Linting § The rule catalogue](../reference/linting.md#the-rule-catalogue)).
+- a pure algorithm whose edge cases are cheaper to try at its own level;
+- a failure that no test from the outside can provoke.
 
-| May                                                                                                                                                                                                                   | May not                                                                                                                                                                               | Rule                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| import its module and pure helpers; a `<file>.fixtures.ts` beside it                                                                                                                                                  | import a data asset (`.json` / `.txt` / `.sql` / `.yaml`); keep a `__mocks__/` directory                                                                                              | `no-module-mock`                                                                               |
-| `mockOf<Port>()` / `mockOf<Port>({ deep: false })` for an injected interface; `vi.fn<Fn>()`; `vi.spyOn` on an object passed in                                                                                        | `vi.mock` / `vi.doMock`, except a specifier on the consumer's `modules` allow-list, written `{ module, reason }`                                                                      | `no-module-mock`                                                                               |
-| `await using _ = await intercept(http.get(url), http.json(...))`                                                                                                                                                      | `vi.stubGlobal('fetch')`, `msw/node`, `nock`                                                                                                                                          | `no-vitest-time-or-global-stub`, `no-second-test-runtime`                                      |
-| `using _ = clock.at('2026-03-04T09:30:00Z')`; `using _ = clock.run()`; `await clock.advance(ms)`                                                                                                                      | `Date.now()`, zero-argument `new Date()`, `Math.random()`, `randomUUID()` reaching an oracle; `vi.useFakeTimers` / `vi.setSystemTime`                                                 | `no-sampled-value-in-expectation`, `no-sampled-value-in-test`, `no-vitest-time-or-global-stub` |
-| `vi.stubEnv('X', 'y')` for a module whose stub IS an env read; it restores itself                                                                                                                                     | `process.env.X = ...`, a raw assignment nothing gives back                                                                                                                            | `no-raw-env-write`                                                                             |
-| one top-level `describe` titled with the subject (the module's export, `describe('rank', ...)`), every test inside it; a `test.each` table (`given-and-then-markers-present` judges the table once, not once per row) | a nested `describe`; a second `describe`, or a test beside it; a `beforeEach` / `beforeAll` that builds the Given                                                                     | `one-describe-per-file`, `one-describe-level`, `given-in-the-test`                             |
-| `expect(text(value).text).toContain(...)`; `toStrictEqual` against a literal                                                                                                                                          | a golden (`toMatch(file(...))`): a module with a golden is an integration spec ([Integration specs](integration-specs.md)), a convention no rule holds; any `toMatchSnapshot` matcher | `no-vitest-snapshot`                                                                           |
-| none                                                                                                                                                                                                                  | `document` / `window` / `navigator`; `@vitest-environment happy-dom`; `react-dom/server`                                                                                              | `no-dom-in-module-test`, `no-simulated-dom`, `no-second-test-runtime`                          |
+[Which test earns its place](../concepts/conventions.md#which-test-earns-its-place) explains why. When a test needs a real database, a real program or a real screen, it is [another kind](../start/getting-started.md#which-kind-of-test).
 
-A module that fetches a RELATIVE url is browser code and cannot run under node as it stands: either state where it resolves (`intercept(stubs, { origin })`, below) or specify it where it renders, in a component spec.
+## Where it goes
 
-### Doubles
+In the `__tests__/` of the module's folder, and it imports the module one folder up:
 
-`mockOf<Port>()` doubles an injected interface and `vi.fn<Fn>()` a function; a module test is the only kind that builds its own double. Both, and the ladder that says when a double is the right tool, are [Time and doubles](../reference/time-and-doubles.md#doubles).
+```text
+src/domain/posts/
+├── ranking.ts
+└── __tests__/
+    ├── ranking.test.ts
+    └── ranking.fixtures.ts
+```
 
-### `intercept()`: the network, declared, with no chain
+The suffix decides which project runs the file, and so which rules judge it. The checker holds each mistake, and its message names the fix:
 
-A module that reaches the network states what it expects to find there, in the same stub vocabulary every specification uses: the same double, with no chain to hang it on.
+| You wrote                                   | Rule                        | The fix               |
+| ------------------------------------------- | --------------------------- | --------------------- |
+| A module test outside a `__tests__/`        | `test-in-its-tests-folder`  | Move it there         |
+| A `.test.ts` under `specs/<specification>/` | `file-suffix-matches-place` | Rename it `.spec.ts`  |
+| Something rendered in a `.test.ts`          | `no-dom-in-module-test`     | Rename it `.test.tsx` |
+
+There is no constructor and no `*.specification.ts`, because nothing starts. The `describe` is titled by the export it tests, here `rank`. `typescript fix` writes that title ([its rule](../reference/linting.md#one-describe-per-file)).
+
+## What the framework adds
+
+Four tools, on top of `test`, `expect` and vitest's own matchers:
+
+| Tool             | What it does                                         | More                                                                   |
+| ---------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `mockOf<Port>()` | Replaces an interface you pass in                    | [Doubles](../reference/time-and-doubles.md#doubles)                    |
+| `intercept()`    | Says what the network replies                        | [Stubs](../reference/stubs.md#intercept-the-same-double-with-no-chain) |
+| `clock`          | Pins the date, or moves the timers                   | [The clock](../reference/time-and-doubles.md#the-clock)                |
+| `text()`         | Reads a plain string as the framework reads a stream | [Assertions](../reference/assertions.md#scalars-native-expect)         |
+
+`intercept()` and `clock` change something shared, so `using` gives it back at the end of the test, even when the test fails.
+
+### The network
 
 ```typescript
 test('reads the feed the gateway publishes', async () => {
@@ -88,25 +79,21 @@ test('reads the feed the gateway publishes', async () => {
 });
 ```
 
-The two awaits, `{ origin }` for a subject that calls a RELATIVE url, the refusal of an empty stub list, and everything about the stubs themselves (selection, `times`, `required`, the facades, the streams) are [Stubs § `intercept()`](../reference/stubs.md#intercept-the-same-double-with-no-chain)'s.
+A module that calls a relative address is browser code, and Node cannot resolve it. Say where it resolves with `intercept(stubs, { origin })`, or test it where it renders.
 
-### Time
+### Payloads
 
-`using _ = clock.at(iso)` pins `Date` for the scope; `clock.run()` and `await clock.advance(ms)` take the timers too, for a subject whose behaviour is elapsed time ([Time and doubles § The clock](../reference/time-and-doubles.md#the-clock)).
+Write them in TypeScript, in `<file>.fixtures.ts` beside the test, so the compiler checks them. A `.json` file is refused (`no-module-mock`), since nothing checks it.
 
-### Fixtures
+A helper several folders share goes in the `__tests__/` of the lowest folder above them, named for what it prepares. A `*.fixtures.ts` anywhere else is refused (`test-in-its-tests-folder`).
 
-A payload a module test feeds itself lives in a `<file>.fixtures.ts` beside it in the `__tests__/`: TypeScript, type-checked with the test, reviewed in the same diff. What the module tests of several folders share (a builder of scratch trees, a common payload) is no module's and sits in the `__tests__/` of the lowest folder they share, named for what it prepares, as a `__setup__/` does under `specs/`; a `*.fixtures.ts` outside every `__tests__/` is `test-in-its-tests-folder`'s error. A `.json` a module test imports is `no-module-mock`'s error: an asset the compiler never reads is a second source of truth, and the kind that legitimately owns assets is the one that has a folder for them.
-
-### Tables
-
-`test.each` is the form for a rule with many cases, and `given-and-then-markers-present` judges the table ONCE: the Given/Then narration is written on the table, not repeated in every row.
+### A table of cases
 
 ```typescript
 import { describe, expect, test } from 'vitest';
 
+import { rank } from '../ranking.js';
 import { equalAge, equalScore } from './ranking.fixtures.js';
-import { rank } from './ranking.js';
 
 describe('rank', () => {
     test.each([
@@ -123,27 +110,33 @@ describe('rank', () => {
 });
 ```
 
-The whole file is that: one top-level `describe` titled by the subject, and inside the `test.each` the `// Given -` and `// Then -` markers written once, before the title string. The linter reads the markers there, and a table written without that shape fails `given-and-then-markers-present` and `one-describe-per-file` in turn.
+Write the `// Given -` and `// Then -` markers once, before the title. The linter reads them there (`given-and-then-markers-present`).
 
-## The result is the return value
+## What is allowed
 
-There is no result object here, because there is no chain to hand one back. The subject is the module's own return value, its thrown error, or a call recorded on a port double, and those are vitest's native matchers' to judge ([Assertions](../reference/assertions.md#scalars-native-expect)). `text(value)` is the one helper that borrows the framework's stream vocabulary for a plain string.
+| Do                                                                               | Not                                                                             | Rule                                                                  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Pass a `mockOf<Port>()`, a `vi.fn<Fn>()`, or `vi.spyOn` on an object you pass in | `vi.mock`, `vi.doMock`, a `__mocks__/` folder                                   | `no-module-mock`                                                      |
+| `await using _ = await intercept(...)`                                           | `vi.stubGlobal('fetch')`, `msw/node`, `nock`                                    | `no-vitest-time-or-global-stub`, `no-second-test-runtime`             |
+| `using _ = clock.at(...)`, `clock.run()`, `clock.advance(ms)`                    | `vi.useFakeTimers`, `vi.setSystemTime`                                          | `no-vitest-time-or-global-stub`                                       |
+| A date and an id you wrote                                                       | `Date.now()`, `new Date()`, `Math.random()`, `randomUUID()` in what is expected | `no-sampled-value-in-expectation`, `no-sampled-value-in-test`         |
+| `vi.stubEnv('X', 'y')`, which restores itself                                    | `process.env.X = ...`                                                           | `no-raw-env-write`                                                    |
+| One `describe`, with every test inside                                           | A nested or a second `describe`                                                 | `one-describe-per-file`, `one-describe-level`                         |
+| Build the Given in the test                                                      | Build it in `beforeEach` or `beforeAll`                                         | `given-in-the-test`                                                   |
+| `toStrictEqual` against a value                                                  | `toMatchSnapshot`                                                               | `no-vitest-snapshot`                                                  |
+| Test the DOM in a `.test.tsx`                                                    | `document`, `window`, `navigator`, `happy-dom`, `react-dom/server`              | `no-dom-in-module-test`, `no-simulated-dom`, `no-second-test-runtime` |
 
-## Unique here
+One exception exists for `vi.mock`: a module on your `modules` allow-list, written `{ module, reason }`.
 
-- **It is the only kind with no folder.** Every other kind is collected by a path (`specs/<specification>/`); this one is collected by a suffix, in the `__tests__/` of what it specifies. Moving a module test away from its module is `specification-test-uses-its-runner`'s error in one direction and `file-suffix-matches-place`'s in the other.
-- **It is the only kind that may build its own double.** In every other kind a double is DECLARED (a stub, a service, a seeded row) because the subject is an assembled product and the test does not hold its wiring. A module test is handed the wiring, so `mockOf` is in its hands.
-- **It is the only kind with no golden.** A golden is a file, and a file a module test imports is an asset; a module whose answer deserves a golden is describing something assembled, and the integration specification is where that goes ([Integration specs](integration-specs.md#the-golden-half-a-pure-module-no-services-at-all)).
+**No expected file.** A module whose answer is long enough for a file is an [integration spec](integration-specs.md#the-golden-half-a-pure-module-no-services-at-all). No rule checks this one. When a `__tests__/` does hold `__expected__/` or `__fixtures__/`, they are judged as in `specs/`: a short value that one test reads belongs in the test (`ground-shared-or-inline`), and a file nobody names is refused (`no-unused-ground`).
 
 ## Pitfalls
 
-- **Reaching for `vi.mock` to avoid injecting a port.** The mock outlives the test's intent: every importer of that specifier gets the double, and the design pressure the injection would have applied is gone. Double the port.
-- **`vi.setSystemTime` instead of `clock`.** `no-vitest-time-or-global-stub` refuses it ([Time and doubles § The clock](../reference/time-and-doubles.md#the-clock)).
-- **Importing a `.json` payload.** `no-module-mock` refuses it. Put the payload in `<file>.fixtures.ts`, where the compiler reads it.
-- **Nesting `describe`.** The one level is THE describe, titled with the subject, holding every test ([Conventions § One file, one subject](../concepts/conventions.md#one-file-one-subject)); a second level describes a structure the test file does not have. `one-describe-per-file` refuses a file with no describe or two, `one-describe-level` the nesting.
-- **Asserting on a DOM.** There is no document here, and there will not be one: `no-dom-in-module-test` refuses the globals, `no-simulated-dom` refuses the `@vitest-environment` comment that would conjure them, and the route is a `.test.tsx` in a real browser.
-- **Letting the Given drift into `beforeEach`.** A Given nobody can read in the test is a Given nobody maintains. `given-in-the-test` says so.
+- **Using `vi.mock` to avoid passing a dependency in.** Every importer of that module then gets the double. Pass the port, and double the port.
+- **Hiding the Given in `beforeEach`.** Nobody reads it there, so nobody maintains it.
+- **Nesting `describe`.** It shows a structure the file does not have.
 
-## Related
+## Next
 
-[Getting started](../start/getting-started.md) · [Integration specs](integration-specs.md) · [Component specs](component-specs.md) · [Stubs](../reference/stubs.md) · [Time and doubles](../reference/time-and-doubles.md) · [Assertions](../reference/assertions.md) · [Conventions](../concepts/conventions.md)
+- [Time and doubles](../reference/time-and-doubles.md): when a double is the right tool, and how to move time.
+- [Integration specs](integration-specs.md): the same module, against a real database.

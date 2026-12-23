@@ -1,47 +1,42 @@
 # Linting
 
-The conventions of [Conventions](../concepts/conventions.md) are enforced by three tools, all switched on by the one `test()` preset ([Set up a project](../start/set-up-a-project.md#turning-the-conventions-on)):
-
-- **an oxlint plugin**, `@jterrazz/test/oxlint`: the rules that read one file's code;
-- **import and naming rules** the preset hands to `@jterrazz/typescript`'s dependency-cruiser and ls-lint passes: who may import whom, where a file may sit;
-- **the conventions checker**, the checks the `test()` preset brings to `typescript check`: what oxlint cannot read: fixture files, spec documents, several files at once, a whole workspace member.
-
-`npx typescript check` runs all three. Each finding is one lesson in four parts and ends on the catalogue row that owns the rule:
+Look up a rule, understand a finding, or set a rule aside with your reason. Every finding links to its own line in [the catalogue](#the-rule-catalogue) below.
 
 ```text
 specs/api/users/users.spec.ts:7:5: error jterrazz-check(no-reach-into-sibling-ground): found: "../orders/__seeds__/one.sql" leaves specs/api/users · why: A path leaves its leaf only by climbing: into the ground of a folder that encloses it, the specs root's included, … · fix: move what it names beside specs/api/users, or … · read: docs/reference/linting.md#no-reach-into-sibling-ground
 ```
 
-This page opens on what a project does with a finding (look the rule up, deviate from it, suppress one case), then the generated catalogue of every rule, and ends on how the preset is wired and how each tool keeps its debt, which a project rarely needs.
+`npx typescript check` runs the rules, and `npx typescript fix` repairs what it can. You turn them on by listing `test()` in `studio.config.ts` ([Set up a project](../start/set-up-a-project.md#turning-the-conventions-on)).
 
 ## Quick reference
 
-- **Look a rule up.** Every finding's `read:` part is its row: `docs/reference/linting.md#<rule>`, the rule's name as the anchor, in [§ The rule catalogue](#the-rule-catalogue). The row says what the rule holds, the fix and why.
-- **Deviate from a rule** for the whole project, or for a set of files, in `studio.config.ts` under `typescript.oxlint`, with the reason ([§ Deviating from a rule](#deviating-from-a-rule)). The derived `oxlint.config.ts` is never edited.
-- **Suppress one finding** on the line below a directive, with its reason after `--` ([§ Suppressions](#suppressions)):
+| You want to                     | Do this                                                                                            |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Understand a finding            | Open its `read:` address: `linting.md#<rule>`                                                      |
+| Change a rule for the project   | Write it in `studio.config.ts`, with a reason ([how](#deviating-from-a-rule))                      |
+| Silence one line                | Write a comment above it, with a reason ([how](#suppressions))                                     |
+| Accept today's findings for now | Run `npx typescript baseline` ([the ratchet](#the-ratchet-the-test-section-of-studiobaselinejson)) |
 
-```typescript
-// oxlint-disable-next-line jterrazz/runner-in-specification-file -- negative constructor spec: the runner must fail to start
-// checker-disable-next-line database-named-only-when-several -- negative spec: the omitted database is the behaviour under test
-```
-
-The first form silences a `jterrazz/<rule>` finding of the oxlint plugin; the second a `jterrazz-check(<rule>)` finding of the conventions checker, which oxlint's directives do not reach.
+Every rule is an error, and there are no warnings. A warning is a debt that nobody counts.
 
 ## What a finding says
 
-Every message a rule prints (a static rule's, a checker pass's, a refusal of the runtime) is one lesson in four parts, in this order: `found:` what was written, located; `why:` the convention, in one sentence; `fix:` the gesture for this very case, with its paths and names; `read:` the row below that owns the rule. The law is [Conventions](../concepts/conventions.md#a-message-teaches); what follows is how each channel prints it.
+Four parts, in this order:
 
-A diagnostic is ONE line, its parts joined by `·`: oxlint's `unix` and `agent` reporters, every editor's problem matcher and the lint specification's report read a finding as one line, and the `unix` reporter prints the rule's name after the message's last line, so a line break inside a message would cut the rule from the finding. The checker prints the same line, as the example at the top of this page shows.
+| Part     | Says                                          |
+| -------- | --------------------------------------------- |
+| `found:` | What you wrote, and where                     |
+| `why:`   | The convention, in one sentence               |
+| `fix:`   | What to do in this very case, with your names |
+| `read:`  | The rule's line on this page                  |
 
-A refusal the runtime throws is a block, a part per line: vitest prints an error whole, and what it found (the candidates of an ambiguous element) may take several lines.
+A lint finding is one line, its parts separated by `·`, because editors and reporters read one line. An error raised while a test runs has a line per part.
 
-The `why` and the `read` are never typed: a rule writes its `found` and its `fix` (`lessonsAt()` of `@jterrazz/typescript/rules`, handed the rule's row by name from the consumer catalogue; a finding's two fields in the checker), and the row gives the other two (its sentence's first sentence and its own heading), so a message and the catalogue cannot say two things. This package's own meta-test refuses a message that lacks a part ([Test § The package's own rules](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-packages-own-rules)).
+The `why` and the `read` come from the catalogue itself, so a message and this page never disagree. [Conventions](../concepts/conventions.md#a-message-teaches) says why messages teach.
 
 ## Deviating from a rule
 
-`test()` adds this package's catalogue on top of the profile the declared `platform` picks; what each profile adds is [`@jterrazz/typescript`'s own chapter](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/lint-presets.md#the-profiles).
-
-A rule set apart is written in `studio.config.ts`, under `typescript.oxlint`, as `{ level, reason }`: the level oxlint reads, options included, and the sentence that says why. The derived `oxlint.config.ts` reads it from there. In the `studio.config.ts` of [Set up a project](../start/set-up-a-project.md#the-vitest-config), imports unchanged:
+Give the level and the reason, under `typescript.oxlint` in `studio.config.ts`:
 
 ```typescript
 export default defineConfig({
@@ -61,44 +56,52 @@ export default defineConfig({
 });
 ```
 
-A set of files judged apart is an entry of `typescript.oxlint.overrides`, `{ files, reason, rules }`. A rule written without its reason, or an override without its files or its reason, is refused in four parts; the toolchain owns the form and the merge order ([its Configuration § The lint rules](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#the-lint-rules)).
+For some files only, add an entry to `typescript.oxlint.overrides`: `{ files, reason, rules }`. Prefer that to turning a rule off everywhere. A rule or an override with no reason is refused ([the full form](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#the-lint-rules)). Never edit `oxlint.config.ts`, which is generated.
 
-A rule that takes options is declared, not suppressed: an `off` loses the check everywhere, a raised threshold keeps it. Three rules take one: `specs-at-declared-depth` (`depth`; the four tree shapes are [Conventions](../concepts/conventions.md#the-folder-follows-the-assets)), `no-probe-cluster` (`threshold`, default 3) and `no-module-mock` (`modules`, the specifiers this repository doubles, each `{ module, reason }`; an entry with no reason clears nothing).
+Three rules take an option, which keeps the check while `off` would lose it:
 
-Rules are addressed as `jterrazz/<rule>`; prefer an override scoped to the files that need it over turning a rule off for the whole project.
+| Rule                      | Option                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `specs-at-declared-depth` | `depth`: [the shape of your tree](spec-tree.md#the-depth-of-the-tree)                         |
+| `no-probe-cluster`        | `threshold`, 3 by default                                                                     |
+| `no-module-mock`          | `modules`: what you may double, each `{ module, reason }`; without a reason it allows nothing |
+
+These rules come on top of the ones your `platform` selects ([the profiles](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/lint-presets.md#the-profiles)).
 
 ## Suppressions
 
-Standard oxlint disable comments work, and every suppression must carry its reason:
+Two tools report findings, and each has its own comment. The name in the finding tells you which:
 
 ```typescript
 // oxlint-disable-next-line jterrazz/runner-in-specification-file -- negative constructor spec: the runner must fail to start
+// checker-disable-next-line database-named-only-when-several -- negative spec: the omitted database is the behaviour under test
 ```
 
-The framework's own repo keeps its sanctioned exemptions visible, as `typescript.oxlint.overrides` in its `studio.config.ts`, each with its reason: one for the constructor unit tests (`src/**/*.test.ts` may call `specification.*`, testing the constructors is their purpose), and one turning `no-test-code-in-production` off by path for every module whose job is the runner coupling or a test package ([Architecture § The source trees](https://github.com/jterrazz/package-test/blob/main/docs/concepts/architecture.md#the-source-trees)) names them and says why.
+| The finding says         | Write                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `jterrazz/<rule>`        | `oxlint-disable-next-line`                                                         |
+| `jterrazz-check(<rule>)` | `checker-disable-next-line`, or `checker-disable-line` at the end of the same line |
 
-The **cross-file checker passes** carry their own suppression comment (oxlint disable comments don't reach them; they are the checker's, not oxlint's):
+The checker's comment takes several names separated by commas, or `*`. The reason after `--` is required (`checker-suppression-states-a-reason`), and a name that does not exist is refused (`checker-suppression-names-a-pass`).
 
-```typescript
-// checker-disable-next-line database-named-only-when-several -- negative spec: the omitted database is the behaviour under test (runtime channel)
-expect(() => api.seed(file('./__seeds__/one-user.sql'))).toThrow(/* ... */);
-```
-
-`// checker-disable-next-line <name>[,<name>] -- reason` suppresses the named checker passes (any pass's name, or `*`) on the next non-blank line; `// checker-disable-line <name>` suppresses its own line. The text after `--` is stripped before the ids are matched, so it never affects which pass is silenced; `checker-suppression-states-a-reason` requires it on every directive, and `checker-suppression-names-a-pass` refuses an id no pass has. The idiomatic use is a negative spec that deliberately violates a convention to exercise the runtime channel.
+The usual good reason is a test that breaks a rule on purpose, to see the error.
 
 ## What oxlint's own `vitest` plugin owns
 
-This catalogue holds only what no upstream rule already holds. Oxlint ships a `vitest` plugin, and `@jterrazz/typescript` turns it on over the test globs in every profile, so a consumer listing `test()` gets both layers and each convention is enforced exactly once.
+Four rules are not in the catalogue, because oxlint already has them and `@jterrazz/typescript` turns them on:
 
-Four hygiene rules are that plugin's: no committed `.only`/`.skip` (`vitest/no-focused-tests`, `vitest/no-disabled-tests`), an `expect()` in every test (`vitest/expect-expect`), no two literal titles alike in a file (`vitest/no-identical-title`), a lowercase title (`vitest/prefer-lowercase-title`).
+- no `.only` and no `.skip` (`vitest/no-focused-tests`, `vitest/no-disabled-tests`);
+- an `expect()` in every test (`vitest/expect-expect`);
+- no two tests with the same title in a file (`vitest/no-identical-title`);
+- a title in lower case (`vitest/prefer-lowercase-title`).
 
-`prefer-lowercase-title` flags a title whose first word is an all-caps identifier (`VALID_CATEGORIES ...`, `HTTP ...`, `DI ...`); the rulebook sets no `allowedPrefixes`: a title starts lowercase, whatever its first word. A title that opens on an identifier is RENAMED (`the VALID_CATEGORIES table ...` reads as the sentence it always was), and a consumer who disagrees sets the rule apart with its reason; the form is [§ Deviating from a rule](#deviating-from-a-rule) above, and what a project may deviate on is [`@jterrazz/typescript`'s own chapter](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/lint-presets.md#the-profiles).
+The last one refuses a title that opens on a word such as `HTTP`, and has no exception list. Reword it: `the HTTP cache ...`.
 
 ## Writing the Given and Then markers under `typescript fix`
 
-`given-and-then-markers-present` asks every test for a `// Given -` line and a `// Then -` line, in that order. A marker is a comment, and two rules of the base preset rewrite comments when the fixer runs, and either can turn a well-placed marker into something that means nothing, with the lint green afterwards, because the marker text is still in the file. Whether either rule is on, and in which mode, is `@jterrazz/typescript`'s rulebook to state; what they do to a marker is this page's.
+`given-and-then-markers-present` asks every test for a `// Given -` line, then a `// Then -` line. They are comments, and a fixer may move or rewrite a comment while the check stays green. Two habits avoid it.
 
-**A marker goes between STATEMENTS, never between two declarators of one chain.** `one-var` exists in oxlint from **1.83** (1.74 answers `Rule 'one-var' not found in plugin 'eslint'`), and only its `always` mode arms the hazard. Asked for one `const` statement per scope, the fixer satisfies it by FUSING adjacent declarations, swallowing whatever comment stood between them into the chain, where it now separates two declarators instead of two steps of the test:
+**Put a marker between two statements.** With `one-var` in its `always` mode (oxlint 1.83 and later), the fixer joins neighbouring `const`, and the marker ends up inside a declaration:
 
 ```typescript
 // Given - the seeded row
@@ -112,9 +115,7 @@ const before = await cli.exec('seed'),
     after = await cli.exec('read');
 ```
 
-`given-and-then-markers-present` still passes on the second form, which is what makes it worth knowing: nothing fails, the narration has simply stopped separating anything. The rule's `never` mode is the opposite hazard-free shape: one declarator per statement, so its fixer splits chains and never moves a comment.
-
-**A marker is EXACTLY one line.** `capitalized-comments` capitalises the first word of every `//` line, a wrapped continuation included, so a marker spilling onto a second line is capitalised mid-sentence:
+**Keep a marker on one line.** `capitalized-comments` gives a capital to each `//` line, so a second line starts in the middle of a sentence:
 
 ```typescript
 // Given - a runner primed with a fixture and a seeded database,
@@ -125,17 +126,45 @@ const before = await cli.exec('seed'),
 // And the command line that asks for the second shop
 ```
 
-`@jterrazz/typescript` v10 turns that rule off (198 of 198 hits on real estate code were false positives on wrapped `//` prose), so the rewrite stops happening under the preset. The one-line discipline outlives it anyway: a marker is the title of a step, and reasoning that does not fit on one line belongs in a docblock above the test, never in the marker.
+`@jterrazz/typescript` turned that rule off in version 10, and one line is still the right length. A marker is the title of a step. Longer reasoning goes in a comment above the test.
 
 ## The rule catalogue
 
-The catalogue below is **generated** from the rows of `lint/consumer/catalogue/manifest.json`, which `lint/consumer/catalogue/manifest.ts` reads, where each rule carries its normative text beside its implementation. Never edit it by hand; `npm run docs` regenerates it, and a meta-test fails when the committed table is not what the code says. It lists every `consumer` rule (what a project using the package meets) across the channels a consumer meets (static, the oxlint plugin's rules, then toolchain, upstream, checker, runtime, type, process), grouped by convention family; the meta channel holds only this package's own suite. A `self` rule holds only this package's own suite, and is listed where the package says how it tests itself: [Test § The package's own rules](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-packages-own-rules).
+A rule has one name everywhere: in your config, in a finding, in a comment that silences it, and in the address of its line here. A name says what is asked: `no-<what is refused>`, `seeds-are-sql`, `one-<thing>-per-<scope>`. When a convention is also checked while tests run, that second rule ends in `-at-runtime`.
 
-A rule answers to ONE name, the same everywhere: the id you address in a config (`jterrazz/<name>`), the code a checker finding prints (`jterrazz-check(<name>)`, keyed `jterrazz-check/<name>` by [the ratchet](#the-ratchet-the-test-section-of-studiobaselinejson)), the name a suppression gives, and the anchor a message's `read:` part lands on (`docs/reference/linting.md#<name>`). The name states the requirement: a ban reads `no-<forbidden thing>`, a requirement names its subject and what holds of it (`seeds-are-sql`, `result-compared-whole`), a quantity reads `one-<thing>-per-<scope>`. A convention held over two channels is two rows, and so two names: the runtime twin alone carries `-at-runtime`. A name carries no severity, and neither does a row: every rule errors.
+| Column        | Says                                                    |
+| ------------- | ------------------------------------------------------- |
+| Rule          | The name                                                |
+| Specification | The kind of test it is about; `model` means all of them |
+| Channel       | What checks it, below                                   |
+| Reach         | Which files it looks at, below                          |
+| Convention    | What must hold                                          |
+| Fix           | How to repair it                                        |
+| Rationale     | Why the rule exists                                     |
 
-Seven columns. **Rule** is the name, and carries the row's anchor. **Specification** is which constructor's tree the rule is about: `model` for every specification. **Channel** is which of the eight enforces it. **Reach** is which files it looks at, in the vocabulary of `roleOf` (`lint/kit/project/role.ts`): `module` a `*.test.ts`, `component` a `*.test.tsx`, `specification` a `*.specification.ts`, `config` a `vitest.config.*`, `ground` a `fixtures`/`expected`/`requests`/`seeds` tree, plus the two shapes that are not a role: `tests` (any file a test conventions bind) and `all`. Every rule reads a path BELOW the project root that holds the file, never its absolute segments: the nearest package root, or, for a tree no package holds, the repository root (its `.git`): a checkout under a folder named `__fixtures__/`, `stubs/`, `src/`, `specs/` or `__tests__/` answers for nothing in the project it holds. **Convention** is the normative sentence, **Fix** the one imperative line that resolves it, **Rationale** why the rule exists. A `—` in Reach or Fix is a row that states none.
+| Channel     | Checked by                                                          |
+| ----------- | ------------------------------------------------------------------- |
+| `static`    | This package's oxlint plugin                                        |
+| `upstream`  | A rule of oxlint, with the option set here                          |
+| `toolchain` | `@jterrazz/typescript`: who imports whom, and what a file is called |
+| `checker`   | [The conventions checker](#the-conventions-checker)                 |
+| `runtime`   | The framework, while the test runs                                  |
+| `type`      | The compiler                                                        |
+| `process`   | Review                                                              |
 
-The catalogue is grouped by **family**, a word naming what the rules judge (the sections below, generated from `lint/consumer/catalogue/families.ts`), and a static rule's implementation sits in the folder of its family, `lint/consumer/rules/<family>/<name>.ts`.
+| Reach           | Files                                                                 |
+| --------------- | --------------------------------------------------------------------- |
+| `module`        | `*.test.ts`                                                           |
+| `component`     | `*.test.tsx`                                                          |
+| `specification` | `*.specification.ts`                                                  |
+| `config`        | `vitest.config.*`                                                     |
+| `ground`        | The files a test stands on: seeds, requests, fixtures, expected files |
+| `tests`         | Every test file                                                       |
+| `all`           | Every file                                                            |
+
+Paths are read from the project's own root, so a repository cloned under a folder named `specs/` is judged like any other.
+
+The table is generated from `lint/consumer/catalogue/manifest.json` by `npm run docs`. Never edit it here: a test fails when it does not match the code. The rules that hold this repository alone are in [Test](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-packages-own-rules).
 
 <!-- GENERATED:catalogue. Do not edit by hand; run `npm run docs`. Source: lint/consumer/catalogue/manifest.json -->
 
@@ -322,166 +351,29 @@ Every rule a project using the framework meets, across its enforcement channels 
 
 <!-- /GENERATED:catalogue -->
 
-A convention with no oxlint rule is held by another channel, and the Channel column above names which.
-
-A static rule that probes the filesystem anchors on a file oxlint is already visiting (a feature's sibling `__requests__/`, `__seeds__/`, `__expected__/`, a module test's neighbour), with per-run caching (the kit's `readFileCached` and `listDirectory`); it never scans the tree blindly.
-
-## What the preset carries
-
-Which module may import which, and where a file or a folder may sit, are questions `@jterrazz/typescript` already answers with dependency-cruiser and ls-lint, so the rules of this catalogue that ask them are handed to it rather than run by code of this package. Everything this package holds a project to travels in ONE preset, `test()` from `@jterrazz/test/config`: the defaults of the `test` section, its oxlint plugin and rules, those import and naming rules, and the section of `.studio/baseline.json` it owns, `test`, the checker's debt. A project lists it in `studio.config.ts`, as [Set up a project](../start/set-up-a-project.md#turning-the-conventions-on) writes.
-
-How the presets merge, and how a project sets one of their laws aside, is `@jterrazz/typescript`'s: [Configuration § Presets](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#presets). This repository is held the same way: its `oxlint.config.ts` is the derived one-liner, and its `studio.config.ts` lists the `test()` of the build the package just made, beside its own overrides.
-
-Its rules are the catalogue's `toolchain` channel. The import rules print as `architecture/<rule>` at the import, from the toolchain's Architecture (layer map) pass (`no-second-test-runtime` as one layer per seam it guards, `architecture/no-second-test-runtime-network` for `msw`, each teaching what replaces its package); the name rules print as `names/<rule>` at the file or the folder, from its Names (tree) pass; every one in four parts, its `read` the row of this catalogue. A project that declares no preset runs none of them: a preset is declared, never discovered ([Configuration § Presets](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#presets)). Their debt is the toolchain's ratchet, `.studio/baseline.json › typescript`, recorded by `typescript baseline`.
-
-- The oxlint half of `test()` is `{ jsPlugins: ['@jterrazz/test/oxlint'], rules: recommendedRules, overrides }`. Its `overrides` relaxes `import/exports-last` for `**/*.specification.ts`: the `cleanup-passed-to-after-all` idiom (`export const { cli, cleanup } ... ; afterAll(cleanup)`) legitimately ends a spec file on a non-export statement, so the relaxation ships here instead of being hand-rolled in every strict consumer. The same idiom exports a `cleanup` used only inside its own file, which knip would report as unused; the toolchain's knip preset already sets `ignoreExportsUsedInFile`, so nothing is written for it.
-- `recommendedRules` (also exported standalone) enables the whole catalogue in one spread, every rule at `error`. There is no warn tier: a rule errors, its debt held by the project's ratchet, or it goes; oxlint's `.studio/oxlint-suppressions.json` holds errors alone, so a warning would be debt nothing holds down.
-- Wiring is **explicit**: the preset never auto-detects `@jterrazz/test` from your dependencies. A project lists `test()` in `studio.config.ts`, and its derived `oxlint.config.ts` reads the presets from there; a project that does not runs no `jterrazz/*` rule. When and how `typescript check` decides to RUN the checker is the toolchain's, not this page's: [Quality checks § The Test Conventions pass](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#the-test-conventions-pass).
-- `@jterrazz/test/oxlint` is **tool-facing only**: named by the `test()` preset for the linter to load, never imported by test or production code. It is the one specifier exempt from rule `no-test-code-in-production`, a zero-runtime lint entry, so a preset that wires the plugin may import it from anywhere. `no-unpublished-subpath` exempts every subpath the package's `exports` map publishes, this one among them.
-- `materialAt(path, directory?)` and `testPackageOf(specifier)` (typed, with `MaterialKind`) are the reader `no-test-code-in-production` judges by, published for a build guard: the first names what a module id is (`'a test file'`, `'ground'`, `'the specs tree'`, `'a stub'`) or answers `undefined`; the second names the test package a bare specifier belongs to (`vitest/config` belongs to `vitest`), this tool entry aside. They are published so a build guard (the toolchain's Publish pass) reads what test material is from its one owner, never a copy.
-- **The oxlint version is the toolchain's to pin.** `@jterrazz/typescript` owns the range every profile runs the binary at; a repository whose own code imports oxlint (this one does, from every rule test, through `oxlint/plugins-dev`) declares `oxlint` in its `devDependencies` at exactly that range, so the line here MIRRORS the pin instead of holding a second opinion about it and a plain `npm ci` hoists one oxlint rather than two. `lint/self/corpus/__tests__/oxlint-pin.test.ts` fails the day the two diverge.
-
 ## The conventions checker
 
-oxlint reads JavaScript and TypeScript only, and some conventions are about other files (the `{{token}}` grammar of `__requests__/` and `__expected__/`, the `<case>.spec.yaml` documents) or about several files at once. Those are the **conventions checker**: the checks the `test()` preset names, which `typescript check` runs as its Test Conventions pass, `typescript fix` before its formatter, and `typescript baseline` to record its section. It is no binary of its own (the toolchain runs it through its checker program), and that is the road a run by hand takes too:
+Oxlint reads only JavaScript and TypeScript. Some conventions are about other files, such as a request or a YAML document, or about several files together. The checker reads those. You never call it: `typescript check`, `fix` and `baseline` do.
 
-```bash
-typescript check     # every pass, the conventions among them, over the whole project
-typescript fix       # the conventions' fixes first, then oxlint's and the formatter
-typescript baseline  # records .studio/baseline.json › test beside the toolchain's sections
-```
+[The conventions checker](conventions-checker.md) says what each check reads, which files it walks, and why some rules are not left to other tools.
 
-Those three are the whole surface: the checker's own command line is the toolchain's to drive, never a gesture a project types ([Test](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-checkers-command-line) keeps what it reads, for this repository's maintainers).
+### The member pass
 
-**It is the rules kit's checker** (`runChecker` of `@jterrazz/typescript/rules`, the conventions pass and the `baseline` command handed to it), and **it prints the line oxlint's findings normalise to**, the compiler convention every editor's problem matcher parses: one line per finding on stdout, the message last:
-
-```text
-specs/api/orders/create.spec.ts:7:5: error jterrazz-check(no-reach-into-sibling-ground): found: "../users/__fixtures__/x/" leaves specs/api/orders · why: … · fix: … · read: docs/reference/linting.md#no-reach-into-sibling-ground
-specs/api/__requests__/x.http:3:1: error jterrazz-check(no-token-in-request): found: token {{uuid}} in a __requests__/ file · why: … · fix: … · read: docs/reference/linting.md#no-token-in-request
-```
-
-The code is the pass's name, so it is the key a suppression names and the ratchet counts. A finding about a whole file or folder points at `:1:1`. A check spots what it finds and teaches it (the position, what was found, the fix for this case), and the pass makes each finding with the kit's `defineCheck(row).finding(...)`, the row giving the why and the read. A spec proves a finding with `specification.lint()` ([Lint specs](../guides/lint-specs.md)): its report reads oxlint's `unix` lines and these alike, heads each finding `file:line:column  jterrazz-check(<code>)` and writes its lesson a part per line below it, and drops every other line: a tally, a summary. It states oxlint's format itself, `--format=unix`: without one, oxlint renders graphical frames outside an agent's shell (CI included), and the report refuses them rather than read them as a clean run.
-
-A run judges the whole project: every `specs/` tree the workspaces declare below its root, plus every member. The tree passes read the first level of a tree (`file-suffix-matches-place`, `specification-test-uses-its-runner`, `specification-folder-has-its-runner`), so the run is anchored on each specs tree the project declares.
-
-What it checks:
-
-- **`no-malformed-ref`:** every `{{token}}` in an `__expected__/` fixture belongs to the frozen vocabulary. It scans **all text files** under `__expected__/` (not just `.http`/`.json`/`.txt`; it decodes UTF-8 and skips binary), and flags **malformed captures** of a known kind (`{{iso8601#}}`, `{{uuid #id}}`).
-- **`http-first-line-follows-its-grammar`:** depth-1 `__requests__/*.http` must start with a request line (`METHOD /path`); depth-1 `__expected__/*.http` with a status line (`HTTP/1.1 <status>`).
-- **`no-token-in-request`:** a `{{token}}` inside a `__requests__/` file: requests are inputs, never matched, so a token there is almost always a mistake.
-- **the tree passes:** what a folder says about itself, which no single file can answer for: a specification folder holds the runner its name promises (`specification-folder-has-its-runner`), a spec under it reaches that runner (`specification-test-uses-its-runner`), a `.test.ts` under a specification folder wears the wrong word and a `.spec.ts` outside every specs tree wears the other one (`file-suffix-matches-place`, fixable), a document is never filed under ground (`no-document-in-ground`), and ground a single spec of a leaf reads belongs beside that spec (`ground-beside-its-only-reader`).
-- **`checker-suppression-states-a-reason`:** every `checker-disable-next-line` / `checker-disable-line` carries its `-- <reason>`. The toolchain's own suppression gate reads `oxlint-disable*` and nothing else, so this channel carries its own.
-- **`checker-suppression-names-a-pass`:** every id such a directive names is a pass of the checker, or `*`: a misspelled id, or one a major retired, silences nothing and is reported at the directive.
-
-It shares `TOKEN_KINDS` with the runtime matcher (the two cannot drift), skips `__fixtures__/` trees (verbatim `.fixture()` cwd material: file state, not assertions), and ignores non-identifier braces (`{{.Server.Version}}`-style template output). The exit code is the ratchet's ([below](#the-ratchet-the-test-section-of-studiobaselinejson)): with no `test` section in `.studio/baseline.json`, 1 on any finding and 0 on none.
-
-**`typescript fix` runs the conventions' fixes FIRST and its formatter LAST.** The checker's fixers write code (a moved helper, a view declared once, a value written in place), and none of it is formatted until the formatter runs over it, so the toolchain runs a preset's fixes before its own ([Quality checks § A preset's checks](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#a-presets-checks)), and a repository's `typescript fix` is that one line, `npx typescript fix`.
-
-What it walks is what git does NOT ignore, like every tree gate of the toolchain: inside a work tree, one `git ls-files --cached --others --exclude-standard` from its top level answers every walk (tracked files, and untracked ones no `.gitignore` names), so a new spec is judged the moment it is written, before anyone runs `git add`, and a `.gitignore`d path (a local data folder belongs there) is never reported, on the workstation that holds it or anywhere else. A directory git places in no work tree (`git rev-parse` fails there) is walked on disk, which is where a copied fixture or a scratch tree is read. The listing judges the project's OWN files: a path inside a `node_modules/` is a dependency's and is read on disk, whatever `.gitignore` says, so `no-unpublished-subpath` reads the `exports` of an installed `@jterrazz/test`, which every consumer's `.gitignore` hides. A listing answers only while it is newer than git's index and than the directory it is asked about, so an editor that keeps the plugin loaded between two runs sees a file written between them: oxlint marks no run boundary a plugin could reset on.
-
-The same listing answers every single path a pass probes (`named-path-exists`'s target, `no-unused-ground` and `ground-shared-or-inline`'s pool entry, the member pass's manifests and workspace anchors, the package a walk stops at, the fixture `no-volatile-literal` reads) and every file the plugin's disk-anchored rules read, the neighbour `test-in-its-tests-folder` looks for and the stray `seeds-are-sql` refuses alike, and the root `no-redundant-root` derives, which the runtime derives from the same listing: an ignored file neither satisfies nor violates a rule. The one path read on disk is a repository's own `.git`, which git never lists.
-
-`typescript fix` applies the rewritable passes and writes every spec document in [its format](../guides/spec-documents.md#the-schema-and-the-format), then checks what is left. A document out of its format is no finding and no baseline holds it: a check run names it and fails, as oxfmt's check does for a source file.
-
-## The member pass
-
-Two findings are about a MEMBER rather than about a spec tree, and a member with no `specs/` root has to be judged all the same. A member's `vitest.config.ts` is no longer one of them: it is the line `studio.config.ts` derives, which `@jterrazz/typescript`'s Config pass writes and holds.
-
-They are [`no-simulated-dom-in-config`](#no-simulated-dom-in-config) (a test project of `studio.config.ts` naming a simulated DOM) and [`no-redundant-test-dependency`](#no-redundant-test-dependency) (a dependency the framework carries, or a seam it replaced); each row says what it finds.
-
-A workspace ROOT is a member like any other, and its tests are only those that are its own: the walk stops at the next `package.json`, and a `test` script that hands the work to the members (`--workspaces`, `pnpm -r`, `turbo run`) is the members' tests, not the root's. `yaml` is read from devDependencies alone: in `dependencies` it is the product's own YAML library, which the framework never ships to it.
-
-`no-redundant-test-dependency` says which of the two it found: a carried dependency is "a transitive of `@jterrazz/test`", whose fix removes the declaration, and a retired seam is "a seam `@jterrazz/test` replaced", whose fix names the specification that took its place (`component()`, `website()`, `clock` or `intercept()`). Removing a transitive changes nothing a test can see; dropping a retired seam means writing its specification.
-
-**The jest allowance follows the tests, not the manifest.** `@testing-library/react-native` stands where jest runs the member's tests, and jest is not always the member's own: a library co-locating its render tests in `src/` while the app beside it owns the only working React Native toolchain runs them from THAT app's `jest.config.*`. So the pass reads two sources: the member's own declaration (a `jest`/`jest-expo` dependency, a `jest` field, a `test` script calling it), and a `jest.config.*` anywhere in the workspace whose `roots`/`testMatch` resolve INTO the member (`<rootDir>` is jest's own token for the config's directory). A config that reaches another member clears nothing here: the allowance is about the files jest collects.
-
-The workspace it searches is walked UP to, from the member, and never taken from the anchor the run was started at: the app that runs the member's tests sits BESIDE it, which is above the member and never below it. A run anchored on the member (the run its own gate makes) otherwise found no jest at all and reported `no-redundant-test-dependency` while the root-anchored run cleared the same member. The walk stops at the first directory declaring a workspace (`workspaces` in its manifest, or a `pnpm-workspace.yaml`) and at the checkout's own boundary, since a `.git` is where this repository ends.
-
-The member pass also carries the two findings a tree walk of the member makes: `no-snapshot-folder` (a folder named for goldens in another word) and `named-path-exists`'s module half: a `file()`/`directory()` in a module test under `src/` or `lint/` names an entry that exists, as surely as one in a spec.
-
-The member pass of the project ROOT alone carries [`pixel-golden-within-budget`](#pixel-golden-within-budget): its budget is the repository's, so it walks every PNG under an `__expected__/` the root holds, members included, and a member's own run never judges it. A repository written in another language (a Swift package, a Go module) is judged the same way, once its root carries the `package.json` and the `studio.config.ts` listing `test()` that every run of the checker starts from.
-
-`typescript check` runs both halves over the whole project: every `specs/` root discovered from the root manifest's `workspaces`, and every member. That is the run the ratchet rests on ([below](#the-ratchet-the-test-section-of-studiobaselinejson)), so the contract is exactly "the run over the whole project reports what a run over each root and each member would", and the discovery is the toolchain's, to the segment: a `workspaces` glob expands with `*` for one segment and `**` for any depth (bounded at six), and each member is walked for the spec roots it owns, a nested `web/specs` included. A shape `@jterrazz/typescript` reaches and this run did not would be a root its Test Conventions pass runs and the ratchet never counts.
-
-A workspace whose ROOT lists no `test()` preset, every member listing its own, is judged member by member: the toolchain runs the checker once per declaring member (`--member <dir>`), and that run judges the member's own spec trees with its member passes. Where the root lists the preset, the root's run already judged every tree, and a member's run judges the member alone, so no tree is judged twice, and none is left to a pass that printed `✓ Passed` over nothing, as the OS's did before.
+In a workspace, some findings are about a whole member and not about its specs. For example, it declares a test dependency that this package already brings ([`no-redundant-test-dependency`](#no-redundant-test-dependency)). A member with no specs is checked all the same ([the details](conventions-checker.md#what-a-member-is-checked-for)).
 
 ### The ratchet: the `test` section of `.studio/baseline.json`
 
-This package records and judges its consumers' debt. The family keeps one tracked ratchet file, `.studio/baseline.json`, with a section per preset (`{ "typescript": {...}, "test": {...} }`), and the `test()` preset owns one, `test`, this section. It is read, written and judged by the rules kit of `@jterrazz/typescript`, the same engine that judges the `typescript` section, so the refusals read alike: each names its gesture: `typescript baseline` to record, `typescript fix` to re-record a fall. This repository holds none: its own tree carries no debt to record.
+A project that adopts the rules late may have many findings. `npx typescript baseline` records how many there are, for each rule. From then on, a new finding fails, and so does a count that is no longer true.
 
-#### The section
+- **When you repair some**, `npx typescript fix` lowers the count.
+- **When there are more**, only `npx typescript baseline` can accept it. A fix never does.
+- **With no `test` section**, any finding fails.
 
-- **Its keys** are `{ "<key>": count }`, `jterrazz-check/<name>` for every checker finding. The plugin's `jterrazz/<rule>` diagnostics are oxlint's own, held file by file in `.studio/oxlint-suppressions.json` beside every other oxlint rule (`typescript baseline` records them, `typescript fix` prunes a fall), so a section still holding a `jterrazz/<rule>` key is refused, naming the gesture that moves it: `typescript baseline`, which records both files. One finding, one file, one judge.
-- **It is EXACT.** An entry states where the project stands, never a ceiling, so a count below its entry breaks it as an entry at zero does.
-- **`typescript baseline` writes it** from where the project stands, and leaves every other section byte for byte. A count that rose and a key with no entry are written by `baseline` alone, never by a fix.
-- **`pixel-goldens/bytes` is a measured key**: the bytes of every PNG golden the tree holds, a quantity rather than a count of findings. `typescript baseline` records it where the tree stands, `typescript fix` lowers it when the tree falls below it and drops it at zero, and [`pixel-golden-within-budget`](#pixel-golden-within-budget) judges it as exactly: a tree above the entry or below it is that rule's finding. The green line sums it with the counts, so a project holding it reads its bytes in the `held` total.
-- **`routes/unreached` is the run's key.** The api run counts the routes and alone judges it, as exactly ([API specs § Route coverage](../guides/api-specs.md#route-coverage)); its one recorder is a test run under `TEST_UPDATE=1`, and the checker's recordings (`typescript fix` included) keep it as the run left it, even when the count fell.
-
-#### What `typescript fix` does to it
-
-- **It re-records both falls** (lowering an entry or dropping it) before it judges.
-- **It runs the plugin's own autofixes first**, after its own rewrites and movers: the project's oxlint, under a wrapper of its root config that arms the `jterrazz/*` rules alone, in that config and in every config it extends: a plugin armed through `extends` keeps its fixes, and a JSON config, `.jsonc` or extended, is read as oxlint reads it, comments and trailing commas allowed. So no other rulebook's fixer writes a byte, and the ratchets count the checker's findings and the plugin's diagnostics over the one tree they leave: one `typescript fix` settles a diagnostic its fix writes (`no-repeated-chain-setting`'s view, `one-describe-per-file`'s describe, `expected-constant-shared`'s shared expectation).
-- **A nested oxlint config gets a run of its own**, under the same wrapper of ITS config: a config handed with `-c` turns oxlint's nested discovery off, so the root's run leaves the subtree alone rather than write where another config governs, and the subtree's run fixes it by the config the ratchet's count judges it by. The configs are found as `typescript check` lists the tree, through git: a folder git ignores is never entered, so a config below it, a clone under a sealed workbench, is never loaded.
-- **A config oxlint could not load under the wrapper stops `typescript fix`**, naming it: oxlint exits 1 for it as for diagnostics left, and a pass that read it as the latter would have fixed nothing and said nothing.
-
-#### Which run owns the verdict
-
-ONE run owns it: the run over the whole project, the one `typescript check` always makes. The run the toolchain makes again in a member that declares presets of its own prints what it found and leaves the verdict to that run, naming the file that judges it relative to the project, `judged by .studio/baseline.json › test`.
-
-It counts the project's checker findings; oxlint judges the plugin's diagnostics itself, against its suppressions file, in the Oxlint pass. It fails on a count above its entry, a key with findings and no entry, a count below its entry, an entry at zero, or a `jterrazz/<rule>` key left from before oxlint held its own.
-
-A project with no `test` section fails on any finding, and says in four parts, beneath the findings, the gesture that records them.
-
-#### What it prints
-
-- **Green, exactly one line:** `.studio/baseline.json › test: 106 held across 7 rules`, every entry the section holds, the run's `routes/unreached` included, or `.studio/baseline.json › test: nothing held` when it holds none (a project with no section included), whether the run checked, fixed or judged the root member. It is the form `typescript check` shows beside its own ratchet's; the held findings are not repeated on every run. A fall `typescript fix` re-records is named above it, `re-recorded .studio/baseline.json › test › <key> <was> → <now>`.
-- **Failing**, every checker finding it counts, before the reasons, so a failing verdict and its evidence are one log. The plugin's diagnostics are oxlint's to print, in the Oxlint pass.
-
-The toolchain's side of this (when the pass runs, which install it resolves the checker from, and what the floor version is) is `@jterrazz/typescript`'s [Quality checks § The Test Conventions pass](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#the-test-conventions-pass).
-
-## Cross-file checker passes
-
-The same checker also runs the analyses oxlint structurally cannot: those that need to read **two files at once** (a `*.specification.ts` record and the `specs/` tests importing it) or a **whole feature tree** at once. They live in the checker channel and follow its doctrine: **precision over recall**. A heuristic that cannot decide stays silent (under-reports) rather than block a legitimate shape. All are string/scan based (no TS parser in the light lint bundle). The specs root's shared ground (`<specs>/__fixtures__/`, `<specs>/__seeds__/`, `<specs>/__requests__/`, `<specs>/__expected__/`) is pruned from the per-feature walks (verbatim material, the on-purpose violation trees included) and inspected only at its top level.
-
-- **`reserved-folder-in-closed-list`**, **`spec-code-in-setup-folder`**, **`setup-module-at-lowest-common-folder`**, **`adapter-named-for-its-port`:** the shape of a specs tree [Conventions § The naming recap](../concepts/conventions.md#the-naming-recap) states: a root of specifications, the closed list of special folders, code in `__setup__/`, a shared module at the lowest folder its importers share, a test adapter named for its port. They read the tree and its imports, never a test's body.
-- **`no-unused-ground`:** the mirror of `named-path-exists`: a fixture file no test literal references is dead weight, and a folder holding ground with no test at or below it is an orphan. A referenced `__expected__/<name>/` (or `__fixtures__/<name>/`) tree counts entirely as used; an entry of the shared ground unreferenced across all of `specs/**` is dead. A template literal with an expression is read as a pattern (its folder, the text before the hole and the text after it), and every entry it can reach counts as referenced; a path built any other way (a variable, `resolve(DIR, name)`) names no entry, so what only it reaches is reported. Nothing is ever downgraded: the rule errors like every other.
-- **`docker-exec-bound-with-await-using`:** reads the docker-aware runners from the `docker:` option of the imported specification file and flags every `<runner>.exec()` result bound without `await using`.
-- **`database-named-only-when-several`:** a spec's `services:` record fixes how many SQL databases exist; the importing tests must (≥ 2) or must not (== 1) pass `{ database }` to every `.seed()` / `.table()`. Non-literal records (a handle variable in `services`) and files importing more than one enforced runner are skipped (ambiguous). Doubled by the runtime channel (the framework throws).
-
-### What the toolchain judges, and what stays here
-
-A rule that only says where a name may sit, or which module may import which, belongs to the declarative tool the toolchain already runs rather than to code of our own. Every such check of this package was measured against ls-lint and dependency-cruiser, and the ones the tool expresses faithfully ride on [the preset](#what-the-preset-carries).
-
-| Rule                                         | Judged by          | What it expresses                                                                                                                      |
-| -------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `specs-root-holds-specifications-and-shared` | ls-lint            | the whole rule: every file at a specs root but a test, a spec, a document or a runner                                                  |
-| `special-folder-in-closed-list`              | ls-lint            | the `_` names outside the closed list of special folders (earlier spellings and unknown `__<word>__/` included) below every specs root |
-| `spec-file-in-a-specs-tree`                  | ls-lint            | a `.spec.ts` in any folder outside every `specs/` tree, `file-suffix-matches-place`'s first clause                                     |
-| `no-test-to-test-import`                     | dependency-cruiser | the whole rule: a test path importing a test path, resolved                                                                            |
-| `fixtures-imported-by-tests-only`            | dependency-cruiser | the whole rule: a `*.fixtures.*` module imported from a path that is neither a test nor under a `__tests__/` folder                    |
-| `no-second-test-runtime`                     | dependency-cruiser | the whole rule, one layer per seam, each package matched installed under `node_modules/` or, not installed, by its bare specifier      |
-| `no-unpublished-subpath`                     | dependency-cruiser | the whole rule: an `@jterrazz/test/` import the cruise cannot resolve, since it resolves through the `exports` map                     |
-
-Three limits come with the tools, and each is stated where it bites. ls-lint never judges a file at the root it runs from, so a `.spec.ts` at a project's own root stays `file-suffix-matches-place`'s. dependency-cruiser cruises the project's top-level folders, never a module at its root, so a root `vitest.config.ts` importing an unpublished subpath is no longer refused. And a cruise follows import edges alone: a `vi.mock('./x.fixtures.js')` string names a fixtures module without importing it, which the plugin rule used to refuse and the layer cannot see.
-
-What stays custom is what neither tool can express:
-
-| Rule                                  | Why it stays                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-snapshot-folder`                  | A deny-list (`__snapshots__`, `golden`, `goldens`, `snapshots`) RE2 cannot write without a negative lookahead; outside `specs/`, the folder is refused only when it holds no code, which ls-lint cannot read.                                                                                                                                                                                                                                                                                   |
-| `reserved-folder-in-closed-list`      | Its remaining clauses read what a folder holds: a special folder spelt without its marks, such as `fixtures/`, or a `shared/`, is refused only when it holds no spec, and a `__setup__/` only when it holds data or a special folder.                                                                                                                                                                                                                                                           |
-| `file-suffix-matches-place`           | The root `.spec.ts` above; a `.test.ts` under a specification folder is judged by whether it reaches a runner, and a document's name by its words and its folder.                                                                                                                                                                                                                                                                                                                               |
-| `no-test-code-in-production` (source) | Test material is not a path pattern: a `stubs/` folder is test material only where it holds a `*.stubs.ts` facade, a path a module builds or reads (`join(import.meta.dirname, ...)`, `readFileSync('./...')`) is no import edge, the test packages a unit allows run from its `test.production.allow`, and the cruise skips the ground folders this rule refuses an edge into. Its tarball half is the toolchain's Publish pass, which loads this package's readers from its `./oxlint` entry. |
-
-The self checks' verdicts are [Test § The package's own rules](https://github.com/jterrazz/package-test/blob/main/docs/guides/test.md#the-packages-own-rules).
+[The ratchet in detail](conventions-checker.md#the-ratchet-in-detail) has the format, and which run gives the verdict.
 
 ## Pitfalls
 
-- **Suppressing instead of restructuring.** Most hits have a conventional home: an inline runner belongs in a `*.specification.ts`, a helper several specs share in the `__setup__/` of the lowest folder they share, a file-reading module test in `specs/`. Suppress only what is structurally impossible (negative constructor specs).
-- **Forgetting to declare the preset.** Oxlint passing does not validate `.http`/`.json`/`.txt` fixtures; list `test()` in `studio.config.ts`, and `typescript check` runs the conventions with everything else.
-- **Linting violation fixtures.** A tree that breaks the rules on purpose (like this repo's `specs/lint/**/__fixtures__/**`) is left out of the linter, by one of the toolchain's doors ([its Quality checks § Leaving a path out](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#leaving-a-path-out)).
-- **A hand-written `oxlint.config`.** The plugin is ESM-only, and a CommonJS config would print a load warning, register nothing and exit 0. The derived `oxlint.config.ts` is ESM, and `typescript check` refuses any other content (`config/editor-file-derived`), so a project never writes one. The `./oxlint` entry's `require` condition serves a different reader: a module of your own that reads `recommendedRules` synchronously, `require('@jterrazz/test/oxlint')`.
-
-## Related
-
-[Set up a project](../start/set-up-a-project.md) · [Lint specs](../guides/lint-specs.md) · [Tokens](tokens.md) · [Conventions](../concepts/conventions.md)
+- **Silencing instead of moving.** Most findings have a right place: a runner in a `*.specification.ts`, a shared helper in `__setup__/`, a test that reads files under `specs/`.
+- **Running oxlint alone.** It never reads your `.http`, `.json` and `.txt` files. Run `typescript check`.
+- **Linting a project that is wrong on purpose.** Leave such samples out ([how](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#leaving-a-path-out)).
+- **Writing your own `oxlint.config`.** `typescript check` refuses it (`config/editor-file-derived`). A CommonJS one would load nothing and pass.

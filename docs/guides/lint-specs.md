@@ -1,66 +1,6 @@
 # Lint specs (`specification.lint`)
 
-`specification.lint()` tests the rules a project ships (an oxlint plugin, a cross-file checker, the laws a `@jterrazz/typescript` preset holds a tree to) by running the real linters over fixture trees and comparing their whole report. The subject is a rule, met the way a consumer meets it: a tree in, the linter's verdict out.
-
-Use it when the behaviour you care about starts with "when this tree is linted...". A rule's visitor alone, on one snippet, is a module test with [`ruleTester()`](#a-rule-alone-ruletester); the tree the rule is meant to judge, with its folders and its neighbours, is this page's.
-
-## What it specifies
-
-A lint spec answers one question: **when this tree is linted, where does which rule report, and what does it say?** A rule is a real subject a team tests, like a binary: it has inputs (a tree), a contract (a report), and consumers who read that report. A rule reading ONE file is proven by its report over a tree holding that file; a rule reading the whole tree (a folder's shape, a manifest, what imports what) can only be proven that way, so one specification serves both.
-
-What it does not do: judge the tree it runs in. The specification lints a fixture laid in a fresh working directory, never the repository's own sources; those are `typescript check`'s.
-
-## The constructor
-
-The examples below are a package that ships an oxlint plugin and a preset, both built to its own `dist/`: `dist/oxlint.js` is that package's built plugin, and `dist/config.js` exports its preset, here called `acme()`. Use the paths your build writes, or the published specifier of your package (`'@acme/lint/oxlint'`). A plugin is loaded from what was built, so build before the lint project runs ([§ Pitfalls](#pitfalls)).
-
-```typescript
-import { specification } from '@jterrazz/test';
-// specs/lint/lint.specification.ts
-import { afterAll } from 'vitest';
-
-import { recommendedRules } from '../../dist/oxlint.js';
-
-export const { lint, cleanup } = await specification.lint({
-    config: { categories: { correctness: 'off' }, rules: recommendedRules },
-    plugins: ['../../dist/oxlint.js'],
-});
-
-afterAll(cleanup);
-```
-
-A preset's laws, or a checker of the project's own, are linters of the same specification:
-
-```typescript
-import { specification } from '@jterrazz/test';
-// specs/lint/preset-lint.specification.ts
-import { afterAll } from 'vitest';
-
-import { acme } from '../../dist/config.js';
-
-export const { lint, cleanup } = await specification.lint({ presets: [acme()] });
-
-afterAll(cleanup);
-```
-
-### Options
-
-At least one linter: a plugin, a config, a checker or presets, `presets: []` holding the tree to the base preset alone; a specification naming none is refused.
-
-| Option     | Description                                                                                                                                                                                                                            |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plugins`  | oxlint JS plugins, each a path from the specification's folder or a package specifier. They run in the real oxlint, `oxlint` being an optional peer the project installs                                                               |
-| `config`   | The oxlint config oxlint runs under (`rules`, `settings`, `categories`, `overrides`), less `jsPlugins`, which `plugins` states; named alone, it runs oxlint's built-in rules                                                           |
-| `presets`  | `@jterrazz/typescript` presets whose laws run on the tree (the Architecture pass over every `layers`, each declared `names` rule), resolved after the always-on base preset as `studio.config.ts` would; `[]` is the base preset alone |
-| `checkers` | Cross-file checkers, each a command printing one finding a line in the compiler's convention, `<file>:<line>:<column>: error <plugin>(<rule>): <message>`; `.run()` hands it the tree last                                             |
-| `root`     | Root-resolution override (rule `no-redundant-root`); the plugins' specifiers and the checkers' commands resolve from its `node_modules`                                                                                                |
-| `settings` | What the project adds beside its presets, written as `studio.config.ts` writes it (`typescript: { names, architecture: { layers } }`, `optOuts`), so a repository's own additions are its own, never a preset it makes up              |
-
-There is nothing to start and nothing to stop: `cleanup` is handed to `afterAll` like every constructor's, and releases nothing.
-
-## The chain
-
-Setups: `.fixture(directory('./__fixtures__/<tree>/'))` (or a `file()`, copied by name) lays the tree in a fresh working directory ([CLI specs § Fixtures](cli-specs.md#the-chain)); `.rules({ ... })` states rules and their options for this chain, over the specification's `config`, a later call winning; on a specification that runs no oxlint (no plugin, no config) it is refused, since no linter would read it. Terminal action: `.run()` (rule `one-terminal-action-per-chain`).
+Test the lint rules you publish. The real linters run over a small sample project, and you compare their whole report. You need this only if you write rules for others.
 
 ```typescript
 import { directory } from '@jterrazz/test';
@@ -89,24 +29,85 @@ describe('no-module-mock', () => {
 });
 ```
 
-`.run()` takes two options:
+## What it specifies
 
-| Option | Description                                                                                                                                                                                                             |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fix`  | Apply oxlint's and the checkers' fixes, then lint the fixed tree: the report is what a run after the fix says, and `result.file()` reads what it wrote; the presets' laws have no fix, and are judged on the fixed tree |
-| `args` | Handed to every checker before the tree, as a checker takes a flag (`--member packages/web`)                                                                                                                            |
+One question: when this project is linted, which rule reports, where, and what does it say? The report is what your rule's users read, so the test compares it word for word.
+
+It works for an oxlint plugin, for a checker that reads several files, and for the laws of a `@jterrazz/typescript` preset. It never lints your repository itself: that is `typescript check`.
+
+To try a rule on one line of code, [`ruleTester()`](#a-rule-alone-ruletester) is faster.
+
+## The constructor
+
+```typescript
+import { specification } from '@jterrazz/test';
+// specs/lint/lint.specification.ts
+import { afterAll } from 'vitest';
+
+import { recommendedRules } from '../../dist/oxlint.js';
+
+export const { lint, cleanup } = await specification.lint({
+    config: { categories: { correctness: 'off' }, rules: recommendedRules },
+    plugins: ['../../dist/oxlint.js'],
+});
+
+afterAll(cleanup);
+```
+
+The example is a package that builds its plugin to `dist/oxlint.js`. Use the path your build writes, or your package's published name (`'@acme/lint/oxlint'`). Build first: the plugin is loaded from what was built.
+
+A preset is tested the same way. Here `acme()` is the preset that package publishes:
+
+```typescript
+import { specification } from '@jterrazz/test';
+// specs/lint/preset-lint.specification.ts
+import { afterAll } from 'vitest';
+
+import { acme } from '../../dist/config.js';
+
+export const { lint, cleanup } = await specification.lint({ presets: [acme()] });
+
+afterAll(cleanup);
+```
+
+### Options
+
+Name at least one linter: a plugin, a config, a checker or presets.
+
+| Option     | What it does                                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `plugins`  | oxlint plugins: paths from this file's folder, or package names. You install `oxlint` yourself                                           |
+| `config`   | The oxlint config: `rules`, `settings`, `categories`, `overrides`. Alone, it runs oxlint's built-in rules                                |
+| `presets`  | Presets whose laws are run, on top of the base one. `[]` runs the base preset alone                                                      |
+| `checkers` | Commands that print one finding a line ([the format](#what-run-runs))                                                                    |
+| `settings` | What the project adds beside its presets, written as in `studio.config.ts`: `typescript: { names, architecture: { layers } }`, `optOuts` |
+| `root`     | Where plugins and commands are found, when the search is not enough (rule `no-redundant-root`)                                           |
+
+`config` refuses `jsPlugins`, since `plugins` states them. `cleanup` goes to `afterAll` as everywhere, although nothing was started.
+
+Give each linter its own specification file. Otherwise a sample made for the plugin is judged by the checker too, and its report shows things it was not built for.
+
+## The chain
+
+| Step                                       | What it does                                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `.fixture(directory('./__fixtures__/x/'))` | Copies the sample project into a new folder; `file()` copies one file                   |
+| `.rules({ ... })`                          | Sets rules and their options for this test, over `config`. Refused when no oxlint runs  |
+| `.run()`                                   | Runs the linters                                                                        |
+| `.run({ fix: true })`                      | Applies the fixes of oxlint and the checkers, then lints again. Preset laws have no fix |
+| `.run({ args })`                           | Passes arguments to every checker, before the folder                                    |
 
 ## The result
 
-| Member                   | Description                                                         |
-| ------------------------ | ------------------------------------------------------------------- |
-| `result.report`          | Every linter's diagnostics, as a text subject (see below)           |
-| `result.file(path)`      | A file of the tree after the run, relative to the working directory |
-| `result.directory(path)` | A folder of the tree, compared whole to a golden tree               |
+| Member                   | What it gives you                             |
+| ------------------------ | --------------------------------------------- |
+| `result.report`          | Every finding, as text                        |
+| `result.file(path)`      | A file after the run, for example once fixed  |
+| `result.directory(path)` | A folder, compared whole with an expected one |
 
 ### The report
 
-One diagnostic is its head line, `<file>:<line>:<column>  <plugin>(<rule>)`, then its message: a lesson a part per line, `found:`, `why:`, `fix:`, `read:`, or the message as the linter wrote it:
+A finding is one line with its place and its rule, then its message:
 
 ```text
 specs/app/widget/widget.test.ts:8:36  acme(no-sleep)
@@ -116,43 +117,33 @@ specs/app/widget/widget.test.ts:8:36  acme(no-sleep)
     read: docs/reference/linting.md#no-sleep
 ```
 
-The diagnostics come in the order a reader walks the tree (file, then line, then column), whichever linter printed them and whatever order its threads finished in; a tally, a summary or any other line is not one. A clean tree is the empty text: `expect(result.report).toMatch('')`. Written in place and rewritten by `TEST_UPDATE=1` ([Tokens](../reference/tokens.md#update-mode-tokens-are-preserved)), the golden proves where each rule fired, which one, and what it teaches.
+Findings are sorted by file, line and column, whichever linter found them. Totals and summaries are left out. A clean project is the empty text: `expect(result.report).toMatch('')`.
 
-oxlint's graphical rendering is refused, never read as a clean run: the specification states `--format=unix` itself, and a report handed to it in frames names the format to state.
-
-## Unique here
+`TEST_UPDATE=1` rewrites the report in your test. When you reword a message, the report changes, and it should: the message is what your users read.
 
 ### What `.run()` runs
 
-Each linter the specification names, over the working directory:
+1. **oxlint**, when you gave `plugins` or `config`, with `--format=unix`. Its config is written outside the sample. The chain's `.rules()` win over `config.rules`.
+2. **Each checker**, as `<command> <args> .`, from the sample's folder. It is found in your `node_modules/.bin`. It must print `<file>:<line>:<column>: error <plugin>(<rule>): <message>`.
+3. **The presets' laws**: the architecture check over every `layers`, and each `names` rule. A finding about a whole file or folder is placed at `:1:1`.
 
-1. **oxlint**, when `plugins` or `config` is named: the real binary, with a config the specification writes outside the tree (`jsPlugins` the plugins, `rules` the specification's `config.rules` and the chain's `.rules()` over them), at `--format=unix`.
-2. **each checker**, as `<command> <args> .`, from the tree, its first word resolved from the project's `node_modules/.bin` when it is installed there.
-3. **the presets' laws**, in process, through `presetChecks` of `@jterrazz/typescript/rules`, handed the `presets` and the `settings` as one settings object: each finding at its position, one about a whole file or folder at `:1:1`. Settings the kit cannot resolve are refused like a linter that fails with no diagnostic.
+`presets` does not run a preset's own oxlint rules. Test those as any plugin, with `plugins` and `config`, so that a report holds only what you named.
 
-A preset's own `oxlint` (its plugin, its rulebook) is not run by `presets`: the presets hand the specification their laws alone. A preset's rules are proven as any plugin's are, the plugin under `plugins` and its rules under `config`, so a report holds only the rules the specification names.
-
-A linter that fails and reports no diagnostic is refused in four parts rather than read as a clean tree: a plugin that does not load, a config oxlint cannot build, a checker that cannot start.
+A linter that fails without a finding is an error, and never a clean project: a plugin that does not load, a config that cannot be built, a checker that cannot start. The same goes for a report in oxlint's framed format.
 
 ### One module graph per worker
 
-The lint project runs a worker's files in one module graph (`isolate: false`), as the standard hands it: each spec lays its own fixture tree and runs the linters as processes of their own, so a file leaves nothing in a module for the next one, and the worker, the framework and the kit load once per worker instead of once per file. A project whose lint specs keep state in a module (a cache, a counter, a stub set at load) states `isolate: true` for its `lint` project in `studio.config.ts`, with its reason.
+The files of a worker share their modules (`isolate: false`), which is faster. It is safe because each linter is a separate process. If your specs keep state in a module, set `isolate: true` for the `lint` project in `studio.config.ts`, with your reason.
 
-### A rule pack: a nested Vitest and a reporter fixture
+## A rule alone: `ruleTester()`
 
-A package that ships lint rules for other projects proves them by running the real binary on a tree: the spec starts a nested `vitest` over a fixture project (`.fixture(directory(...))`) with a reporter fixture that prints one line per finding, and compares that output whole. A rule alone is `ruleTester()`.
-
-### A rule alone: `ruleTester()`
-
-A rule's visitor, on snippets, is a module test in the `__tests__/` of the rule's folder. `ruleTester()` is oxlint's `RuleTester` (`oxlint/plugins-dev`) bound to vitest (its suites and cases are vitest's), and it requires a position on every invalid case: each expected error is an object stating its `line` and `column`. A count, an empty list, or an error with no position, is refused before the case runs, since it passes for a report on any node.
-
-The two tools count columns differently, and each keeps its own convention: `ruleTester()` reads oxlint's RuleTester columns, **0-based** (`column: 25` below is the `setTimeout` at index 25), while a lint spec's report prints the compiler's `file:line:column`, **1-based**, so the same finding reads `:1:26` there.
+It is oxlint's own `RuleTester`, connected to vitest. Write it as a module test beside the rule:
 
 ```typescript
-// src/rules/no-sleep.test.ts
+// src/rules/__tests__/no-sleep.test.ts
 import { ruleTester } from '@jterrazz/test';
 
-import { noSleep } from './no-sleep.js';
+import { noSleep } from '../no-sleep.js';
 
 ruleTester().run('no-sleep', noSleep, {
     invalid: [
@@ -166,13 +157,21 @@ ruleTester().run('no-sleep', noSleep, {
 });
 ```
 
+**Every error states its `line` and `column`.** A count or an empty list is refused, because it would pass for a report on the wrong place.
+
+**Columns start at 0 here, and at 1 in a report.** Each keeps the convention of its tool, so the finding above is `:1:26` in a lint spec.
+
+## Test a pack of test rules
+
+A package whose rules must run inside another project's vitest can prove it so. Start a nested `vitest` over a sample project with a [CLI spec](cli-specs.md). Give that project a reporter that prints one line per finding, and compare the output whole.
+
 ## Pitfalls
 
-- **Linting a stale build.** The plugins and checkers a project ships are usually loaded from its `dist/`: build before the lint project runs, or the specs judge the previous rules.
-- **A golden cut to the rule ids.** The report carries each lesson whole, so a reworded message moves the golden: that is the contract a reader meets, and `TEST_UPDATE=1` rewrites it.
-- **A literal token in a message.** A lesson that echoes `{{uuid}}` is read as the token in the golden; cover the echo with `{{string}}` ([Tokens § Known limitations](../reference/tokens.md#known-limitations)).
-- **One specification for every linter.** A plugin's fixture judged by the checker too reports what it was never built to show: give each linter a specification of its own (`checker-lint.specification.ts`, `preset-lint.specification.ts`).
+- **Testing an old build.** Build before the lint project runs, or you judge the previous rules.
+- **Shortening the report to rule names.** You would stop testing the message.
+- **A message that contains a token.** One that shows `{{uuid}}` is read as a token. Write `{{string}}` there ([Known limitations](../reference/tokens.md#known-limitations)).
 
-## Related
+## Next
 
-[CLI specs](cli-specs.md) · [Assertions](../reference/assertions.md) · [Tokens](../reference/tokens.md) · [Linting](../reference/linting.md)
+- [Assertions](../reference/assertions.md): compare a report, a file or a folder.
+- [CLI specs](cli-specs.md): the same samples, for a command of your own.

@@ -1,10 +1,8 @@
 # Time and doubles
 
-Two things around a subject are neither a service nor the network: the time it reads, and a collaborator it is handed. This page covers `clock`, which pins time, and `mockOf()`, which doubles an injected port, and the doubles ladder, which says when a double is the right tool at all.
+Pin the date your code reads with `clock`, and replace a dependency you pass in with `mockOf()`. This page also says when a replacement is the right tool.
 
 ## The clock
-
-A value a test samples (`Date.now()`, `new Date()`, `Math.random()`, `randomUUID()`) is different on every run, so it never reaches an expectation (rule `no-sampled-value-in-expectation`). Time is the one of those the framework pins for you, and `clock` is the whole vocabulary:
 
 ```typescript
 import { clock } from '@jterrazz/test';
@@ -25,21 +23,23 @@ describe('issueReceipt', () => {
 });
 ```
 
-The expectation compares what the subject returned, and the instant is a value the test wrote. A test that pins the clock may also read `new Date()` itself, since under the pin that reading is the constant it chose, but such a test checks the clock rather than the subject.
+A value that changes at each run never goes into what you expect: `Date.now()`, `new Date()`, `Math.random()`, `randomUUID()` (rule `no-sampled-value-in-expectation`). Here the date is one you wrote.
 
-| Form                | Pins                           | For                                                                         |
-| ------------------- | ------------------------------ | --------------------------------------------------------------------------- |
-| `clock.at(iso)`     | the calendar (`Date`)          | a subject that reads the time: a stamp, an expiry, a greeting               |
-| `clock.run(iso?)`   | the calendar and the scheduler | a subject whose behaviour is elapsed time: a debounce, a backoff, a poll    |
-| `clock.advance(ms)` | none                           | moving the pinned clock on; under `run()`, firing every timer that came due |
+| Form                | What it pins            | Use it for                                      |
+| ------------------- | ----------------------- | ----------------------------------------------- |
+| `clock.at(iso)`     | The date                | Code that reads the time: a stamp, an expiry    |
+| `clock.run(iso?)`   | The date and the timers | Code that waits: a retry, a delay, a poll       |
+| `clock.advance(ms)` | Nothing; it moves time  | Under `run()`, it fires every timer that is due |
 
-**`at()` leaves timers running.** Promises, renders and the framework's own polling keep working, because only `Date` is pinned. **`run()` queues timers instead**, so `setTimeout` and friends fire only when `await clock.advance(ms)` makes them due. That is how a test proves a five-second backoff without waiting five seconds, and without the arbitrary sleep rule `no-sleep` forbids.
+**`at()` leaves timers alone**, so promises and renders keep working. **`run()` holds them** until `await clock.advance(ms)`. That is how you prove a five-second retry without waiting five seconds, and without the sleep that rule `no-sleep` refuses.
 
-**Both are scopes.** `using _ = clock.at(...)` gives the real clock back when the scope ends, however it ends. `vi.useFakeTimers()` and `vi.setSystemTime()` are what this replaces: each owns a teardown a test will one day forget, and rule `no-vitest-time-or-global-stub` refuses them, naming `clock`.
+**`using` gives the real clock back** at the end of the test, even when it fails. `vi.useFakeTimers()` and `vi.setSystemTime()` need a cleanup that someone will forget, so rule `no-vitest-time-or-global-stub` refuses them.
 
-**One clock per test.** A second scope taken inside the first is refused rather than nested: ending the inner one would end the outer one too, since the only state vitest's timers can give back is the real clock. `clock.advance()` with no clock pinned is refused, and so is an instant `Date` cannot read. An instant is an ISO-8601 string, `'2026-03-04T09:30:00Z'`.
+**One clock per test.** A second one inside the first is refused. So are `clock.advance()` with no clock, and a date that `Date` cannot read. Write it in ISO form, `'2026-03-04T09:30:00Z'`.
 
-A `beforeEach`/`afterEach` pair can hold the scope by hand while a suite migrates:
+**To prove that a timer was cleared**, call `vi.getTimerCount()` after `clock.run()`, and expect zero.
+
+A suite you are moving over may hold the clock by hand for a while:
 
 ```typescript
 let pinned: Disposable;
@@ -51,35 +51,35 @@ afterEach(() => {
 });
 ```
 
-It works, and it is a stopover: `using _ = clock.at(...)` inside the test puts the instant where the test that needs it is read.
-
-A timer a subject sets and must release is proven by `vi.getTimerCount()` after `clock.run()`: a count of zero says the `clearTimeout` ran, and kills the mutants of a `finally` or of the clear itself without a directive.
+Then put `using _ = clock.at(...)` in each test, where a reader sees the date.
 
 ### `.clock()` on a chain
 
-A chain pins the same instant for its own action with `.clock(iso)`, released when the action resolves:
+A chain takes the same date for its own action:
 
-| On                          | Pins                                                                                                                              |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `api`, `job`, `integration` | the `Date` the app, the job or the module reads; they share the test's process                                                    |
-| `component`                 | the page's `Date`, and nothing else: faking a page's timers would stop React's scheduler                                          |
-| `website` (`.visit()` only) | the page's calendar, before its first byte is parsed. A `.fetch()` opens no page and refuses the pairing                          |
-| `cli`                       | nothing: a binary is another process. Its instant travels through its own env (`TZ`), or the golden absorbs it with `{{iso8601}}` |
+| On                          | What it pins                                                                                             |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `api`, `job`, `integration` | The date your code reads, since it runs in the test's process                                            |
+| `component`                 | The page's date only; React needs its timers                                                             |
+| `website`                   | The page's date, before its first script. A `.fetch()` opens no page, and refuses it                     |
+| `cli`                       | Nothing: your program is another process. Give it a date through its own variables, or use `{{iso8601}}` |
 
-A file whose chains all share one instant states it once, on a view: `const morning = api.with({ clock: '2026-03-04T09:30:00Z' })` ([Conventions § What a file shares](../concepts/conventions.md#what-a-file-shares)). A chain whose clock is refused leaves nothing armed: the stubs it armed before the clock are released with the refusal.
+To share a date between the tests of a file, use a view: `const morning = api.with({ clock: '2026-03-04T09:30:00Z' })` ([What a file shares](../concepts/conventions.md#what-a-file-shares)). A chain whose clock is refused also releases its stubs.
 
 ## Doubles
 
+A double stands in for something real. Each one you add is a part your test no longer proves.
+
 ### The doubles ladder
 
-When a subject needs something it does not own, take the FIRST rung that fits. The list is closed: nothing below the fourth rung is a rung.
+Take the first of these that fits:
 
-1. **The real thing**, in the test's process: a pure module, a Hono app handed to `server`, a component mounted in a real Chromium.
-2. **A declared service:** `sqlite()`, `postgres()`, `redis()`, `process()` ([Services](services.md)): real, isolated per worker, reset at the start of every chain.
-3. **A stub:** `.intercept()` on a chain, or `intercept()` around module code ([Stubs](stubs.md)). Strict from the first stub: a request no stub answers fails the test.
-4. **A typed port double:** `mockOf<Port>()` for an injected interface, `vi.fn<Fn>()` for a function. Asserting a call on one is a boundary observation; asserting only on doubles the test built proves nothing.
+1. **The real thing**, in the test's process: a pure module, a Hono app, a component in a real browser.
+2. **A declared service**: `sqlite()`, `postgres()`, `redis()`, `process()` ([Services](services.md)). It is real, and reset before every chain.
+3. **A stub** for the network ([Stubs](stubs.md)). A request you did not declare fails the test.
+4. **A typed double**: `mockOf<Port>()` for an interface you pass in, `vi.fn<Fn>()` for a function. A test that checks only its own doubles proves nothing.
 
-**Off the ladder**, each with where to go instead:
+There is no fifth ([ADR-005](https://github.com/jterrazz/package-test/blob/main/docs/decisions/005-the-doubles-ladder-is-closed.md)). In place of the others:
 
 | Instead of                                       | Use                                             |
 | ------------------------------------------------ | ----------------------------------------------- |
@@ -88,11 +88,9 @@ When a subject needs something it does not own, take the FIRST rung that fits. T
 | `toMatchSnapshot()`                              | a golden, `toMatch(file('./__expected__/...'))` |
 | `vi.mock()` of your own module                   | inject the port, and double it                  |
 
-A native module a project genuinely cannot inject is the one exception, allowed per specifier with a reason in the `no-module-mock` options ([Linting § Deviating from a rule](linting.md#deviating-from-a-rule)). Why the ladder is closed: [ADR-005](https://github.com/jterrazz/package-test/blob/main/docs/decisions/005-the-doubles-ladder-is-closed.md).
+One exception exists, for a native module you cannot pass in. Allow it by name, with a reason, in the options of `no-module-mock` ([Deviating from a rule](linting.md#deviating-from-a-rule)).
 
 ### `mockOf()`
-
-`mockOf<Port>()` is the one double a test builds itself, and only a module test does: every other kind declares its doubles, because the test does not hold the subject's wiring.
 
 ```typescript
 import { mockOf } from '@jterrazz/test';
@@ -117,21 +115,22 @@ describe('checkout', () => {
 });
 ```
 
-It is deep by default: reading a member nobody stubbed hands back another double, however far the port nests. `mockOf<Port>({ deep: false })` is the flat form: every member of the port and nothing beneath them.
+Only a [module test](../guides/module-tests.md) uses it, because only there does the test build what the module receives.
 
-State the port. `T` has no default, so `mockOf()` with no type argument answers for `object` and the error lands where the double is used, not where it was made. A double a runner hands the app (a class implementing the port, swapped in by the specification) is a test adapter, and lives in `__setup__/<port>.adapter.ts` ([Conventions § The naming recap](../concepts/conventions.md#the-naming-recap)).
+**It is deep.** A member you did not prepare returns another double, at any depth. `mockOf<Port>({ deep: false })` stops at the first level.
+
+**Always name the type.** `mockOf()` alone answers for `object`, and the error then shows far from its cause.
+
+A class that implements an interface, and that a runner gives to the whole app, is another thing. It goes in `__setup__/<port>.adapter.ts` ([where files go](../concepts/conventions.md#the-naming-recap)).
 
 ### A rejection the subject must handle
 
-`vi.fn().mockRejectedValue(error)` cannot prove a rejection is handled: the rejected promise it hands back exists before the subject attaches a handler, and the test passes whether or not the subject ever does. The double is a function that throws when it is called, `async () => { throw error; }`, so the rejection is born inside the subject's own call. To let an `unhandledRejection` surface before the assertion, wait one `setImmediate` tick (`await new Promise((resolve) => setImmediate(resolve))`), never a `setTimeout`, which `no-sleep` refuses.
+To test that your code handles a failure, use a function that throws when it is called: `async () => { throw error; }`.
+
+`vi.fn().mockRejectedValue(error)` does not prove it. The rejected promise exists before your code can handle it, so the test passes either way. To let an `unhandledRejection` appear before you check, wait one turn: `await new Promise((resolve) => setImmediate(resolve))`.
 
 ## Pitfalls
 
-- **`vi.setSystemTime` instead of `clock`.** Taken without a scope, it outlasts the test, and the next test in the file inherits a clock nobody declared.
-- **Sleeping to let time pass.** `await new Promise((r) => setTimeout(r, 5000))` waits for real and hides how long the behaviour needs; `clock.run()` and `clock.advance(5000)` state it.
-- **`vi.mock()` to avoid injecting a port.** Every importer of that module gets the double, and the design pressure the injection would have applied is gone.
-- **A double inside an integration spec.** The integration kind exists so the module meets the real thing; a `mockOf()` there is a module test that started a container for nothing.
-
-## Related
-
-[Module tests](../guides/module-tests.md) · [Stubs](stubs.md) · [Services](services.md) · [Conventions](../concepts/conventions.md)
+- **Sleeping to let time pass.** It really waits, and hides the number you mean. `clock.advance(5000)` states it.
+- **Using `vi.mock()` to avoid passing a dependency.** Every importer of that module gets the double.
+- **Using a double in an integration spec.** That kind exists to meet the real thing.

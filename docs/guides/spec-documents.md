@@ -1,32 +1,6 @@
 # Spec documents (`<case>.spec.yaml`)
 
-A terminal session that is data is written as data: one `<case>.spec.yaml` per test, beside the spec it belongs to, stating what the session stands on, the commands it runs and what each left behind. The format is the cli specification's; an api or a job case is a TypeScript spec, its whole result written in place ([Assertions](../reference/assertions.md#one-verb-compares-a-whole-result-and-its-argument-says-where-the-expectation-lives)). This page owns the format, from the key a document opens with to the door that runs it.
-
-- [One file, one test](#one-file-one-test): the unit, and the golden of the whole session
-- [Paths](#paths): `fixture:` names the disk the way `file()` and `directory()` do
-- [A cli document](#a-cli-document): the ground, the runs, what they left behind
-- [The schema and the format](#the-schema-and-the-format)
-- [The three doors, one runner](#the-three-doors-one-runner): the plugin, the bridge, the chain
-- [Failure and update](#failure-and-update) · [When to reach for code](#when-to-reach-for-code)
-
-## One file, one test
-
-A document is ONE test: its `description:` is the vitest title, and nothing in it lists cases. There is no `cases:` key, no `extends:` and no `kind:`. A case inheriting its given from another file is a given no reader sees, and a document describes a cli session and nothing else. What several cases share is composed visibly instead: `fixture:` takes one path or a list, applied in order, so the pool's base and the leaf's delta both stand on the line (`fixture: [../../__fixtures__/shop/, ./__fixtures__/sold-out/]`).
-
-**The assertion is the whole session**: every run's exit code and both its streams, byte for byte, `files:` for what it left on disk. Nothing here is new capability: a document is the chain's semantics in the shape of a data file an editor validates: `fixture:` is `.fixture()`, a run is `.exec()`. The keys, in their canonical order, are `description`, `fixture`, `env`, `serve`, `runs`; `description:` and `runs:` are mandatory.
-
-## Paths
-
-`fixture:` takes a path relative to the document, spelled in full (`./...`, `../...`), and is judged by the four guards a `file()` call is (chapter [Assertions](../reference/assertions.md#one-verb-compares-a-whole-result-and-its-argument-says-where-the-expectation-lives)):
-
-- **Role:** a path whose first ground folder is not `__fixtures__/` is refused by the grammar, on its line, so the checker (`document-follows-its-grammar`) and the runner refuse the same document (`verb-reads-its-ground-folder`'s law, for data).
-- **Locality:** a path leaves its leaf only by climbing: into the ground of a folder that encloses it, or the specs root's shared `<specs>/__fixtures__/` (`no-reach-into-sibling-ground`).
-- **Existence:** every path names an entry git does not ignore, of the kind it names, a directory with its trailing `/` and a file without (`named-path-exists`); at run time a missing one is refused with what it resolved to.
-- **Liveness:** a fixture a document names is referenced, exactly as a `file()` literal references it (`no-unused-ground`, `ground-shared-or-inline`).
-
-## A cli document
-
-A terminal session is already a specification: a command, its exit code, what it printed, what it left on disk. A cli document writes it as that, never under `__expected__/`, which holds goldens, not scenarios.
+Write a terminal session as a YAML file: the commands, and what each printed. The file is the test, and there is no code to write.
 
 ```yaml
 description: refuses to guess when it is run outside the checkout
@@ -51,38 +25,50 @@ runs:
           }
 ```
 
-### The ground
+Save it as `specs/cli/<domain>/<case>.spec.yaml`. The `cli` project finds it and runs it, with `description` as the title.
 
-| Key        | Shape                                         | Meaning                                                                                                                                                                                                                                                                                                                    |
-| ---------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fixture:` | string or list                                | The two forms the chain's `file()` and `directory()` take; the trailing `/` says which: `./__fixtures__/shop/` spreads a directory's contents, `./__fixtures__/config.toml` copies one file under its own name; a path whose `/` disagrees with the disk is refused. Executable bits preserved. A list **layers** in order |
-| `env:`     | string or list                                | Each entry is either a **bare word** naming an env set registered in code, or `KEY=value` inline (`$WORKDIR` expands, as in `.env()`)                                                                                                                                                                                      |
-| `serve:`   | string, list of strings, or `- name: { ... }` | Servers registered in code, started once **per file** before the first run and shared by all of them. The mapping form adds env to that server                                                                                                                                                                             |
+This is a [CLI spec](cli-specs.md) in another form: `fixture:` is `.fixture()`, and a run is `.exec()`. Only commands can be written this way. An API or a job test is TypeScript.
 
-The words `env:` and `serve:` name are registered once per app, in the options of `specification.cli()` ([CLI specs § Registration](cli-specs.md#registration-once-per-app)).
+## One file, one test
 
-### The runs
+A file never holds several cases. It has no `cases:`, no `extends:` and no `kind:`, because a reader would then have to look elsewhere for what the test starts from.
 
-`runs:` is a list of at least one run, executed **in order**, all in ONE working directory, and **every** one asserted. This is where the format goes past `.exec([...])`, which stops at the first non-zero exit and keeps only the last output: here a non-zero exit does not end the session, because each exit code is part of what the document states.
+To share a starting point, give `fixture:` a list. It is applied in order, and both parts stay visible: `fixture: [../../__fixtures__/shop/, ./__fixtures__/sold-out/]`.
 
-**A run is judged the moment it ends**, before the next command starts: its exit code, its streams and its `files:` all read at that one instant. A run that disagrees throws there and then, and the runs below it do not execute: once the sequence has diverged, what the rest would print is a consequence, not a fact about the program.
+**The whole session is compared:** each exit code, both outputs character by character, and the files you name.
 
-| Key        | Shape                         | Meaning                                                                                                                                                                                                                                               |
-| ---------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command:` | **mandatory**                 | The argv AFTER the binary, exactly what `.exec('...')` takes. The binary is the runner's (`specification.cli(bin)`), so naming it here would pass it to itself as the first argument. The line goes through the shell, so quoting behaves identically |
-| `stdin:`   | optional block scalar         | Written to the child, which then reads EOF. Absent keeps the immediately-closed pipe; a TTY is never given                                                                                                                                            |
-| `timeout:` | optional integer              | Milliseconds before the run is killed, its whole process group with it (exit code 124)                                                                                                                                                                |
-| `waitFor:` | optional, **last run only**   | Long-running form: resolve as soon as this text appears, as `.exec(args, { waitFor })` does                                                                                                                                                           |
-| `exit:`    | **mandatory** literal integer | The exit code the command must return                                                                                                                                                                                                                 |
-| `stdout:`  | optional block scalar         | Expected stdout, **byte-exact**. Absent asserts an EMPTY stream                                                                                                                                                                                       |
-| `stderr:`  | optional block scalar         | Expected stderr, byte-exact. Absent asserts an EMPTY stream                                                                                                                                                                                           |
-| `files:`   | optional mapping              | On-disk assertions under the working directory, read the moment THIS run ends (below)                                                                                                                                                                 |
+## What the session starts from
 
-**`|` and `|-` are the whole newline story.** A block scalar written `|` keeps the final newline of its text; `|-` drops it. The comparison is byte-exact against that, so a command whose output ends with `\n` is written `|`, and one that ends mid-line is written `|-`.
+| Key        | Takes                                | What it does                                                                                  |
+| ---------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `fixture:` | A path, or a list                    | Copies a folder's content (`./__fixtures__/shop/`) or one file (`./__fixtures__/config.toml`) |
+| `env:`     | A word or `KEY=value`, or a list     | Sets variables. A word names a set you registered. `$WORKDIR` works in a value                |
+| `serve:`   | A name, a list, or `- name: { ... }` | Starts a server you registered. The mapping adds variables to it                              |
+
+A server starts once per file, before the first run. The names that `env:` and `serve:` use are [registered in `specification.cli()`](cli-specs.md#registration-once-per-app).
+
+## The runs
+
+At least one. They run in order, in one folder. A command that fails does not stop the session, since its exit code is part of what you state.
+
+| Key        | Takes               | What it does                                                                      |
+| ---------- | ------------------- | --------------------------------------------------------------------------------- |
+| `command:` | Required            | The arguments after your program, as in `.exec('...')`. Quotes work as in a shell |
+| `exit:`    | Required, a number  | The exit code                                                                     |
+| `stdout:`  | Text                | The exact output. Left out, it must be empty                                      |
+| `stderr:`  | Text                | The exact error output. Left out, it must be empty                                |
+| `stdin:`   | Text                | What the command reads. It never gets a terminal                                  |
+| `timeout:` | Milliseconds        | Stops the command and everything it started, with exit code 124                   |
+| `waitFor:` | Text, last run only | Ends the run as soon as this text appears, for a program that keeps going         |
+| `files:`   | A mapping           | Checks files as this run left them                                                |
+
+**Each run is judged when it ends.** The first one that disagrees stops the session: what comes after would only be a consequence.
+
+**`|` keeps the last newline, and `|-` drops it.** Output that ends with a newline is written `|`.
 
 ### `files:`: what the run left behind
 
-Each key is a path relative to the working directory (never absolute, never escaping it). Each value is one of four forms:
+A key is a path inside the working folder. A value is one of four forms:
 
 ```yaml
 files:
@@ -94,7 +80,7 @@ files:
     out/src: exists # something at that path
 ```
 
-`contains` and `equals` are token-aware: `{ contains: 'wrote {{path}}' }` finds the line whatever the path turned out to be. Each run's mapping is read against the working directory **as that run left it**, so a file may be `absent` for one run and there for the next, which is how a lock, a cache or a build output is described:
+Each run checks the files as it left them, so one file can be absent, then present:
 
 ```yaml
 description: the lock appears with the first apply and is released by the second
@@ -109,38 +95,58 @@ runs:
           .spwn/lock: { contains: 'pid: {{int}}' }
 ```
 
+### Tokens
+
+They work in `stdout`, `stderr` and `files:`, such as `{ contains: 'wrote {{path}}' }`. They do not work in `description`, `command` or `stdin`, which are not compared ([every token](../reference/tokens.md)).
+
+## Paths
+
+Write a path from the document, in full (`./...` or `../...`). It follows the same four rules as `file()` in code:
+
+- **It names `__fixtures__/`.** Any other folder is refused, on its line (`document-follows-its-grammar`).
+- **It stays close.** It may only reach a folder above it, or the shared `<specs>/__fixtures__/` (`no-reach-into-sibling-ground`).
+- **It exists**, git does not ignore it, and it ends with `/` when it is a folder (`named-path-exists`).
+- **It counts as a use.** A fixture that only documents name is not reported as unused (`no-unused-ground`, `ground-shared-or-inline`).
+
 ## The schema and the format
 
-The document's JSON Schema ships with the package at `schema/spec.schema.json`, published as the `@jterrazz/test/schema` export, and is generated from the grammar's own constants, so it cannot describe a shape the parser does not read. It closes a document on its keys and states every presence law of the grammar (the keys a mapping cannot do without, the keys that cannot stand together) from `PRESENCE`, the one table the parser refuses with. A meta-test holds the other direction: a JSON Schema validator runs it over every document of this repository, each one the parser reads, it validates, and each one the parser refuses, it refuses (except for what no keyword compares: a `waitFor:` on a run before the last, where the schema holds only that one run at most waits), and it breaks every presence law, for both readers alike. Point an editor at it:
+Your editor can complete and check a document. Add this first line:
 
 ```yaml
 # yaml-language-server: $schema=./node_modules/@jterrazz/test/schema/spec.schema.json
 ```
 
-A schema says which keys exist, not which ORDER they come in, nor how a stream is written. Both are the document's format, and a formatter owns it, as oxfmt owns a source file's: the canonical order (`description, fixture, env, serve, runs` at the top, then `command, stdin, timeout, waitFor, exit, stdout, stderr, files` in a run) and every stream (`stdout`, `stderr`, `stdin`, `files.*.equals`) as a block scalar, `|` keeping the trailing newline and `|-` dropping it. `typescript fix` (`typescript fix`) writes it; a check run names each document out of it and fails, and no baseline holds one: it is never debt, since the formatter always settles it. The document family of rules is in [Linting](../reference/linting.md).
+The schema is also published as `@jterrazz/test/schema`. It is generated from the same tables the runner reads. One thing it cannot check: that `waitFor:` is on the last run.
 
-The whole [token vocabulary](../reference/tokens.md) works in what a document ASSERTS (a run's streams and `files:` texts) and **never** in `description`, `command` or `stdin`, which are prose and inputs.
+Keys have one order, and outputs are written as blocks. `typescript fix` puts a document in that form, and a check fails until it is:
 
-## The three doors, one runner
+- **At the top:** `description`, `fixture`, `env`, `serve`, `runs`.
+- **In a run:** `command`, `stdin`, `timeout`, `waitFor`, `exit`, `stdout`, `stderr`, `files`.
 
-| Door       | Use it when                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| **plugin** | The document IS the test, the common case                                                     |
-| **bridge** | The document is the scenario, but one assertion needs code                                    |
-| **chain**  | Everything the format cannot say; see [when to reach for code](#when-to-reach-for-code) below |
+## Three ways to run one
 
-**The plugin.** `literate()` from `@jterrazz/test/vitest` adds the `.spec.yaml` glob to a project's include and transforms each document into a one-test module that runs it through the bound specification's `cli`. The runner shows the document's path as the test file and `description:` as the title, so a failing case opens where it is written. The `cli()` project helper wires it:
+| Way         | Use it when                                         |
+| ----------- | --------------------------------------------------- |
+| The project | The document is the test. This is the normal case   |
+| From a spec | The document is right, and one check needs code     |
+| Only code   | [The format cannot say it](#when-to-reach-for-code) |
 
-| `literate`                 | Collects                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| omitted                    | every `specs/cli/**/*.spec.yaml`, bound to `./specs/cli/cli.specification.ts` |
-| `{ runner: './other.ts' }` | the same documents, bound to another runner                                   |
-| `{ include: [...] }`       | a narrower glob                                                               |
-| `false`                    | no documents at all, a suite written entirely in code                         |
+### Choose which documents are collected
 
-The `runner` is **stated, never guessed** beyond that convention: a repository may declare several cli runners, and nothing could pick the right one without silently binding a case to the wrong app. The door is the `literate` option of the one `cli` project that collects those documents.
+The `cli` project has a `literate` option:
 
-**The bridge.** `cli.run(file('./<case>.spec.yaml'))` runs a document from a spec and resolves with the LAST run's result, so code adds what the document cannot express.
+| `literate`                 | Collects                                                                  |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Left out                   | Every `specs/cli/**/*.spec.yaml`, with `./specs/cli/cli.specification.ts` |
+| `{ runner: './other.ts' }` | The same documents, with another runner                                   |
+| `{ include: [...] }`       | Only what matches                                                         |
+| `false`                    | None                                                                      |
+
+A repository with several runners names one, since a guess could test the wrong program. In a config of your own, `literate()` from `@jterrazz/test/vitest` is the plugin that does this.
+
+### Run one from a spec
+
+`cli.run()` runs the document and gives you the last run's result:
 
 ```typescript
 test('scaffolds a shop and leaves the tree we expect', async () => {
@@ -152,38 +158,32 @@ test('scaffolds a shop and leaves the tree we expect', async () => {
 });
 ```
 
-`.run()` is a DOOR, not a fallback: it stays for a document whose result needs one assertion the grammar has no vocabulary for, or for a document the plugin's glob cannot collect: generated at test time, or an input under `__fixtures__/` whose refusal is the subject of a negative spec. `{ frozen: true }` opts one document out of the update rewrite, the guard `toMatch(file(...), { frozen: true })` is for a golden.
+It also serves a document the project does not collect, such as one generated during the test. `{ frozen: true }` protects it from `TEST_UPDATE=1`.
 
 ## Failure and update
 
-On a mismatch the failure renders the description, the command that ran, everything the comparison rejected (the exit code, the stream diff, the `files:` entry), and where to open the document, at the run's own line.
+A failure shows the description, the command, what differed, and the line to open in the document. Lines that matched, tokens included, are shown as equal.
 
-A line the comparison ACCEPTED is rendered as equal, with its token, so the marked lines are the mismatch and nothing else. The stack carries one frame: the document's own line.
-
-`TEST_UPDATE=1` rewrites what the run produced and nothing else: each run's `exit`, `stdout` and `stderr`. The ground, the commands and `files:` are stated by hand and never touched, and neither are comments or key order: the YAML document is edited, not re-emitted. Placeholders survive by **pattern match**, so a token stays a token wherever the line moved to: see [update mode](../reference/tokens.md#update-mode-tokens-are-preserved).
+`TEST_UPDATE=1` rewrites `exit`, `stdout` and `stderr`, and nothing else. Your commands, your `files:`, your comments and your key order stay. A token stays where the new line still matches it ([update mode](../reference/tokens.md#update-mode-tokens-are-preserved)).
 
 ## When to reach for code
 
-The format states one subject and one linear story. Reach for the chain when the spec needs:
+The format tells one straight story. Write TypeScript when you need:
 
-- **logic:** a loop, a computed value, reasoning across two calls the document cannot relate;
-- **containers:** `docker`-aware runs, `await using`, `result.container(name)`;
-- **parallel fan-out:** several commands that must run at once, or an interleaving;
-- **host shell-outs** the binary under test is not: a `git` call, a build step staged by hand;
-- **structural JSON of a cli run:** `result.json` compared whole to its value;
-- **a refusal of the chain itself:** a directory handed as a body, a database the record lacks.
-
-A document that starts wanting a conditional is a chain wearing a header. Write it in code.
+- a loop, a computed value, or a comparison between two runs;
+- containers: `await using`, `result.container(name)`;
+- several commands at the same time;
+- another program than yours, such as a `git` call;
+- `result.json`, compared as data;
+- to test that the chain itself refuses something.
 
 ## Pitfalls
 
-- **Putting a `<case>.spec.yaml` under `__expected__/`.** A document is the CASE, not a golden; it lives beside the spec it belongs to (`no-document-in-ground`).
-- **Writing a token in a `description:`, a `command:` or a `stdin:`.** Those are prose and inputs; placeholders work in what is asserted.
-- **Quoting a stream instead of writing a block scalar.** `stdout: "a\nb\n"` is a golden no diff can show. It is out of [the format](#the-schema-and-the-format), and `typescript fix` rewrites it.
-- **A `fixture:` naming a golden's folder.** It reads `__fixtures__/`; `./__expected__/shop/` is refused on its line.
-- **Listing cases in one file, or inheriting a given.** One file is one test, and the given is visible: a list of paths layers, `extends:` does not exist.
-- **Writing an api or a job case as a document.** The format is a cli session's; an api or job case is a spec, its whole result in place; `kind:` is an unknown key.
+- **Putting a document under `__expected__/`.** It is a test, not an expected file. It sits with the other tests (`no-document-in-ground`).
+- **Writing an output in quotes.** `"a\nb\n"` shows no readable diff. `typescript fix` rewrites it as a block.
+- **Naming your program in `command:`.** It would receive its own name as its first argument.
 
-## Related
+## Next
 
-[CLI specs](cli-specs.md) · [Assertions](../reference/assertions.md) · [Tokens](../reference/tokens.md) · [Linting](../reference/linting.md)
+- [CLI specs](cli-specs.md): the same sessions in TypeScript, and how to register servers and variables.
+- [Tokens](../reference/tokens.md): stand for a path, a date or an id that changes.
