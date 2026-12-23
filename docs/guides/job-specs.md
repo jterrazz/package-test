@@ -1,51 +1,6 @@
 # Job specs (`specification.job`)
 
-`specification.job()` tests background pipelines (cron jobs, queue consumers, nightly reports) by triggering them in-process against real databases and stubbed external providers. No HTTP server is involved: the subject under test is _what a job writes_, not what an endpoint returns.
-
-Use it when the behaviour you care about starts with "when the job runs...". If the behaviour starts with an HTTP request, use [api](api-specs.md).
-
-## What it specifies
-
-A job spec answers one question: **when this name is triggered, what does the pipeline do to the world it was handed?** The subject is the assembled job (its handler, its services, the network it reaches), met through the one door the scheduler would use, `.trigger(name)`. What a single pure function inside that pipeline returns is a module test's ([Module tests](module-tests.md)); what the pipeline leaves in a database is this page's.
-
-The scheduler that invokes the job in production (a cron, a queue) is out of scope: the job is the subject, and its name is how a spec reaches it.
-
-## The constructor
-
-```typescript
-import { specification } from '@jterrazz/test';
-import { postgres } from '@jterrazz/test/services';
-// specs/job/job.specification.ts
-import { afterAll } from 'vitest';
-
-import { nightlyReport, supportDrafts } from '../../src/jobs.js';
-
-// Hoisted, so a test can read this database after a chain that rejected
-export const analyticsDb = postgres(); // → "analytics-db", init from docker/analytics-db/
-
-export const { job, cleanup } = await specification.job({
-    services: { db: postgres(), analyticsDb },
-    jobs: ({ db, analyticsDb }) => [nightlyReport(db, analyticsDb), supportDrafts(db)],
-});
-
-afterAll(cleanup);
-```
-
-### Options
-
-| Option     | Required                     | Description                                                                                                        |
-| ---------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `services` | yes (if the jobs need infra) | Named record of service factories, same semantics as [api](api-specs.md), see [services](../reference/services.md) |
-| `jobs`     | yes                          | `(services) => Job[]`, or a static array. Each is a named, triggerable job (rule `server-sees-declared-services`)  |
-| `root`     | no                           | Root-resolution override, same walk-up rule as everywhere (rule `no-redundant-root`)                               |
-
-There is **no `server`** option: jobs run in-process by definition, and the record of services is the only outside world they meet. A `Job` carries the name you pass to `.trigger()`: the handles above respond to `'nightly-report'` and `'support-drafts'`.
-
-## The chain
-
-Setups: `.seed(file('./__seeds__/<name>.sql'))`, `.intercept()`, `.clock()`, and `job.with({ clock })`, a view whose every chain starts at the instant the whole file shares ([Conventions](../concepts/conventions.md#what-a-file-shares)). Terminal action: `.trigger(name)` (rule `one-terminal-action-per-chain`). No `.headers()`: there is no request.
-
-`.clock('2026-03-04T09:30:00Z')` pins the job's own `Date` for the chain and releases it when the action resolves: a nightly report that stamps a window, an expiry the job computes. The primitive and its second depth are [Time and doubles § The clock](../reference/time-and-doubles.md#the-clock).
+Run a background job by its name, against real databases and a network you control, then compare what it wrote. It covers scheduled jobs, queue consumers and nightly reports.
 
 ```typescript
 // specs/job/nightly-report/pipeline.spec.ts: the job, and the aspect this file asks of it
@@ -71,49 +26,65 @@ describe('pipeline', () => {
 });
 ```
 
-Everything a pipeline reads from the outside world is declared: seeds set the database state, stubs pin the external providers (OpenAI, Anthropic, arbitrary HTTP; see [stubs](../reference/stubs.md)). Databases reset at the start of every chain, exactly as for API specs (rules `one-terminal-action-per-chain`, `sequence-expressed-by-seeding`).
+## What it specifies
 
-Because jobs run in-process by definition, `.intercept()` is always available. It is **strict** (rule `network-strict-after-first-stub`): once a chain declares one stub, an outgoing request no stub answers fails the spec ([Stubs § Strict by construction](../reference/stubs.md#strict-by-construction)). A chain with no stubs is not network-guarded.
+One question: when this job runs, what does it change? The subject is the whole job, with its handler, its services and the network it reaches.
 
-### Seeding and sequences for pipelines
+The scheduler or the queue that starts it in production is not part of the test. A behaviour that begins with an HTTP request is an [API spec](api-specs.md), and one pure function inside the job is a [module test](module-tests.md).
 
-Selection is **first non-exhausted match wins**, so a multi-call scenario is a finite stub in front of an unlimited tail; `times` says how many calls the first one answers:
+## The constructor
 
 ```typescript
-test('retries then recovers from provider rate-limit', async () => {
-    // Given - the first call is rate-limited, everything after it succeeds
-    const result = await job
-        .seed(file('./__seeds__/pending-articles.sql'), { database: 'db' })
-        .intercept([
-            { request: openai.chat(), response: openai.error(429), times: 1 },
-            { request: openai.chat(), response: openai.reply({ category: 'BOOKS' }) },
-        ])
-        .trigger('nightly-report');
+import { specification } from '@jterrazz/test';
+import { postgres } from '@jterrazz/test/services';
+// specs/job/job.specification.ts
+import { afterAll } from 'vitest';
 
-    // Then - the retry succeeded
-    await expect(result.table('reports', { database: 'analyticsDb' })).toMatch([
-        [1, 'BOOKS', '{{number}}'],
-    ]);
+import { nightlyReport, supportDrafts } from '../../src/jobs.js';
+
+// Hoisted, so a test can read this database after a chain that rejected
+export const analyticsDb = postgres(); // → "analytics-db", init from docker/analytics-db/
+
+export const { job, cleanup } = await specification.job({
+    services: { db: postgres(), analyticsDb },
+    jobs: ({ db, analyticsDb }) => [nightlyReport(db, analyticsDb), supportDrafts(db)],
 });
+
+afterAll(cleanup);
 ```
 
-The number in `times` IS the assertion: it says the job retries exactly once. A stub with no `times` is unlimited, which is what you want for a route the pipeline may hit any number of times.
+### Options
+
+| Option     | What it does                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| `jobs`     | Required. `(services) => Job[]`, or a list. Each job has the name you give to `.trigger()` |
+| `services` | What the jobs need: databases, caches, processes ([Services](../reference/services.md))    |
+| `root`     | Where the project is, when the search is not enough (rule `no-redundant-root`)             |
+
+A job receives its services through that function, so it can only use what you declared (rule `server-sees-declared-services`). There is no `server` option: a job runs in the test's own process.
+
+## The chain
+
+| Setup                                   | What it does                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `.seed(file('./__seeds__/<name>.sql'))` | Fills the database before the job                                                     |
+| `.intercept(stubs)`                     | Says what the outside world replies ([Stubs](../reference/stubs.md))                  |
+| `.clock('2026-03-04T09:30:00Z')`        | Pins the date the job reads ([The clock](../reference/time-and-doubles.md#the-clock)) |
+| `job.with({ clock })`                   | Shares an instant [across a file](../concepts/conventions.md#what-a-file-shares)      |
+
+`.trigger(name)` runs the job. Databases are reset before each chain, so a test is one run of one job. To test what a second job does, seed what the first would have left (rules `one-terminal-action-per-chain`, `sequence-expressed-by-seeding`).
+
+Once a test declares a stub, any other request fails it (rule `network-strict-after-first-stub`). A test with no stub at all is not guarded.
 
 ## The result
 
-`.trigger()` resolves to a result whose primary subjects are the databases:
+`result.table(name, { database })` is a table, compared whole with `toMatch(rows)` or `toBeEmpty()`. Always `await` it: that is what runs the query. [When to name the database](../reference/services.md#the-database-rule) depends on how many you declared.
 
-| Member                      | Description                                                                 |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `result.table(name, opts?)` | Table subject, compared whole: `toMatch(<rows>)` / `toBeEmpty()`, `await`ed |
+There is nothing else to read. A job is specified by its effects, so its return value is not part of the result.
 
-Whether `.seed()` and `.table()` name a database is [Services § The `database:` rule](../reference/services.md#the-database-rule).
+## Test a provider that fails
 
-## Unique here
-
-### Error-case testing: a provider that fails on purpose
-
-Provider failure modes are first-class response builders. This is where job specs earn their keep, because these paths are nearly impossible to reproduce against live providers:
+These paths are hard to reach with a live provider, and simple here:
 
 ```typescript
 test('handles malformed model output', async () => {
@@ -137,19 +108,39 @@ test('times out gracefully', async () => {
 });
 ```
 
-The three failure families:
+| Reply                                                                | What it stands for                                |
+| -------------------------------------------------------------------- | ------------------------------------------------- |
+| `openai.error(429)`, `anthropic.error(status)`, `http.error(status)` | The provider answers with an error                |
+| `openai.timeout()`, `anthropic.timeout()`                            | It never answers within the job's own limit       |
+| `openai.malformed('...')`                                            | It answers 200 with a body that breaks the format |
 
-| Builder                                                                | Simulates                                              |
-| ---------------------------------------------------------------------- | ------------------------------------------------------ |
-| `openai.error(429)` / `anthropic.error(status)` / `http.error(status)` | HTTP error status from the provider                    |
-| `openai.timeout()` / `anthropic.timeout()`                             | A provider that never answers within the job's timeout |
-| `openai.malformed('...')`                                              | A 200 whose body violates the provider schema          |
+### Test a retry
 
-The full builder catalogue lives in [stubs](../reference/stubs.md).
+The first stub that still has calls left answers. So put a limited one first, and an unlimited one behind it:
 
-### A crash is read by its rejection
+```typescript
+test('retries then recovers from provider rate-limit', async () => {
+    // Given - the first call is rate-limited, everything after it succeeds
+    const result = await job
+        .seed(file('./__seeds__/pending-articles.sql'), { database: 'db' })
+        .intercept([
+            { request: openai.chat(), response: openai.error(429), times: 1 },
+            { request: openai.chat(), response: openai.reply({ category: 'BOOKS' }) },
+        ])
+        .trigger('nightly-report');
 
-A job that throws rejects `.trigger()` with its own error, and what it wrote before the throw stays in the database. Read it from the service handle, since a rejected chain hands back no result. That is why the constructor above hoists `analyticsDb` out of the record: a handle declared on its own is one a test can import and query.
+    // Then - the retry succeeded
+    await expect(result.table('reports', { database: 'analyticsDb' })).toMatch([
+        [1, 'BOOKS', '{{number}}'],
+    ]);
+});
+```
+
+`times: 1` is also what the test proves: the job retried once. Leave the last stub unlimited, or one more retry fails as an unexpected request.
+
+### Test a crash
+
+A job that throws rejects `.trigger()` with its own error. What it wrote before stays in the database, and you read it from the service itself, since there is no result:
 
 ```typescript
 import { describe, expect, test } from 'vitest';
@@ -168,15 +159,16 @@ describe('crash', () => {
 });
 ```
 
+That is why the constructor above declares `analyticsDb` on its own line and exports it.
+
 ## Pitfalls
 
-- **Looking for a `server` option.** It exists only on `specification.api()` and `specification.website()`; jobs are in-process by definition; what a job reads from the outside is its `services` record (rule `server-sees-declared-services`).
-- **Asserting on a job's return value.** The result surface is the observable state (tables); jobs are specified by their effects.
-- **Forgetting `times` on the leading stub of a sequence.** With no `times` the first stub is unlimited, so it answers every call and the recovery stub behind it is never reached.
-- **One giant spec that triggers two jobs.** A chain has exactly one terminal action (rule `one-terminal-action-per-chain`); sequence scenarios are expressed by seeding the state the second job would have found (rule `sequence-expressed-by-seeding`).
-- **Forgetting `await` on table expectations.** `expect(result.table(...))` without `await` never runs the SQL: table matchers are IO matchers, typed `Promise<void>`, and the type-aware `typescript/no-floating-promises` refuses one dropped.
-- **Bounding the tail of a sequence.** The last stub of a sequence should stay unlimited; a `times` there turns one extra retry into an "unmatched outgoing request" failure (rule `network-strict-after-first-stub`).
+- **Forgetting `times` on the first stub of a sequence.** It then answers every call, and the next one is never reached.
+- **Triggering two jobs in one test.** A chain has one action. Seed the state between them.
+- **Dropping the `await` on a table.** The query never runs. The linter refuses it (`typescript/no-floating-promises`).
 
-## Related
+## Next
 
-[API specs](api-specs.md) · [Assertions](../reference/assertions.md) · [Stubs](../reference/stubs.md) · [Services](../reference/services.md)
+- [Stubs](../reference/stubs.md): every reply you can declare, and the order they answer in.
+- [Services](../reference/services.md): the databases, and how each is prepared.
+- [API specs](api-specs.md): the same tools, for what begins with a request.

@@ -1,89 +1,76 @@
 # Test
 
-What proves a change here: this package specifies itself with itself. The suites under `specs/` are written with `@jterrazz/test` against fixture apps, the module tests sit in the `__tests__/` of the folders of the modules they cover, and a family of meta-tests runs the framework on its own output. This page says which suite answers for what, and what a change owes each of them.
-
-The suffix says the kind, as in any consumer ([Getting started § Which kind of test](../start/getting-started.md#which-kind-of-test)); `file-suffix-matches-place` holds it, and its `--fix` renames with `git mv`.
-
-| Ground          | Where                                                         | Proves                                                                                                |
-| --------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Module tests    | `src/**/__tests__/<file>.test.ts`                             | One module's behaviour, in its folder's `__tests__/` (rule `test-in-its-tests-folder`)                |
-| Component tests | `specs/component/<capability>/<file>.test.tsx`                | A rendered unit, beside it, in a real Chromium ([Component specs](component-specs.md))                |
-| Product specs   | `specs/<specification>/<subject>/<aspect>.spec.ts`            | The framework's own specifications, through the public surface                                        |
-| Spec documents  | `specs/cli/<domain>/<case>.spec.yaml`                         | A cli session as data, collected as a test file by `literate()` ([Spec documents](spec-documents.md)) |
-| Meta-tests      | `lint/self/corpus/*.test.ts`, `lint/self/catalogue/*.test.ts` | The framework applied to itself and to its own projections                                            |
-
-## The nine projects
-
-The tree derives nine (one per folder of `specs/`, `unit` over `src/` and `lint/`, `component` over the component specs and the rendered tests of `src/`), `test.projects` in `studio.config.ts` states how four of them depart, and which one you can run is decided by what is installed and running on the machine.
-
-| Project       | Collects                                                                                                              | Needs                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `unit`        | `src/**/*.test.ts` and `lint/**/*.test.ts`, built by `unit()`                                                         | Nothing                                                               |
-| `lint`        | `specs/lint/**`, built by `lint()`                                                                                    | `npm run build` first: the plugins and the checkers load from `dist/` |
-| `cli`         | `specs/cli/**`, built by `cli()`, plus the documents `specs/cli/run/*.spec.yaml` (depth 1 only) through `literate()`  | Nothing; the Docker specs self-skip                                   |
-| `api`         | `specs/api/**`, built by `api()` (node mode, in-process Hono)                                                         | Docker                                                                |
-| `job`         | `specs/job/**`, built by `job()`                                                                                      | Docker                                                                |
-| `integration` | `specs/integration/**`, built by `integration()`, the container seams included                                        | Docker                                                                |
-| `website`     | `specs/website/**`, built by `website()`                                                                              | playwright + `npx playwright install chromium`; no Docker             |
-| `component`   | `specs/component/**/*.test.tsx` and `src/**/*.test.tsx` (a module test that needs a real DOM), built by `component()` | the same chromium; no Docker                                          |
-| `mobile`      | `specs/mobile/**`, built by `mobile({ serial: false })`, one driver session per worker                                | Nothing; the Appium protocol double, served once per run              |
-
-Every project the package runs comes from a helper, so `--project api` means the same tree here as in any consumer, `unit()` included. The derived `vitest.config.ts` builds each one with its helper, so a consumer's projects and this repository's are built alike.
-
-Why a file is reached by its ROLE and named by its suffix, and what was weighed against it: [ADR-006](../decisions/006-the-catalogue-reaches-a-file-by-its-role.md).
-
-**`specs/lint/` is the lint specification's folder.** Its specs run the plugin, the checker and the preset over fixture TREES, one folder per rule, through `specification.lint()` ([Lint specs](lint-specs.md)): the rules this package ships are a subject like its binary, and they are specified the way a consumer specifies its own.
-
-**The `unit` project's budget is the whole suite's floor.** It collects the module tests and runs with no service, no browser and no container, so it is the one project a developer runs on every save: the same tree took between nine and eleven seconds on consecutive runs of an idle developer machine, and **the budget a change is designed against is twelve**. It is a design budget, not a gate: wall time is the machine's (the same run takes four times as long on a loaded one), so no check fails on it, and a change that adds a slow file to the project is judged at review against it. The budget sits above the range, not at the best measurement, so a measurement read against it is not read on noise.
-
-Every SPECIFICATION folder under `specs/` is named for its specification: seven belong to a constructor, and `specs/component/` to the one specification that is a chain: it is the rendered subject this package ships, and its component tests sit beside its components, since a specs tree holds no `__tests__/` (`no-unknown-constructor`, `test-in-its-tests-folder`). A probe of a container seam (the postgres and redis handles) is a module against a real service, so it is an integration spec: `specs/integration/services/`, on `specification.integration({ services })` and its one terminal action. What the seam answers BEFORE it reaches a container, and the container adapters the public entry does not publish (`TestcontainersAdapter`, `RunSetupContainer`, `ServiceContainer`), are module tests in `src/services/containers/__tests__/`: a spec reaches the framework through its public entry, and a probe that cannot is telling you where it belongs (the layer map's `architecture/no-framework-internals`, [§ A spec reaches the framework by its entry](#a-spec-reaches-the-framework-by-its-entry)).
+Run the right part of the suite for the change you made, and find out what a new piece of code owes it. This package tests itself with itself: its own specs are written with `@jterrazz/test`, like a user's.
 
 ```bash
-npm test                            # every project; Docker and chromium both required
-npx vitest --run --project unit     # the loop: no infrastructure, after npm run build
-npx vitest --run --project website  # after npx playwright install chromium
-npx vitest --run --project component  # the same chromium, a mounted unit at a time
+npm run build                       # first: the specs load what it writes
+npx vitest --run --project unit     # on every save
+make check                          # before a push
 ```
 
-**The mobile tree runs two ways, and the specs are the same both times.** `specs/mobile/` drives Specimen, a small native app. In every run (`make check`, CI) its runner connects to the protocol double in `specs/__setup__/appium/`: a WebDriver server that answers like Appium's XCUITest driver, drawing the app from its description as data (`specs/__fixtures__/specimen-mobile/specimen.ts`). `make test-mobile` runs the same files against a real iOS simulator and the same app in SwiftUI. No CI job runs it, since CI provisions no simulator: it is owed by hand before a release that changed the specification, the double, Specimen or anything they drive. The double proves the specification over the protocol, and only the simulator proves the double tells the truth about a device: a spec green on one and red on the other is a gap in the double. What the target does and needs is `specs/__fixtures__/specimen-mobile/README.md`'s.
+## What each project needs
 
-A second hole is the RENDERER's, and it is not this repository's to close: a React Native screen never reaches the real Chromium the component specification mounts in, so jest stays on that surface until an experiment rendering it through `react-native-web` shows it can move. [Component specs](component-specs.md) lists it with the other three shapes the specification does not take.
+Nine vitest projects run here, one per kind. All of them need a build first. Beyond that:
 
-## How a spec tree is laid out
+| Project       | Tests                                          | Needs                                     |
+| ------------- | ---------------------------------------------- | ----------------------------------------- |
+| `unit`        | One module or one rule at a time               | Nothing                                   |
+| `lint`        | The built rules, over sample projects          | Nothing                                   |
+| `cli`         | The command-line kind, and the YAML documents  | Nothing; its Docker specs skip themselves |
+| `mobile`      | The mobile kind, against a stand-in for Appium | Nothing                                   |
+| `api`         | The HTTP kind, in process                      | Docker                                    |
+| `job`         | The job kind                                   | Docker                                    |
+| `integration` | Modules with real containers                   | Docker                                    |
+| `website`     | The website kind                               | Chromium                                  |
+| `component`   | Mounted components                             | Chromium                                  |
 
-The layout is the one the conventions enforce on every consumer (rules `specs-at-declared-depth`, `one-subject-per-spec`, `spec-in-subject-folder`), and this repository is its first consumer, with one difference an application never meets: every app its specs drive is a SPECIMEN, kept as ground under `specs/__fixtures__/`, so every spec here specifies the FRAMEWORK ([Conventions § A specimen's spec](../concepts/conventions.md#a-specimens-spec)), and is filed by the CAPABILITY it asks about rather than by the route, the command or the job it reaches ([§ A specimen's capability folder](#a-specimens-capability-folder)). A specification carries its runners at its ROOT and its tests one folder below, one file per aspect of the capability:
+`npx playwright install chromium` installs the browser once. `npm test` runs everything, so it needs Docker and Chromium. With Docker stopped, `api`, `job` and `integration` fail, as they should.
 
-```text
-specs/
-├── api/
-│   ├── api.specification.ts          # runners at the specification root
-│   ├── intercepts.specification.ts
-│   └── intercept/                    # the capability, named as the matrix names it
-│       ├── exhausted.spec.ts         # one aspect asked of it
-│       └── __setup__/stubs/          # the stubs its specs declare
-├── website/
-│   └── visit/
-├── __fixtures__/                     # what the specifications share, in the special folders at the root:
-└── __setup__/                        # the specimens reached by ../../__fixtures__/..., the code by ../../__setup__/...
+`make test-mobile` runs the mobile specs on a real simulator. CI has none, so run it by hand before a release that changed the mobile kind. The stand-in proves the protocol, and only the simulator proves that the stand-in tells the truth.
+
+**The `unit` project stays under twelve seconds** on an idle machine, so that you can run it on every save. No check enforces it, because time depends on the machine. Review does: a change that adds a slow file is questioned.
+
+## Where a new test goes
+
+| You changed                                     | Write                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| One module, and a test at its level is worth it | `__tests__/<file>.test.ts`, in the module's folder                          |
+| What a user can do or see                       | A spec under `specs/<kind>/<capability>/`                                   |
+| A rendered unit                                 | `specs/component/<capability>/<file>.test.tsx`, beside the unit             |
+| A lint rule                                     | `specs/lint/<rule>/`, over its own sample files, and a test beside the rule |
+| Something true of the whole repository          | A [meta-test](#the-meta-test-channel)                                       |
+
+The checker holds the file names, and `npx typescript fix` renames with `git mv`. [Which test earns its place](../concepts/conventions.md#which-test-earns-its-place) says when a module test is worth keeping.
+
+### A spec reaches the framework by its entry
+
+A spec imports `@jterrazz/test`, as a user does, and so tests what a user installs. That name resolves to the build, which is why `npm run build` comes first. A spec never imports `src/`.
+
+What a spec cannot reach through the public entry is a module test, in the `__tests__/` of its module. The architecture check refuses the import as `architecture/no-framework-internals`. A spec importing the source of its own sample app is fine.
+
+### A specimen's capability folder
+
+The apps these specs drive are samples, called **specimens**. A spec here is about the framework, never about the sample's route. So its folder is the capability it asks about: `specs/api/seed/files.spec.ts`, and not `users/list/`.
+
+The names are closed: they are the capabilities [the matrix](#the-capability-matrix) lists for that kind, in kebab-case and without what is in parentheses, such as `seed`, `intercept`, `to-match` or `exit-code`. The same question has the same name everywhere: `specs/api/clock/`, `specs/job/clock/`. A capability earns a folder when the specs are about it, not when they merely use it.
+
+The component tree follows it too, one level down. `specimen-filed-by-capability` holds both, and `one-subject-per-spec` and `spec-in-subject-folder` leave specimens alone. [The test suite](../reference/test-suite.md) lists every specimen and the few specs filed otherwise.
+
+## Update the expected files
+
+Never edit one by hand. Regenerate it, then read the diff:
+
+```bash
+TEST_UPDATE=1 npx vitest --run --project unit
 ```
 
-**The folder names come from the capability matrix below, and nowhere else**: `specimen-filed-by-capability` holds them to it. A capability belongs to no specification in particular, so a specification that gives one a folder calls it by the matrix's name: `specs/api/clock/`, `specs/job/clock/` and `specs/website/clock/` are the same question asked of three constructors, and two names for one capability is the drift a closed vocabulary stops. A specification takes only the capabilities its own column declares: `appium` is mobile's, so the spec of a mobile run's one Appium session sits in `specs/mobile/appium/`, though it runs its vitest projects through the cli runner. It says nothing about where a METHOD may appear: `.seed()` is used inside integration's `call/` scenarios, because seeding is the Given there and not the subject; a capability earns a folder when it is what the specs in it are ABOUT. An integration spec reaches the module of the shared fixtures its chains call (`orders`, whose `stamp` and `tally` are what `clock/` and `table/` call), and is filed the same way. A spec that reaches no specimen is out of that reach, and its folder is its author's: an integration spec calling a module written inline, which this tree never does; integration's seam specs under `services/`, which call the redis or postgres handle itself; and `specs/api/services/initiation-errors.spec.ts`, whose runners never start, each handing a `broken-*` tree to its services as their root, and a root no server command runs from is no app.
+The tables on this page and in [Linting](../reference/linting.md) come from the code. `npm run docs` writes them, and a test fails when they are stale.
 
-The law of the tree (the closed list of special `__<word>__/` folders, `__setup__/` for code, the lowest-common placement) is [Conventions § The naming recap](../concepts/conventions.md#the-naming-recap)'s, and this tree follows it: the capability folders' stubs sit in `__setup__/stubs/`, and a seed only one specification reads sits in that specification's `__seeds__/`. Which of the two legal shapes a given tree takes (its own domain, or sibling tests in a named group folder) is decided by the assets, and that judgement is the process channel's ([Conventions](../concepts/conventions.md)).
+## What proves the code
 
-The fixture apps the specs drive are SPECIMENS, each named for the specification that drives it, and they follow the placement law like any ground: a specimen one specification reads sits in that specification's `__fixtures__/`: `specimen-api-outbound` in api's, and `specimen-api-deployed` (the servers the api's `url` specs probe, and the certificates and authority they present), started by `deployed.specification.ts` in its own process, `specimen-job` in job's, `specimen-website` and its `specimen-website-backend` in website's, `specimen-cli` and its `-docker`, `-go`, `-vitest` and `-literate` variants in cli's, `orders`, the module integration's specs call, in integration's, and the `broken-*` trees for the infrastructure failure paths in `specs/api/services/__fixtures__/`. The pool, `specs/__fixtures__/`, holds what several specifications or a reader outside the specs tree name: `specimen-api` (which carries the jobs too), `specimen-mobile`, which the Makefile runs, `member-workspace`, which lint's module tests, its specs and the checker's command line read, and the trees the lint specs share with the checker's command line: `file-suffix-matches-place-placement`, `no-unused-ground`, `no-unused-ground-ok` and `spec-document-ok`. The code several specifications share sits beside the pool, in `specs/__setup__/`: `appium/`, the protocol double the vitest config runs as a global setup, is TypeScript that prepares specs, not data a spec stands on. A lint rule's trees are not in the pool: each rule keeps them in its own `specs/lint/<rule-id>/__fixtures__/`, and a tree several rules or the checker's command line read sits in the lowest folder they share.
+### Five layers, from the inside out
 
-**The component tree is the one exception, and the exception is the rule it dogfoods.** A rendered unit's test sits BESIDE the unit, so `specs/component/` holds the fixture app and its specs as neighbours. It is not under `__fixtures__/`: ground is what a spec stands on from a distance, and here the spec stands next to it. The exception is HELD by rules, not granted by omission: `test-in-its-tests-folder` requires every one of those `.test.tsx` files to have the `.tsx` (or the `.ts` of a hook) of the same basename beside it (a specs tree holds no `__tests__/`), and `specs-at-declared-depth`'s row says a `.test.tsx` is out of its reach because a rendered unit never lives in a specification/domain tree.
-
-The tree is filed by capability, the way a specimen's spec is ([§ A specimen's capability folder](#a-specimens-capability-folder)). One test file asks about one capability, and sits with its unit in that capability's folder: a table with a stub in `intercept/`, the project's frame in `wrap/`, a modal hook with its Host in the test in `render/`, a form carrying every verb in `fill/`.
-
-A claim about a second capability goes to that capability's folder, beside a unit of its own. `test-in-its-tests-folder` pairs each test with one unit, so a component that could serve both becomes two small ones: `valued/` and `selected/` each hold a field of their own, rather than rendering `fill/`'s form from across the tree. What a test only passes through is not its capability: the `<StrictMode>` a hook spec renders its Host in is a Given of `render/`, and the target that reaches an element is a means of every folder.
-
-One file still holds more than one: `intercept/page-surface.test.tsx` carries `mockOf` and `waitUntil` beside the module-scope `intercept()`. Neither has a row in the `component` column, so neither has a folder to be filed in.
-
-## The layered reading
-
-The package proves itself in five layers, and they are meant to be read from the inside out: a module against its own exports, a rule against its own fixtures, a specification against its own tree, the built binary against a fixture project, and the CORPUS against what a meta-test says it must keep true. Each layer judges something the one below it cannot, and the meta-tests are counted apart rather than folded into the module tests, because what they judge is the one thing a test beside a module cannot see.
+Each layer judges something the one below cannot see:
 
 <!-- GENERATED:layers. Do not edit by hand; run `npm run docs`. Source: lint/self/corpus/matrix.ts -->
 
@@ -97,73 +84,13 @@ The package proves itself in five layers, and they are meant to be read from the
 
 <!-- /GENERATED:layers -->
 
-The counts are generated: a layer that stops growing while the surface does is visible here before it is visible in a bug.
+A layer that stops growing while the package does is visible here before it is visible in a bug.
 
-## The lint specs are end-to-end
+### Modules with no test of their own
 
-`specs/lint/**` runs the REAL oxlint, the real checker and the preset's real passes over fixture trees and goldens their whole report, on the lint specification ([Lint specs](lint-specs.md)). Because the plugins and the checkers load from `dist/`, `npm run build` must precede it, the same ordering `npm run lint` depends on.
+Some modules have no test beside them, for a good reason: a list of exports runs nothing, and a type has no behaviour. Each belongs to a declared kind that says what proves it instead. The kinds are in `lint/self/corpus/siblingless-kinds.ts`, and each names exact paths.
 
-A rule is specified in `specs/lint/<rule-id>/<rule-id>.spec.ts` (a folder growing an aspect file of its own when one grows past the line limit), over the trees in its local `__fixtures__/`, on one of five runners at the specification root: `lint.specification.ts` (both oxlint plugins, every rule on), `checker-lint.specification.ts` (the conventions checker), `self-lint.specification.ts` (the passes only this package runs), `preset-lint.specification.ts` (the `test()` preset's laws) and `self-preset-lint.specification.ts` (the same preset and this package's own name rule). Every report golden names each finding at its `file:line:column`, then its lesson a part per line; a meta-test holds every rule of the two plugins and every checker pass to a spec there, and every one of them to a golden naming the line and column it fires on. `meta/` holds the reach meta-test, and `kitchen-sink/` the checker's whole-surface regression net.
-
-### The checker's command line
-
-The conventions checker is the toolchain's checker program handed this package's `#checker` contribution, and its command line is no consumer's surface: `typescript check`, `fix` and `baseline` drive it, and so do the specs: `specs/cli/checker/` and `specs/cli/baseline/`, on `specs/cli/checker-cli.specification.ts`, whose goldens are the exact streams it prints. What it reads, for whoever maintains it:
-
-- **A path is read for what it is.** A directory with a `specs` segment below the project root that holds it is a tree, walked as one. Anything else is a project root, and takes the run over the whole project anchored there: every `specs/` tree the workspaces declare below it, plus every member. A named root holding no `specs/` tree at all is refused with a non-zero exit, because the run asked for had nothing to walk.
-- **`--member <dir>`** runs the member pass over one member (the run the toolchain makes again in a member that declares presets of its own) and, where the root lists no `test()` preset, the tree passes over the member's own spec trees ([Linting § The member pass](../reference/linting.md#the-member-pass)).
-- **`--format json`** prints the kit's findings, `[{ column, line, message, path, rule }]`, on stdout and nothing else, whatever the verdict, and the exit is still the verdict; `rule` is the key the ratchet counts, `jterrazz-check/<name>`.
-- **`--verbose`** adds, above the held line, where the run stood and what ran.
-
-## Coverage is a report, not a gate
-
-`npx vitest --run --coverage` turns on v8 (the runtime's own counter, so there
-is no instrumentation pass and the numbers do not move when the bundler does)
-and writes three reports where the preset sends them ([06: Setting up §
-Where a run writes](../start/set-up-a-project.md#where-a-run-writes)):
-`text` for the person who ran it, `html` for the one chasing a line, and
-`json-summary`, which is the one a machine reads.
-
-The count includes the child processes the suite spawns: a document that runs
-`checker .` runs the toolchain's checker program in a child, which loads
-`dist/checker.js`, and the
-preset turns on `autoAttachSubprocess`, so v8 merges what every
-child executed. The build writes source maps, which take each bundle back to
-the `lint/` and `src/` modules it was built from; `dist/` itself is judged
-only after that remap, so no bundle is ever counted as a file of its own.
-
-Coverage is a report, never a gate. It tells a person chasing a line where to
-look; it cannot tell a line a test proves from one a test merely runs, since a
-line that executes under no assertion counts the same as one an assertion pins.
-This repository held its suite to a coverage floor in `.studio/baseline.json`
-until October 2026, and dropped it for the measure that can tell the two apart:
-a mutant that survives names the assertion that is missing ([The mutants no test
-kills](#the-mutants-no-test-kills)). `make test` runs the suite without coverage;
-`npx vitest --run --coverage` writes the report when someone wants to read it.
-
-### What the report excludes
-
-What the report EXCLUDES is the shape of the answer: `node_modules/` (Browser Mode instruments the page's bundle, and
-react-dom alone is 19 000 statements), `specs/` and `__fixtures__/` (a spec is a
-test and the app it drives is ground), the type-only and config files.
-
-## Modules with no test of their own
-
-`test-in-its-tests-folder` says where a module test lives: in the `__tests__/` of its module's folder. It never said every module has
-one, and it cannot: a barrel executes nothing, a `*.port.ts` declares a shape,
-and a specification's constructor is proven by the tree that constructs it. What was
-missing is the LIST of the ones that do not, and why: a module with real
-behaviour, no test of its own and nobody able to say what covers it is the silence
-this section closes.
-
-`lint/self/corpus/siblingless-kinds.ts` declares the kinds, each naming the PATHS it claims,
-never a prefix, because a kind claiming `src/stubs/` would claim every module
-written there next year and `siblingless-module-declared` would be a poster. **`siblingless-module-declared`** fails on a module that
-matches none of them, which is what makes a new, unclaimed module fail the
-suite on the day it lands.
-
-**`definition-is-its-module`** reads the same kinds. A capability or an action definition passes with
-no test in its folder's `__tests__/` only when a kind claims its module, so the exemption has one
-owner and the two gates cannot disagree.
+`siblingless-module-declared` fails on a module no kind claims, so the question comes on the day the module lands. `definition-is-its-module` reads the same list for a setup or an action.
 
 <!-- GENERATED:siblings. Do not edit by hand; run `npm run docs`. Source: lint/self/corpus/siblings.ts -->
 
@@ -186,41 +113,23 @@ Today **156 modules** have no test of their own, and every one of them is claime
 
 <!-- /GENERATED:siblings -->
 
-A new module that matches no kind fails the meta-test, which is the moment to
-write the test, not six months later, when a coverage number moved.
+### The mutants no test kills
 
-## The mutants no test kills
+`make mutation` plants small bugs in the code and checks that a test fails for each. First the module tests judge the sources they test. Then the whole suite judges what survived, and what they could not measure on the lines you changed. It fails when a test runs a mutant and none detects it.
 
-`make mutation` runs `typescript mutation` ([Develop](develop.md)): the module tests against the sources they test, then the whole suite (every node project, against a build of the instrumented sources) against every mutant they let live and what they could not measure on the changed lines: the change not yet committed or, on a clean tree, the branch since its merge-base with the default branch (in CI, since the commit the push or the pull request started from). Every process a spec spawns is handed the active mutant and hands back the mutants it ran, so a mutant the built package reaches is run against the specs that reach it, not against all of them. A mutant of a module-level table runs against the tests of the files that load it; one only loading ran that they let live is the suite's to judge; one a test also ran in its own process is handed to the suite with every survivor of the module tests, and fails the run only where the suite lets it live too ([what a module test cannot say of a table](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#what-a-module-test-cannot-say-of-a-table)). What the module tests leave unrun on lines no change has reached is counted, in one number, until a change brings it to the suite. What each kind of project leaves to no run (a website's client code, a mobile app's screens) is [Quality checks § What each kind leaves unmeasured](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#what-each-kind-leaves-unmeasured)'s.
+Lines you did not change are only counted, until a change reaches them. When no behaviour can tell a mutant from the original, say so where it stands: `// Stryker disable next-line <mutator>: <why it is equivalent>`.
 
-Some code no node project can reach, and the suite counts its mutants as run by no test:
+[The test suite](../reference/test-suite.md#mutation-in-detail) says which changes are compared, and which code no run can reach.
 
-- **The literate plugin** (`src/specifications/cli/documents/literate-plugin.ts`) runs in Vitest's main process while it collects `.spec.yaml` documents, where no test is running; every literate spec runs through it.
-- **Code that only runs in a page** (the refusal of `src/chain/refusals/node-only.ts`, the viewport the component chain arms) runs in the browser the component project drives, which the suite does not run.
-- **A global setup** (`src/specifications/mobile/session/mobile-session.global-setup.ts`) runs in Vitest's main process, and only beside a simulator.
+### Coverage is a report, not a gate
 
-A mutant a test runs and no behaviour can tell apart is declared where it stands, `// Stryker disable next-line <mutator>: <why it is equivalent>`, once a change brings it to the suite.
+`npx vitest --run --coverage` writes a report to help you find a line. It never fails a run. A line that merely ran counts the same as one a test proves, and mutation can tell the two apart ([what it counts](../reference/test-suite.md#what-coverage-counts)).
 
 ## The capability matrix
 
-The catalogue in [Linting](../reference/linting.md) answers "which conventions are
-mechanized". This answers the other half: for each thing the framework can DO,
-which specifications declare it, and how many of the package's own test files exercise
-it there.
+For each thing the framework can do: which kinds offer it, and how many of this package's test files exercise it there. [Linting](../reference/linting.md) answers the other half, which conventions a program checks.
 
-It is generated by `npm run docs` from the specifications themselves, the `{{token}}`
-list the runner and the checker already share, and a scan of the trees each
-column owns. A specification states its own rows through its composition: each
-option, setup and action it composes carries the row it answers for, an
-action that hands a scenario a visitor carries its verbs and targets too,
-and `lint/self/corpus/compositions.ts` lists the seven compositions the matrix reads.
-What the libraries own (the goldens, the doubles) is declared in
-`lint/self/corpus/specification-matrix.ts`.
-
-A file counts in the column whose tree holds it, and only for what that column
-declares: `specs/mobile/appium/session.spec.ts` drives the cli runner, so its
-`.exec()`, `.fixture()` and `.env()` fall in cells the mobile column leaves
-blank, and are counted in no column.
+It is generated from the specifications themselves. Each option, setup and action carries the row it answers for. A file counts in the column of its own tree, and only for what that column declares.
 
 <!-- GENERATED:matrix. Do not edit by hand; run `npm run docs`. Source: lint/self/corpus/matrix.ts -->
 
@@ -454,9 +363,9 @@ What the framework can do, and how many of this package's own test FILES exercis
 
 ## The meta-test channel
 
-Several truths about this package cannot be asserted from outside it, so they are asserted by running it on itself. Each of these exists because a defect class was found once and made unrepeatable (rule `discovery-grows-a-guard`).
+Some truths are about the repository as a whole: every link resolves, every rule has a proof. Tests under `lint/self/` check them. Each exists because a mistake was found once and made impossible to repeat.
 
-The table is GENERATED from the files, because the channel grows faster than a hand-kept list: what a row holds is the file's own `describe` titles, so a meta-test that lands is a row the next `npm run docs` writes.
+That is the rule for a new one too (`discovery-grows-a-guard`). When you find a kind of mistake, the same change adds what stops it: a lint rule, a meta-test or a run-time error. If no program can, write down why. Whether it is a kind of mistake or a one-off is your judgement, and the only part left to it.
 
 <!-- GENERATED:meta-tests. Do not edit by hand; run `npm run docs`. Source: lint/self/corpus/meta-tests.ts -->
 
@@ -494,25 +403,19 @@ The table is GENERATED from the files, because the channel grows faster than a h
 
 <!-- /GENERATED:meta-tests -->
 
-One proof of the channel is a consumer's module: `specs/cli/tsc/__fixtures__/consumer/consumer.ts` states what the COMPILER refuses (each `type` row of the catalogue, see [Linting](../reference/linting.md)) as an `@ts-expect-error` per row, and `specs/cli/tsc/declarations.spec.ts` compiles it, under a consumer's `strict` alone, against the declarations the packed tarball installs: the run fails the day a line it marks starts compiling, and so does `typescript check`, which reads it against the source. An `@ts-expect-error` is satisfied by ANY error, so each marker ends on the words of the one it is written for, in brackets, and `lint/self/corpus/__tests__/type-channel.test.ts` compiles the file with the markers taken out and fails a row the compiler refuses for another reason.
+Three are worth knowing before they fail on you:
 
-`lint/self/catalogue/__tests__/manifest.test.ts` also holds the eight-channel stub: every row of
-every channel carries the proof that channel can give: a rule file and a
-fixture pair, a rule the `test()` preset hands the toolchain, an assertion on a resolved upstream option, a bundled checker
-pass, a `// RUNTIME <name>` marker above the spec that drives the refusal, a line
-of the type-channel file, a named meta-test, a process row named where people
-read it. A row that loses its proof fails
-that test rather than going quietly stale.
-
-The freshness meta-test is the reason a documentation change can turn the suite red: edit the generated catalogue by hand and it fails, correctly. Regenerate instead; the gesture is [Develop](develop.md)'s.
+- **`manifest.test.ts`** asks every rule for the proof its channel can give, such as a rule file and its samples, or a `// RUNTIME <name>` marker above a spec. A rule that loses its proof fails.
+- **The freshness check** fails when you edit a generated table by hand. Run `npm run docs` ([Develop](develop.md)).
+- **`type-channel.test.ts`** reads what the compiler must refuse. `specs/cli/tsc/__fixtures__/consumer/consumer.ts` marks each such line with `@ts-expect-error` and ends the marker with the words of the expected error in brackets. Any other error on that line fails the test.
 
 ## The package's own rules
 
-Every row of the rule manifest declares its audience (`RowDocs.audience`, `lint/kit/catalogue/row.ts`). A `consumer` rule is what a project using the package meets, and [Linting § The rule catalogue](../reference/linting.md#the-rule-catalogue) lists it. A `self` rule holds this package's own suite (its catalogue, its capability matrix, its specimens, its skill, its meta-tests) and is listed here, where the `read:` part of its message routes.
+Each rule has an audience. A `consumer` rule is what any project meets, and is in [Linting](../reference/linting.md#the-rule-catalogue). A `self` rule holds this repository alone, and is listed here.
 
-A self rule is wired only where this repository judges itself, never in what the tarball carries. Its row lives in `lint/self/catalogue/manifest.ts`, which no published entry imports: the published code reads the consumer rows of `lint/consumer/catalogue/manifest.ts` alone, so no bundle the tarball carries holds a self row. A self static rule is a rule of the `jterrazz-self` plugin (`lint/self/rules/plugin.ts`, entered at `lint/self/plugin.ts` and bundled as `.artifacts/dev/plugin.js`), which the `self()` preset hands this repository's derived lint config, and the lint specs load beside the published plugin; its findings read `jterrazz-self(<rule>)`. The self checker passes (listed by `lint/self/checks/checker.ts`, composed by `lint/self/self.cli.ts`) are the `Contribution` that `.artifacts/dev/self.js` exports by default, which the `self()` preset names as its checker and `typescript check` runs as `Self (@jterrazz/test)`, over every specs tree, and over the project's own `src/` and `lint/`; the program is built into `.artifacts/dev/`, never into `dist/`, and `dist/checker.js` imports nothing of it. A self meta row is a meta-test of this suite, and a self process row is this repository's review. `rule-declares-its-audience` packs the tarball, extracts it, and holds that none of this reaches it: no byte of it names a self row, no entry it publishes registers one, and its private entries (`#checker`), run as the toolchain runs a preset's checks, run none.
+A self rule never ships. Its row is in `lint/self/catalogue/manifest.ts`, which no published entry imports. A self lint rule belongs to the `jterrazz-self` plugin, and its findings read `jterrazz-self(<rule>)`. The self checks run as `Self (@jterrazz/test)` in `typescript check`. `rule-declares-its-audience` packs the tarball and proves that none of it is inside.
 
-A rule that is both is two: its consumer half ships, its self half stays home. `message-has-four-parts` is the pattern: the four-part form every message takes is the consumer's, stated in [Linting § What a finding says](../reference/linting.md#what-a-finding-says); the meta-test that holds this catalogue's messages to that form is `message-has-four-parts`, below.
+A rule that serves both is written twice. `message-has-four-parts` is the example: the four-part form is stated for everyone in [What a finding says](../reference/linting.md#what-a-finding-says), and the test that holds this repository's messages to it is below.
 
 <!-- GENERATED:self-rules. Do not edit by hand; run `npm run docs`. Source: lint/self/catalogue/manifest.ts -->
 
@@ -544,101 +447,21 @@ A rule that is both is two: its consumer half ships, its self half stays home. `
 
 <!-- /GENERATED:self-rules -->
 
-Two of these rules were measured against ls-lint, which `@jterrazz/typescript`'s Names pass runs, as [Linting](../reference/linting.md#what-the-toolchain-judges-and-what-stays-here) measures the consumer checks. `source-root-holds-known-entries` is a closed list ls-lint expresses whole, so it is a name rule of the `self()` preset this repository declares in its own `studio.config.ts` (`lint/self/checks/source-root-holds-known-entries.ts`), and prints as `names/source-root-holds-known-entries`. `folder-named-for-a-concept` stays: it is a deny-list of role words, which RE2 cannot write without a negative lookahead, and it counts the entries a folder holds.
+Three of them could have been left to other tools, and were measured against them:
 
-### A spec reaches the framework by its entry
-
-A spec under `specs/` reaches the framework through `@jterrazz/test`, as a consumer does, and so specifies what a consumer installs: the package resolves its own name to its build (`npm run build` first): node's projects through the exports map, the component project through its alias to `dist/browser/index.js`, the scratch projects a spec runs vitest over through the built entries `specimen-cli-vitest/vitest.sh` hands them. Never through its source: neither its internals (`src/{chain,visitor,expectations,stubs,services,disk,clock,mocks,specifications,vitest}/`) nor its entries, which only the compiler reads, through `tsconfig.json`'s `paths`. A spec importing its own app's source is the documented pattern and passes, and a `@jterrazz/test/<subpath>` import is `no-unpublished-subpath`'s. A probe that cannot reach its subject through the public entry is a module test in the `__tests__/` of its module's folder. The edge is judged on the resolved graph by the layer map `studio.config.ts` hands `@jterrazz/typescript`'s Architecture pass (`no-framework-internals` in `ARCHITECTURE`, `lint/self/checks/architecture.ts`) and prints as `architecture/no-framework-internals` at its import.
-
-### What dependency-cruiser could judge
-
-The Architecture pass runs [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) over that map, and a check that only says which module may import which belongs there rather than to code of our own. The two self checks that judge an import were measured against it:
-
-| Check                    | Verdict                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-framework-internals` | Moved: it was a static rule of the `jterrazz-self` plugin reading an import's text, and is now one edge of the map, judged where it lands.                                                                                                                                                                                                                                                                                                        |
-| `chain-loads-in-a-page`  | Stays a meta-test. Its question is reachability (nothing the chain machinery or a setup reaches, at any depth, loads a builtin or a package), and a `reachable` rule of dependency-cruiser follows every edge the cruise records. The pass cruises with type-only imports kept, so a chain passing through an `import type`, which loads nothing, would be refused; the meta-test follows value imports, re-exports and literal `import()` alone. |
-
-The consumer checks' verdicts are [Linting § What the toolchain judges](../reference/linting.md#what-the-toolchain-judges-and-what-stays-here).
-
-### Retro-propagation
-
-Every defect class discovered (review, bug, migration) grows, **in the same change**, the guard that stops it recurring (a static rule, a meta-test, or a runtime error) or an explicit note of why no channel is possible (e.g. "redundant test" is a human judgement). This is the rule that keeps the other seven channels growing instead of decaying. When a defect class is mechanizable, its row joins `lint/consumer/catalogue/manifest.ts` (`lint/self/catalogue/manifest.ts` for a rule only this package is held to), and the catalogue regenerates.
-
-Whether a defect is a CLASS is the one judgement here no channel settles: it is a reading of what will happen again. What the machine takes of it is the rest: `cited-rules-exist` to `catalogue-in-english` hold the catalogue complete and true once the row is written.
-
-### A specimen's capability folder
-
-Every app this repository's specs drive is a specimen, so every spec here is one that `one-subject-per-spec` and `spec-in-subject-folder` leave alone ([Conventions § A specimen's spec](../concepts/conventions.md#a-specimens-spec)), and `specimen-filed-by-capability` files it instead. Its folder is the CAPABILITY it asks about, one below its specification: `specs/api/seed/files.spec.ts`, never under the route the specimen answers on (`users/list/`). The vocabulary is closed and nobody's to invent: each capability the matrix declares for the specification's own column ([§ The capability matrix](#the-capability-matrix)), the words before its first parenthesis kebab-cased: `seed`, `intercept`, `clock`, `to-match`, `exit-code`. A capability of another column is no folder of this specification: `appium` is mobile's, and never a folder of `cli/`. The file is one ASPECT of the capability (what it does when it works, what it refuses, its edges), never a folder per verb.
-
-The component tree is filed the same way, one level down: every file under `specs/component/` sits in a folder the `component` column names: `specs/component/intercept/post-table.tsx` beside its test, `specs/component/wrap/providers.tsx`. The capability is what the unit's test asks about, not what the unit happens to call.
-
-`one-subject-per-spec` and `spec-in-subject-folder` stay `consumer` whole, their specimen carve-out included: any framework repository that keeps specimen apps meets it, and the published checker judges this repository's specs too. What `specimen-filed-by-capability` took from them is where a specimen's spec is filed, never whether it is one.
-
-## Goldens and update mode
-
-A fixture this repository compares against is regenerated, never hand-tuned, and the gesture here is the `unit` project:
-
-```bash
-TEST_UPDATE=1 npx vitest --run --project unit   # or: npx vitest --run -u
-```
-
-What update mode writes, what it preserves and the discipline it asks for are [Tokens § Update mode](../reference/tokens.md#update-mode-tokens-are-preserved)'s, whole.
-
-## A gate runs alone
-
-A gate's browser journeys, component specs and mutation run assume an otherwise idle machine: above a load of about 8, journeys time out and Stryker's dry run aborts on a test that passed a minute before. Run gates one at a time. There is no retry-once policy and no timeout that scales with the load: a retry hides a real flake, and the verdict must replay.
-
-## Hunting a flake
-
-A test that fails once and passes on the rerun is chased, never retried: the preset sets `retry: 0`. The gesture is Vitest's `--repeats`, which runs every test of the files it is handed ten times in one process:
-
-```bash
-npm run test:repeat -- --project unit lint/self/corpus/__tests__/type-channel.test.ts
-```
-
-It is aimed at named files, not at a whole project. A rule test declares its cases through oxlint's `RuleTester`, which refuses a case it has already seen, so a repeated rule test fails on its second pass whatever the rule does. A test that fails on its own second pass is a defect all the same: it cannot run twice in one process.
-
-A request the page lost (`Failed to fetch dynamically imported module`, a `fetch` that rejects with no answer) is read in Chromium's own network log: launch the browser with `--log-net-log=<file>.json` and look for the error each aborted request carries. That log is what found `ERR_NETWORK_CHANGED`, the abort a container starting beside the pages caused, which the order of the groups now rules out for the run's own containers ([ADR-023](../decisions/023-the-component-pages-run-before-any-container-starts.md)).
-
-One flake is known and not reproduced. In a whole-suite run under `--coverage`, the first few component files have failed on `import('vitest-browser-react')` with a SyntaxError whose token varies (`':'`, `'}'`, `Illegal return statement`, `Undefined label 'a'`), and every later file passed. The page parsed a slice of react-dom's client chunk, not a broken file: fifty-two repeated runs, a probe parsing every optimised dependency the server sent, and `DEBUG=vite:deps` over all of them found no malformed response and no re-optimisation mid-run, so `optimizeDeps.noDiscovery` is not the fix, and would cost a consumer its undeclared CommonJS dependencies. What is left is in the browser (a module compiled while the coverage mode switches) or outside the tree (another process installing or running in the same clone). If it recurs, keep the log, the listing of Vite's dependency cache with its `_metadata.json`, and whether another process ran in the clone. It recurred once more, in October 2026, alone in the clone: the failing modules carried `?v=cddaf309`, the browser hash of the coverage configuration. A run with `--coverage` and one without hash the optimiser's configuration differently, so the first run of either kind after the other removes the dependency cache and bundles it again at start; that run was the first coverage run after plain ones. Four runs set up the same way (a cold cache, a warm one, two `make check`, a coverage run straight after a plain one) passed; the alternation is the lead, not yet the cause. Since `make test` dropped coverage the same month, that alternation happens only where a person runs a coverage report between plain runs.
-
-## Probing the container sweep
-
-[Services § Reused across runs](../reference/services.md#reused-across-runs-locally) states what the services setup's sweep removes. The probe, run from this repository after `npm run build`, sets up a run that holds the reaper, a run killed with its redis running, and an ended container of a session nobody holds; the next setup's sweep leaves none of them.
-
-```bash
-image=redis:7-alpine
-node --input-type=module -e "const { GenericContainer } = await import('testcontainers'); await new GenericContainer('$image').start(); setInterval(() => {}, 1000)" &
-holder=$!
-sleep 10   # until the holder's container runs
-node --input-type=module -e "
-const { default: setup } = await import('./dist/services.global-setup.js');
-let url; await setup({ provide: (_, served) => { url = served; } }, async () => {});
-await fetch(url + '/containers', { method: 'POST', body: JSON.stringify({ image: '$image', port: 6379 }) });
-process.kill(process.pid, 'SIGKILL');"
-docker run -d --label org.testcontainers.session-id=probe-gone "$image" true
-docker ps -a --filter label=com.jterrazz.test.owner   # the killed run's redis, running
-node --input-type=module -e "await (await import('./dist/services.global-setup.js')).prepareDocker()"
-docker ps -a --filter label=com.jterrazz.test.owner   # empty
-docker ps -a --filter label=org.testcontainers.session-id=probe-gone   # empty
-kill $holder
-```
-
-## What CI runs
-
-The workflow is `.github/workflows/check.yaml`, on every push to `main` and every pull request, delegating to the shared `check.yaml` of [studio-actions](https://github.com/jterrazz/studio-actions). It restores `.artifacts/`, then runs `make build`, `make lint`, `make test` and `make mutation` in that order, with chromium provisioned because the website specs drive a real browser. The same four targets (`make check`) are what a local run owes before a push; the ordering is not decorative, since lint loads what build produced.
-
-**A run can be split.** `make test SHARD=<index>/<count>` runs one shard of the suite, and writes its blob report to `.artifacts/vitest/blob/blob-<index>-<count>.json`: the preset names the blob for its shard, so the shards of one run land side by side. A shard does not judge the route ratchet, since its requests are a part of the run's: it writes its route ledgers to `.artifacts/vitest/routes/shard-<index>-<count>/` and prints `api routes: not judged`. `make test-merge`, run once every shard's blob is in that folder, reads them back as one run, then judges the routes over every shard's ledgers (`node .artifacts/dev/route-split.js`, since a merge runs no global teardown). It reads every blob and every shard's ledgers, so both folders must hold one split's shards alone: a whole `make test` empties them, and a split with another shard count starts after one, or after `rm -rf .artifacts/vitest/blob .artifacts/vitest/routes`. A merge that finds no shard's ledgers at all fails instead of passing unjudged: the shards never ran, or a whole run emptied their folders since. A shard run with `-t` leaves a `partial` mark in its folder, and the merge of a split holding one prints `api routes: not judged`, naming it, since it reached only some routes. Each shard empties its own ledger folder before it runs, as it overwrites its own blob: vitest runs no global setup for a shard that holds no api file, and the folder would keep an earlier split's ledgers. A clone that still holds the `blob` FILE an earlier preset wrote there has it removed by the first shard. The shared workflow does not split the run: it has no shard input.
+- **`source-root-holds-known-entries`** is a closed list, which ls-lint expresses. It is a name rule of the `self()` preset, and prints as `names/source-root-holds-known-entries`.
+- **`folder-named-for-a-concept`** stays here. It refuses a list of words, which ls-lint cannot write, and it counts what a folder holds.
+- **`chain-loads-in-a-page`** stays a meta-test. It asks what the chain loads in the end, and dependency-cruiser would also follow an `import type`, which loads nothing. `no-framework-internals` did move there.
 
 ## Pitfalls
 
-- **Running the lint specs on a stale `dist/`.** `specs/lint/**` and `oxlint.config.ts` both load `dist/oxlint.js`. Without `npm run build`, the specs judge the previous build's rules and report a green that means nothing.
-- **Hand-editing a report golden.** A lint spec's report and the checker's streams under `specs/cli/checker/` are the real output. Change the message in the code and regenerate with `TEST_UPDATE=1`; a hand-tuned golden asserts your typing, not the linter's output.
-- **Expecting `npm test` to pass with Docker stopped.** Only `unit` and `cli` are infrastructure-free. The Docker-backed tests self-skip inside them, but `api`, `job` and `integration` fail honestly.
-- **Adding a test at a specification root.** `specs/<specification>/<aspect>.spec.ts` is refused by `specs-at-declared-depth` in this repository's default depth: the runner lives at the root, the tests live one level down.
-- **Writing a specification spec with the unit's suffix.** `file-suffix-matches-place` refuses it and `typescript fix` renames it with `git mv`, and names every `include`/`exclude` entry of the member the rename broke (the globs whose prefix covers a file it moved and the literals naming one), since an entry the rename leaves behind collects nothing and the run stays green with fewer files. The reverse (a `.spec.ts` with no `specs/` ancestor) is the member pass's finding.
+- **Running the lint specs on an old build.** They load `dist/`, so they judge the rules of your previous build and pass for no reason.
+- **Running two gates at once.** Browser and mutation runs need an idle machine. Above a load of about 8, they time out. Do not retry: [find the cause](hunt-a-flake.md).
+- **Adding a test at the root of a kind.** The runner lives there, and tests live one folder down (`specs-at-declared-depth`).
+- **Renaming a file that a config names.** An `include` that still names the old suffix collects nothing, and the run stays green with fewer tests. `typescript fix` lists every pattern it broke.
 
-## Related
+## Next
 
-[Architecture](../concepts/architecture.md) · [Develop](develop.md) · [Assertions](../reference/assertions.md) · [Conventions](../concepts/conventions.md) · [Linting](../reference/linting.md)
+- [Develop](develop.md): the whole loop, and what each kind of change owes.
+- [Hunt a flake](hunt-a-flake.md): what to do when a test fails once and then passes.
+- [The test suite](../reference/test-suite.md): every specimen, the checker's command line, coverage and shards.

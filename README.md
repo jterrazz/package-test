@@ -1,6 +1,15 @@
 # @jterrazz/test
 
-A testing framework on vitest for whole products: HTTP APIs, background jobs, CLIs, websites, native mobile apps, rendered components, modules against real databases, and the lint rules a project ships. You declare what a test needs (Postgres, a built binary, a real Chromium, an iOS simulator), and the framework starts it, isolates it per worker and cleans it up. Each test is one sentence: a few setups, one action, and the whole result compared with `expect()`.
+A testing toolkit on vitest that starts what your test needs, runs one action,
+and compares the whole result.
+
+## Why it exists
+
+Say you want to know that `GET /users` works. The usual test starts a database
+by hand, sends the request, then checks that the status is 200. It passes on the
+day the body comes back wrong, because nobody looked at the body.
+
+Here the test names what it needs and states the whole answer:
 
 ```typescript
 // specs/api/users/list/shape.spec.ts
@@ -25,47 +34,96 @@ describe('shape', () => {
 });
 ```
 
-`api` comes from a specification file that builds it once for the suite: `specification.api({ services: { db: sqlite() }, server: ... })` starts the database, wires your app to it and serves it in the test process. [Getting started](docs/start/getting-started.md) walks through it from `npm install` to a green run.
+The day the route breaks, the failure names the difference:
 
-## Why
+```text
+Response status mismatch (the value in place)
+  expected: 200
+  received: 500
+```
 
-- **The infrastructure is declared, not scripted.** `postgres()`, `redis()`, `sqlite()` and `process()` are started for you, one database per worker, reset before every test.
-- **A result is compared whole.** The full response, table, output or page outline, written in the test or in a file beside it, with `{{tokens}}` for values that move. `TEST_UPDATE=1` writes the expected values for you to review.
-- **The conventions are a linter.** Where a test lives, how it is named and what it may import are checked by an oxlint plugin and a checker, and every finding says what it found, why, how to fix this case, and where to read more.
+## How it works
+
+You declare the surroundings once per suite. Each test is then one sentence: a
+few setups, one action, one comparison.
+
+```text
+ what the suite needs
+ (a database, a binary, a browser)
+        │ started for you
+        ▼
+ setups ─▶ one action ─▶ the result
+ .seed()   .get()          │
+ .env()    .exec()         ▼
+           .visit()  expect().toMatch()
+```
+
+- **What a test needs is declared.** `postgres()`, `redis()`, `sqlite()` and
+  `process()` are started for you. Each worker gets its own database, reset
+  before every test, so tests never disturb each other.
+- **A result is compared whole.** The full response, table, output or page
+  outline is written in the test, or in a file beside it. Values that move are
+  written as `{{tokens}}`, and `TEST_UPDATE=1` fills in the expected text for you
+  to review.
+- **The conventions are checked, not remembered.** A linter says where a test
+  lives and how it is named. Each finding says what it found, why it matters and
+  how to fix it. This part is opt-in.
+
+The same sentence works on nine kinds of subject:
+
+| Kind                                            | What it tests                                       | Entry point                   |
+| ----------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| [Module](docs/guides/module-tests.md)           | One module, nothing started                         | plain vitest                  |
+| [Integration](docs/guides/integration-specs.md) | A module with a real service, or against a file     | `specification.integration()` |
+| [Component](docs/guides/component-specs.md)     | A React component, hook or DOM function in Chromium | `component.render()`          |
+| [Website](docs/guides/website-specs.md)         | A served page, fetched or driven in a browser       | `specification.website()`     |
+| [Mobile](docs/guides/mobile-specs.md)           | A native app on an iOS simulator                    | `specification.mobile()`      |
+| [API](docs/guides/api-specs.md)                 | An HTTP app, in the test process or at a URL        | `specification.api()`         |
+| [Job](docs/guides/job-specs.md)                 | A task triggered by name                            | `specification.job()`         |
+| [CLI](docs/guides/cli-specs.md)                 | A command, in a fresh folder                        | `specification.cli()`         |
+| [Lint](docs/guides/lint-specs.md)               | The lint rules a project ships                      | `specification.lint()`        |
 
 ## Install
+
+You need Node 24, an ES module project, vitest 5 and `@jterrazz/typescript` 12.
 
 ```bash
 npm install -D @jterrazz/test @jterrazz/typescript vitest
 ```
 
-[`@jterrazz/typescript`](https://github.com/jterrazz/package-typescript) is the toolchain the framework is built for: one devDependency that builds, type-checks, lints and formats a project, run as `npx typescript check` and `npx typescript fix` (its bin is named `typescript`; it is not Microsoft's compiler package). It is a required peer ([why](docs/start/set-up-a-project.md#what-to-install)), and its lint conventions are opt-in: a project that never lists the framework's preset in `studio.config.ts` runs none of them, and writes its tests all the same.
+[`@jterrazz/typescript`](https://github.com/jterrazz/package-typescript) is the
+toolchain that builds, type-checks and lints the project. Its command is named
+`typescript`; it is not Microsoft's compiler. It is
+[required](docs/start/set-up-a-project.md#what-to-install), and the test
+conventions stay off until you ask for them.
 
-An ES module project on Node 24, vitest 5 and `@jterrazz/typescript` 11 is required ([Setting up § Project requirements](docs/start/set-up-a-project.md#project-requirements)). A browser, a database driver or a simulator is installed only by a project that tests through it, and the error names the package when one is missing: see [Setting up a project](docs/start/set-up-a-project.md#what-to-install).
+A browser, a database driver or a simulator is installed only by a project that
+tests with it. When one is missing, the error names the package.
 
-## What you can test
+[Getting started](docs/start/getting-started.md) takes you from here to a first
+green test on an API with SQLite, without Docker.
 
-| Kind                                            | Subject                                                         | Entry point                    |
-| ----------------------------------------------- | --------------------------------------------------------------- | ------------------------------ |
-| [Module](docs/guides/module-tests.md)           | One module, beside its code, nothing started                    | plain vitest, `<file>.test.ts` |
-| [Integration](docs/guides/integration-specs.md) | A module against real services, or against a golden             | `specification.integration()`  |
-| [Component](docs/guides/component-specs.md)     | A React component, hook or DOM function in a real Chromium      | `component.render()`           |
-| [Website](docs/guides/website-specs.md)         | A served page, fetched or driven in a browser                   | `specification.website()`      |
-| [Mobile](docs/guides/mobile-specs.md)           | A native app on an iOS simulator                                | `specification.mobile()`       |
-| [API](docs/guides/api-specs.md)                 | An HTTP app, in this process or deployed at a `url`             | `specification.api()`          |
-| [Job](docs/guides/job-specs.md)                 | A pipeline triggered by name                                    | `specification.job()`          |
-| [CLI](docs/guides/cli-specs.md)                 | A binary in a fresh working directory, often as a YAML document | `specification.cli()`          |
-| [Lint](docs/guides/lint-specs.md)               | The rules a project ships, over fixture trees                   | `specification.lint()`         |
+## Find your way
 
-Which kind a test is depends on its subject, and one ordered list of questions decides it: [Which kind of test](docs/start/getting-started.md#which-kind-of-test).
+| You want to                            | Read                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| Write a first test                     | [Getting started](docs/start/getting-started.md)                               |
+| Know which kind of test you need       | [Which kind of test](docs/start/getting-started.md#which-kind-of-test)         |
+| Set up a real project                  | [Set up a project](docs/start/set-up-a-project.md)                             |
+| Understand the conventions             | [Conventions](docs/concepts/conventions.md)                                    |
+| Start a database or a process          | [Services](docs/reference/services.md)                                         |
+| Decide what the network replies        | [Stubs](docs/reference/stubs.md)                                               |
+| Pin the time, replace a port           | [Time and doubles](docs/reference/time-and-doubles.md)                         |
+| Click, fill and see on a screen        | [The visitor](docs/reference/visitor.md)                                       |
+| Compare a result, or a moving value    | [Assertions](docs/reference/assertions.md), [Tokens](docs/reference/tokens.md) |
+| Look up a rule                         | [Linting](docs/reference/linting.md)                                           |
+| See every page, or change this package | [The map](docs/README.md)                                                      |
 
-## Documentation
+The API itself is the published types, which your editor reads. To browse them,
+open `node_modules/@jterrazz/test/dist/`, starting with `index.d.ts`, or
+[npm's Code tab](https://www.npmjs.com/package/@jterrazz/test?activeTab=code).
+Coding agents start from [the test skill](skills/studio-test/SKILL.md).
 
-The manual is [`docs/`](docs/README.md), mapped by the same four families as the package's exports:
+## License
 
-- **What is tested:** one guide per kind, linked above.
-- **What surrounds the subject:** [stubs](docs/reference/stubs.md) for the network, [services](docs/reference/services.md) for databases and processes, [time and doubles](docs/reference/time-and-doubles.md).
-- **Acting on a screen:** [the visitor](docs/reference/visitor.md): `click`, `fill`, `see`, and how elements are named.
-- **Judging the result:** [assertions](docs/reference/assertions.md) and [tokens](docs/reference/tokens.md).
-
-The conventions and their reasons are [Conventions](docs/concepts/conventions.md); every rule, generated from the code, is [Linting](docs/reference/linting.md). The API is the types the package publishes, one declaration file per entry (`dist/index.d.ts` for `@jterrazz/test`, `dist/services.d.ts` and `dist/stubs.d.ts` for `@jterrazz/test/services` and `@jterrazz/test/stubs`, then `dist/vitest.d.ts`, `dist/config.d.ts` and `dist/oxlint.d.ts`), which your editor reads, and which you can browse without one in `node_modules/@jterrazz/test/dist/` or on [npm's Code tab](https://www.npmjs.com/package/@jterrazz/test?activeTab=code); each guide shows its kind's constructor, chain and result. Agents read [`skills/studio-test/SKILL.md`](skills/studio-test/SKILL.md).
+[MIT](LICENSE)
