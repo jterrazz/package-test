@@ -53,6 +53,17 @@ afterEach(() => {
 
 Then put `using _ = clock.at(...)` in each test, where a reader sees the date.
 
+### Under `bun test`
+
+A project [run by `bun test`](../start/set-up-a-project.md#a-project-run-by-bun-test) writes the same `clock`, imported from the same place. It works as it does under Vitest, except when one advance covers two waits.
+
+Take a retry that waits one second, tries, then waits one second more. Under Vitest, `await clock.advance(2000)` always fires both waits. Under Bun it may fire only the first, because the second wait does not exist yet when Bun moves the time. So advance once per wait, which works under both:
+
+```typescript
+await clock.advance(1000);
+await clock.advance(1000);
+```
+
 ### `.clock()` on a chain
 
 A chain takes the same date for its own action:
@@ -122,6 +133,8 @@ Only a [module test](../guides/module-tests.md) uses it, because only there does
 **Always name the type.** `mockOf()` alone answers for `object`, and the error then shows far from its cause.
 
 A class that implements an interface, and that a runner gives to the whole app, is another thing. It goes in `__setup__/<port>.adapter.ts` ([where files go](../concepts/conventions.md#the-naming-recap)).
+
+Under `bun test`, `mockOf()` refuses to run: the library it is built on fails there on a nested member. Replace each function your code calls with the global `vi.fn()`.
 
 ### A rejection the subject must handle
 

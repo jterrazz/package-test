@@ -6,6 +6,8 @@ import { noModuleMock } from '../no-module-mock.js';
 const SRC_TEST = '/repo/src/specification/matching/match.test.ts';
 const SPEC = '/repo/specs/cli/exec/exec.spec.ts';
 
+const DOUBLES = '`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`';
+
 const UNDER_MOCKS = checkoutUnder('__mocks__', ['src']);
 
 const STORAGE = {
@@ -37,6 +39,73 @@ ruleTester().run('no-module-mock', noModuleMock, {
             code: 'vi.doMock("./match.js");',
             errors: [{ column: 0, line: 1, messageId: 'viMock' }],
             filename: SRC_TEST,
+        },
+        {
+            name: 'The module doubles of jest and of bun:test are the same double under another name.',
+            code: 'jest.mock("./match.js");\njest.doMock("./match.js");\nmock.module("./match.js", () => ({}));',
+            errors: [
+                {
+                    column: 0,
+                    data: { call: 'jest.mock', doubles: DOUBLES },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+                {
+                    column: 0,
+                    data: { call: 'jest.doMock', doubles: DOUBLES },
+                    line: 2,
+                    messageId: 'viMock',
+                },
+                {
+                    column: 0,
+                    data: { call: 'mock.module', doubles: DOUBLES },
+                    line: 3,
+                    messageId: 'viMock',
+                },
+            ],
+            filename: SRC_TEST,
+        },
+        {
+            name: 'On the vitest runner the doubles named are mockOf, vi.fn and vi.spyOn.',
+            code: 'vi.mock("./match.js");',
+            errors: [
+                {
+                    column: 0,
+                    data: { call: 'vi.mock', doubles: DOUBLES },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+            ],
+            filename: SRC_TEST,
+            settings: { jterrazz: { runner: 'vitest' } },
+        },
+        {
+            name: 'On the bun runner mockOf is not named, since it refuses there: vi.fn and vi.spyOn alone.',
+            code: 'vi.mock("./match.js");',
+            errors: [
+                {
+                    column: 0,
+                    data: { call: 'vi.mock', doubles: '`vi.fn()`, `vi.spyOn`' },
+                    line: 1,
+                    messageId: 'viMock',
+                },
+            ],
+            filename: SRC_TEST,
+            settings: { jterrazz: { runner: 'bun' } },
+        },
+        {
+            name: 'A banned folder names vi.fn alone on bun.',
+            code: 'export {};',
+            errors: [
+                {
+                    column: 0,
+                    data: { dir: '__mocks__', inline: '`vi.fn()`' },
+                    line: 1,
+                    messageId: 'bannedDir',
+                },
+            ],
+            filename: '/repo/src/specification/__mocks__/match.ts',
+            settings: { jterrazz: { runner: 'bun' } },
         },
         {
             name: 'Data assets are code, not files.',
@@ -105,9 +174,16 @@ ruleTester().run('no-module-mock', noModuleMock, {
             options: [{ modules: [STORAGE.module] }],
         },
         {
-            name: 'Banned directories.',
+            name: 'Banned directories name mockOf on vitest.',
             code: 'export {};',
-            errors: [{ column: 0, line: 1, messageId: 'bannedDir' }],
+            errors: [
+                {
+                    column: 0,
+                    data: { dir: '__mocks__', inline: '`mockOf<Port>()`' },
+                    line: 1,
+                    messageId: 'bannedDir',
+                },
+            ],
             filename: '/repo/src/specification/__mocks__/match.ts',
         },
     ],
@@ -122,7 +198,7 @@ ruleTester().run('no-module-mock', noModuleMock, {
         },
         {
             name: 'A computed `vi[…]`, another object, another method, a bare `mock()`, or production code, double nothing here.',
-            code: 'vi[mock]("./x.js");\nvi["mock"]("./x.js");\njest.mock("./x.js");\nvi.spyOn(a, "b");\nmock("./x.js");',
+            code: 'vi[mock]("./x.js");\nvi["mock"]("./x.js");\nchai.mock("./x.js");\nvi.spyOn(a, "b");\nmock("./x.js");\nmock.restore();',
             filename: SRC_TEST,
         },
         {
@@ -172,6 +248,13 @@ ruleTester().run('no-module-mock', noModuleMock, {
             name: "A spec under specs/ reads real files by design: the asset clause is the module role's alone.",
             code: 'import seed from "./__seeds__/users.sql";',
             filename: SPEC,
+        },
+        {
+            name: 'On the bun runner the project’s own allow-list still clears its module: the runner is a setting, never an option.',
+            code: 'vi.mock("@react-native-async-storage/async-storage", () => ({}));',
+            filename: SRC_TEST,
+            options: [{ modules: [STORAGE] }],
+            settings: { jterrazz: { runner: 'bun' } },
         },
         {
             name: 'The allow-list clears the native module in both spellings, string and dynamic import.',

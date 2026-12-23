@@ -138,6 +138,61 @@ A project that does not list `test()` runs none of these rules and writes its te
 
 To set one rule apart, write it in `studio.config.ts` with its reason, never in the derived file. [Linting](../reference/linting.md#deviating-from-a-rule) shows how, and how to silence a single finding.
 
+### A project run by `bun test`
+
+Say so on the preset, and the conventions still hold:
+
+```typescript
+// studio.config.ts
+import { test } from '@jterrazz/test/config';
+import { defineConfig } from '@jterrazz/typescript/config';
+
+export default defineConfig({
+    kind: 'cli',
+    platform: 'bun',
+    presets: [test({ runner: 'bun' })],
+    typescript: {
+        tsconfig: {
+            compilerOptions: { types: ['bun', 'bun-types/test-globals'] },
+            reason: 'bun test puts describe, test, expect and vi in scope of a test file',
+        },
+    },
+});
+```
+
+With pnpm, also add `bun-types` to your `devDependencies`: the compiler reads the types of those globals from it.
+
+**A test file imports no runner.** `bun test` already gives it `describe`, `test`, `expect`, the hooks and `vi`:
+
+```typescript
+// src/__tests__/receipt.test.ts
+import { clock } from '@jterrazz/test';
+
+import { issueReceipt } from '../receipt.js';
+
+describe('issueReceipt', () => {
+    test('stamps the moment the receipt was issued', () => {
+        // Given - the calendar pinned for this scope
+        using _ = clock.at('2026-03-04T09:30:00Z');
+
+        // Then - the stamp is the stated instant
+        expect(issueReceipt(42).issuedAt).toBe('2026-03-04T09:30:00.000Z');
+    });
+});
+```
+
+An import from `bun:test` is refused, because it takes those globals away and the linter no longer sees your tests (rule `no-second-test-runtime`). The global `jest` is refused too, because the rules read `vi`.
+
+| Under `bun test`                             | What you use                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `clock`                                      | The same, with [one difference](../reference/time-and-doubles.md#under-bun-test) |
+| `mockOf()`                                   | The global `vi.fn()` or `vi.spyOn()`; `mockOf()` refuses to run                  |
+| `ruleTester()`                               | A project run by Vitest; it refuses to run here                                  |
+| `specification.api()` and the other subjects | A project run by Vitest: they are not offered here                               |
+| `vitest.config.ts`                           | Nothing: `typescript fix` writes none                                            |
+
+[ADR-025](../decisions/025-a-project-run-by-bun-test-declares-its-runner.md) says why the runner is declared and never guessed.
+
 ## Pitfalls
 
 - **Forgetting `afterAll(cleanup)` in a specification file.** The services outlive the suite and disturb the next one (rule `cleanup-passed-to-after-all`).

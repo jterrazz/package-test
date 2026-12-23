@@ -52,18 +52,23 @@ const DATA_EXTENSIONS = [
 ];
 const DATA_ASSET = new RegExp(`\\.(?:${DATA_EXTENSIONS.join('|')})$`, 'iu');
 
-function isModuleDouble(node: AstNode): boolean {
+// outside: the module doubles of each runner a test file can meet: vitest's `vi`, jest's `jest`, and `mock.module` of `bun:test`.
+const MODULE_DOUBLES: ReadonlySet<string> = new Set([
+    'jest.doMock',
+    'jest.mock',
+    'mock.module',
+    'vi.doMock',
+    'vi.mock',
+]);
+
+function moduleDoubleOf(node: AstNode): string | undefined {
     const callee = child(node, 'callee');
     // Stryker disable next-line OptionalChaining,ConditionalExpression: a call always has a callee, and only a member has an object
     if (callee?.type !== 'MemberExpression' || callee.computed === true) {
-        return false;
+        return undefined;
     }
-    const object = child(callee, 'object');
-    const property = child(callee, 'property');
-    return (
-        identifierName(object) === 'vi' &&
-        (identifierName(property) === 'mock' || identifierName(property) === 'doMock')
-    );
+    const called = `${identifierName(child(callee, 'object'))}.${identifierName(child(callee, 'property'))}`;
+    return MODULE_DOUBLES.has(called) ? called : undefined;
 }
 
 // outside: `vi.mock(import('../../../rules/mocks/x.js'), ...)` too: `vitest/prefer-import-in-mock` requires that form, so reading only the string left no green spelling.
@@ -121,6 +126,17 @@ function allowListOf(context: Context): AllowList {
     return { allowed, unreasoned };
 }
 
+// invariant: `mockOf` is built on a library `bun test` cannot load, so on that runner the ladder of doubles starts at `vi.fn()`.
+function namesOf(context: Context): { doubles: string; inline: string } {
+    const own: unknown = 'settings' in context ? context.settings.jterrazz : undefined;
+    const onBun =
+        typeof own === 'object' && own !== null && 'runner' in own && own.runner === 'bun';
+
+    return onBun
+        ? { doubles: '`vi.fn()`, `vi.spyOn`', inline: '`vi.fn()`' }
+        : { doubles: '`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`', inline: '`mockOf<Port>()`' };
+}
+
 function scopeOf(context: Context): Scope | undefined {
     const { allowed, unreasoned } = allowListOf(context);
     const { role } = identityOf(context);
@@ -154,15 +170,15 @@ export const noModuleMock = defineRule(
             },
             bannedDir: {
                 found: 'a `{{dir}}/` directory',
-                fix: "write the doubles as code (`mockOf<Port>()` inline, a module test's payloads in a `<file>.fixtures.ts` beside it, a spec's in `__fixtures__/`) and delete the directory",
+                fix: "write the doubles as code ({{inline}} inline, a module test's payloads in a `<file>.fixtures.ts` beside it, a spec's in `__fixtures__/`) and delete the directory",
             },
             unreasoned: {
                 found: '"{{source}}" is on the `modules` allow-list with no reason',
                 fix: "state why no consumer can inject it: `{ module: '{{source}}', reason: '<why>' }`",
             },
             viMock: {
-                found: '`vi.mock` doubles a module for every importer',
-                fix: 'double the port instead (`mockOf<Port>()`, `vi.fn()`, `vi.spyOn`), or put a native module no consumer can inject on the `modules` allow-list: `{ module, reason }`',
+                found: '`{{call}}` doubles a module for every importer',
+                fix: 'double the port instead ({{doubles}}), or put a native module no consumer can inject on the `modules` allow-list: `{ module, reason }`',
             },
         },
         read: readAt(row, CATALOGUE_CHAPTER),
@@ -205,7 +221,8 @@ export const noModuleMock = defineRule(
                     return scope !== undefined;
                 },
                 CallExpression(node: AstNode) {
-                    if (!isModuleDouble(node)) {
+                    const call = moduleDoubleOf(node);
+                    if (call === undefined) {
                         return;
                     }
                     const named = mockedSpecifier(childList(node, 'arguments')[0]);
@@ -216,13 +233,17 @@ export const noModuleMock = defineRule(
                     }
                     // Stryker disable next-line ConditionalExpression: no specifier is on neither list
                     if (named === undefined || scope?.allowed.has(named) !== true) {
-                        context.report({ messageId: 'viMock', node });
+                        context.report({
+                            data: { call, doubles: namesOf(context).doubles },
+                            messageId: 'viMock',
+                            node,
+                        });
                     }
                 },
                 Program(node: AstNode) {
                     if (scope?.banned !== undefined) {
                         context.report({
-                            data: { dir: scope.banned },
+                            data: { dir: scope.banned, inline: namesOf(context).inline },
                             messageId: 'bannedDir',
                             node,
                         });

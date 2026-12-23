@@ -18,10 +18,13 @@ import { isRecord } from '../../kit/project/json-shape.js';
 import { packagesLoadedFor } from '../../kit/project/loaded-packages.js';
 import { TEST_SECTION } from '../../kit/project/test-section.js';
 import { consumerRows, recommendedRules } from '../catalogue/manifest.js';
+import { BUN_SETTINGS, bunOnTests, loadedOnBun, onBun } from './bun.js';
 import { importRulesForSpecifications } from './import.js';
 import { vitestOnTests } from './vitest.js';
 
 type Lesson = Pick<ArchitectureRule, 'read' | 'why'>;
+
+export type TestPresetOptions = { runner?: 'bun' | 'vitest' };
 
 function taughtBy(name: string): Lesson {
     const row = rowNamed(consumerRows, name);
@@ -85,7 +88,7 @@ const SEAMS: readonly Seam[] = [
     },
     {
         fix: 'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
-        packages: ['jest', '@jest/*'],
+        packages: ['jest', '@jest/*', 'bun:test'],
         seam: 'runner',
     },
     {
@@ -140,7 +143,7 @@ function publishedFix(): string {
     return `import from "@jterrazz/test"; the published subpaths are ${published.length === 0 ? 'none' : published.join(', ')}`;
 }
 
-const LAYERS: ArchitectureRule[] = [
+const layersFor = (runner: TestPresetOptions['runner']): ArchitectureRule[] => [
     {
         ...taughtBy('no-test-to-test-import'),
         fix: 'under `specs/`, move what both read into the `__setup__/` of the lowest folder they share; under `src/`, into a `__tests__/<file>.fixtures.ts` for typed input data',
@@ -155,7 +158,7 @@ const LAYERS: ArchitectureRule[] = [
         name: 'fixtures-imported-by-tests-only',
         to: { path: String.raw`\.fixtures${SOURCE}` },
     },
-    ...SEAMS.map((seam) => secondRuntimeLaw(seam)),
+    ...SEAMS.map((seam) => secondRuntimeLaw(runner === 'bun' ? onBun(seam) : seam)),
     {
         ...taughtBy('no-unpublished-subpath'),
         fix: publishedFix(),
@@ -255,15 +258,17 @@ function loadedByName(section: Readonly<Record<string, unknown>>): string[] {
     });
 }
 
-export function testPreset(): Preset {
+export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Preset {
+    const runsOnBun = runner === 'bun';
+    const bunOverrides = runsOnBun ? [bunOnTests] : [];
     return {
         baseline: [TEST_SECTION],
-        layers: LAYERS,
+        layers: layersFor(runner),
         name: TEST_SECTION,
         names: NAMES,
         oxlint: {
             jsPlugins: ['@jterrazz/test/oxlint'],
-            overrides: [importRulesForSpecifications, vitestOnTests],
+            overrides: [importRulesForSpecifications, vitestOnTests, ...bunOverrides],
             rules: {
                 ...recommendedRules,
                 'jterrazz-typescript/comment-states-its-kind': [
@@ -271,6 +276,7 @@ export function testPreset(): Preset {
                     { openings: [...TEST_COMMENT_OPENINGS] },
                 ],
             },
+            ...(runsOnBun ? { settings: BUN_SETTINGS } : {}),
         },
         checker: {
             label: 'Test Conventions (@jterrazz/test)',
@@ -278,13 +284,15 @@ export function testPreset(): Preset {
         },
         derive: (root) => ({ projects: Object.fromEntries(derivedProjects(root)) }),
         entries: (section, root) => [...loadedByName(section), ...specificationModules(root)],
-        loadedPackages: packagesLoadedFor,
-        files: {
-            'vitest.config.ts': {
-                scope: 'unit',
-                text: "import { vitestConfig } from '@jterrazz/test/vitest';\n\nexport default await vitestConfig(import.meta.url);\n",
-            },
-        },
+        loadedPackages: runsOnBun ? loadedOnBun : packagesLoadedFor,
+        files: runsOnBun
+            ? {}
+            : {
+                  'vitest.config.ts': {
+                      scope: 'unit',
+                      text: "import { vitestConfig } from '@jterrazz/test/vitest';\n\nexport default await vitestConfig(import.meta.url);\n",
+                  },
+              },
         origins: [{ file: 'src/standard/standard.ts', settings: TEST_STANDARD }],
         package: '@jterrazz/test',
         settings: TEST_STANDARD,

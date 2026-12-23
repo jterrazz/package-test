@@ -26,19 +26,28 @@ function assertsHere(context: Context): boolean {
     );
 }
 
-type Bindings = { expects: Set<string>; namespaces: Set<string> };
+type Bindings = {
+    expects: Set<string>;
+    foreign: Set<string | undefined>;
+    namespaces: Set<string>;
+};
+
+// outside: the two runners whose `expect` a file can hold: vitest's by import, and bun's, by an import of `bun:test` or as the global `bun test` puts in scope.
+const RUNNERS: ReadonlySet<string | undefined> = new Set(['bun:test', 'vitest']);
+
+const GLOBAL_EXPECT = 'expect';
 
 function bindImport(node: AstNode, into: Bindings): void {
-    if (stringValue(child(node, 'source')) !== 'vitest') {
-        return;
-    }
+    const fromARunner = RUNNERS.has(stringValue(child(node, 'source')));
     for (const specifier of childList(node, 'specifiers')) {
         const local = identifierName(child(specifier, 'local'));
         // Stryker disable next-line ConditionalExpression: an import's local name is always read
         if (local === undefined) {
             continue;
         }
-        if (specifier.type === 'ImportNamespaceSpecifier') {
+        if (!fromARunner) {
+            into.foreign.add(local);
+        } else if (specifier.type === 'ImportNamespaceSpecifier') {
             into.namespaces.add(local);
         } else if (
             // Stryker disable next-line ConditionalExpression: only a named specifier names what it imports
@@ -50,19 +59,21 @@ function bindImport(node: AstNode, into: Bindings): void {
     }
 }
 
-function isVitestImport(init: AstNode | undefined): boolean {
+function isRunnerImport(init: AstNode | undefined): boolean {
     const imported = init?.type === 'AwaitExpression' ? child(init, 'argument') : init;
     return (
         // Stryker disable next-line ConditionalExpression: only an import expression has a source
-        imported?.type === 'ImportExpression' && stringValue(child(imported, 'source')) === 'vitest'
+        imported?.type === 'ImportExpression' && RUNNERS.has(stringValue(child(imported, 'source')))
     );
 }
 
 function bindDynamicImport(declarator: AstNode, into: Bindings): void {
-    if (!isVitestImport(child(declarator, 'init'))) {
+    const id = child(declarator, 'id');
+    if (!isRunnerImport(child(declarator, 'init'))) {
+        // invariant: a module that declares an `expect` of its own holds no global of that name.
+        into.foreign.add(identifierName(id));
         return;
     }
-    const id = child(declarator, 'id');
     // Stryker disable next-line OptionalChaining: a declarator always declares something
     if (id?.type === 'Identifier') {
         into.namespaces.add(identifierName(id) ?? '');
@@ -81,7 +92,8 @@ function isBoundExpect(callee: AstNode | undefined, bound: Bindings): boolean {
     const [root = '', member, ...rest] = (memberPath(callee) ?? identifierName(callee) ?? '').split(
         '.',
     );
-    return bound.expects.has(root)
+    const isGlobal = root === GLOBAL_EXPECT && !bound.foreign.has(root);
+    return bound.expects.has(root) || isGlobal
         ? rest.length === 0
         : bound.namespaces.has(root) && member === 'expect';
 }
@@ -93,7 +105,7 @@ export const noExpectOutsideATest = defineRule(
         docs: row,
         messages: {
             expectOutsideATest: {
-                found: "vitest's `expect()` called in a file under `specs/` that is no test",
+                found: "the runner's `expect()` called in a file under `specs/` that is no test",
                 fix: 'return what the module reads, and assert it in the test that calls it',
             },
         },
@@ -102,11 +114,16 @@ export const noExpectOutsideATest = defineRule(
     },
     {
         createOnce(context: Context): Visitor {
-            const bound: Bindings = { expects: new Set(), namespaces: new Set() };
+            const bound: Bindings = {
+                expects: new Set(),
+                foreign: new Set(),
+                namespaces: new Set(),
+            };
             return {
                 // Stryker disable BlockStatement,CallExpression: the bindings are a file's own, and the tester lints each case alone
                 before: () => {
                     bound.expects.clear();
+                    bound.foreign.clear();
                     bound.namespaces.clear();
                     return assertsHere(context);
                 },

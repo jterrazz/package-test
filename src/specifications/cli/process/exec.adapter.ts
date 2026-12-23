@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process';
-import { onTestFinished } from 'vitest';
 
 import {
     endGroup,
@@ -129,6 +128,7 @@ export class ExecAdapter implements CliPort {
 
     async exec(args: string, cwd: string, extraEnv?: CliEnv, input?: CliInput): Promise<CliOutput> {
         const env = buildEnv(extraEnv);
+        const { onTestFinished } = await import('vitest');
         // outside: a spawned child's three streams are pipes unless told otherwise.
         // hazard: `detached` gives the run its own process group: a grandchild still holding stdout dies with the shell, or 'close' never fires.
         const child = spawn(`${this.command} ${args}`, [], {

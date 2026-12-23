@@ -1,3 +1,4 @@
+import type { ArchitectureRule } from '@jterrazz/typescript/config';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -5,9 +6,15 @@ import { describe, expect, test } from 'vitest';
 
 import { SPECIFICATIONS } from '../../../kit/project/specifications.js';
 import { recommendedRules } from '../../catalogue/manifest.js';
+import { bunOnTests } from '../bun.js';
 import { importRulesForSpecifications } from '../import.js';
 import { presetSeamLawsApartFrom, TEST_COMMENT_OPENINGS, testPreset } from '../preset.js';
 import { vitestOnTests } from '../vitest.js';
+
+const lawNamed = (
+    preset: ReturnType<typeof testPreset>,
+    name: string,
+): ArchitectureRule | undefined => preset.layers?.find((layer) => layer.name === name);
 
 describe('preset', () => {
     test('testPreset — the test preset — hands on its standard as written — the defaults of the test section, beside the file they come from', () => {
@@ -80,6 +87,97 @@ describe('preset', () => {
         ]);
     });
 
+    test('testPreset — the test preset — on a project bun test runs, derives no vitest config and adds the override of bun’s test files', () => {
+        // Given - the preset a repository run by bun test lists
+        const preset = testPreset({ runner: 'bun' });
+
+        // Then - the same plugin, rules and checker, every vitest option kept, bun's override after them, and no editor file
+        expect([preset.oxlint, preset.checker?.label, preset.files]).toStrictEqual([
+            {
+                jsPlugins: ['@jterrazz/test/oxlint'],
+                overrides: [importRulesForSpecifications, vitestOnTests, bunOnTests],
+                rules: {
+                    ...recommendedRules,
+                    'jterrazz-typescript/comment-states-its-kind': [
+                        'error',
+                        { openings: [...TEST_COMMENT_OPENINGS] },
+                    ],
+                },
+                settings: { jterrazz: { runner: 'bun' } },
+            },
+            'Test Conventions (@jterrazz/test)',
+            {},
+        ]);
+    });
+
+    test('testPreset — the test preset — keeps test data out of the sources, and an import to the subpaths the package publishes', () => {
+        // Given - the preset a repository lists
+        const preset = testPreset();
+
+        // Then - each law states where it reads, what it refuses and the way out
+        const shared = lawNamed(preset, 'no-test-to-test-import');
+        const fixtures = lawNamed(preset, 'fixtures-imported-by-tests-only');
+        const unpublished = lawNamed(preset, 'no-unpublished-subpath');
+        expect([fixtures?.fix, fixtures?.from, fixtures?.to]).toStrictEqual([
+            'import it from a `*.test.ts` or a file under `__tests__/` only, or move what the file needs into a module of its own',
+            {
+                pathNot: String.raw`(?:(\.(test\.[cm]?[jt]sx?|spec\.[cm]?[jt]s)$)|((^|/)__tests__/))`,
+            },
+            { path: String.raw`\.fixtures\.[cm]?[jt]sx?$` },
+        ]);
+        expect(shared?.fix).toBe(
+            'under `specs/`, move what both read into the `__setup__/` of the lowest folder they share; under `src/`, into a `__tests__/<file>.fixtures.ts` for typed input data',
+        );
+        expect([unpublished?.from, unpublished?.to]).toStrictEqual([
+            {},
+            { couldNotResolve: true, path: '^@jterrazz/test/' },
+        ]);
+    });
+
+    test('testPreset — the test preset — a test file imports the runner of neither mode but its own: bun:test is refused on vitest, and bun:test, vitest and jest on bun, where the globals are the vocabulary', () => {
+        // Given - the runner law of each mode, and the browser-mode law on bun
+        const onBun = lawNamed(testPreset({ runner: 'bun' }), 'no-second-test-runtime-runner');
+        const onVitest = lawNamed(testPreset(), 'no-second-test-runtime-runner');
+        const browserMode = lawNamed(
+            testPreset({ runner: 'bun' }),
+            'no-second-test-runtime-browser-mode',
+        );
+
+        // Then - each law names its packages, and on bun no package is named by both
+        expect([onBun?.fix, onBun?.to, onVitest?.fix, onVitest?.to, browserMode?.to]).toStrictEqual(
+            [
+                '`bun test` puts `describe`, `test`, `expect` and `vi` in scope of a test file: write them with no import, since a `bun:test` import takes those globals away and no rule reads a call it brings',
+                {
+                    path: '(?:((^|/)node_modules/bun:test([./]|$)|^bun:test([./]|$))|((^|/)node_modules/vitest([./]|$)|^vitest([./]|$))|((^|/)node_modules/@vitest/[^/]*([./]|$)|^@vitest/[^/]*([./]|$))|((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$)))',
+                },
+                'vitest is the runner this vocabulary speaks: `test`, `expect` and `vi` come from it',
+                {
+                    path: '(?:((^|/)node_modules/jest([./]|$)|^jest([./]|$))|((^|/)node_modules/@jest/[^/]*([./]|$)|^@jest/[^/]*([./]|$))|((^|/)node_modules/bun:test([./]|$)|^bun:test([./]|$)))',
+                },
+                {
+                    path: '(?:((^|/)node_modules/vitest-browser-[^/]*([./]|$)|^vitest-browser-[^/]*([./]|$)))',
+                },
+            ],
+        );
+    });
+
+    test('testPreset — the test preset — holds a test file, and a test file alone, to importing no other test, whatever its runner', () => {
+        // Given - the test-to-test law of each mode
+        const name = 'no-test-to-test-import';
+
+        // Then - it reads from the test files and reaches the module tests, on vitest and on bun alike
+        const expected = {
+            from: { path: String.raw`\.(test\.[cm]?[jt]sx?|spec\.[cm]?[jt]s)$` },
+            to: { path: String.raw`\.test\.[cm]?[jt]sx?$` },
+        };
+        expect(
+            [testPreset(), testPreset({ runner: 'bun' })].map((preset) => {
+                const law = lawNamed(preset, name);
+                return { from: law?.from, to: law?.to };
+            }),
+        ).toStrictEqual([expected, expected]);
+    });
+
     test('testPreset — the test preset — derives the test projects of a tree for doctor to show', () => {
         // Given - a tree holding a module test and the api specs
         const root = mkdtempSync(join(tmpdir(), 'test-preset-'));
@@ -131,6 +229,24 @@ describe('preset', () => {
             ['specs/cli/cli.specification.ts'],
             ['appium', 'webdriverio', '@vitest/browser-playwright', 'playwright'],
             [],
+        ]);
+    });
+
+    test('testPreset — on bun the package that types the runner’s globals is loaded by name, after the peers of the projects, and on vitest it is not', () => {
+        // Given - a tree with a website folder, and a tree of module tests
+        const root = mkdtempSync(join(tmpdir(), 'test-preset-bun-loaded-'));
+        mkdirSync(join(root, 'specs/website'), { recursive: true });
+        const bare = mkdtempSync(join(tmpdir(), 'test-preset-bun-bare-'));
+
+        // Then - `bun-types` is loaded wherever the runner is bun, since the tsconfig names `bun-types/test-globals` and no module imports it
+        expect([
+            testPreset({ runner: 'bun' }).loadedPackages?.(root),
+            testPreset({ runner: 'bun' }).loadedPackages?.(bare),
+            testPreset().loadedPackages?.(root),
+        ]).toStrictEqual([
+            ['@vitest/browser-playwright', 'playwright', 'bun-types'],
+            ['bun-types'],
+            ['@vitest/browser-playwright', 'playwright'],
         ]);
     });
 

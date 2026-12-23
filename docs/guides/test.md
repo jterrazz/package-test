@@ -76,10 +76,10 @@ Each layer judges something the one below cannot see:
 
 | Layer                   | Where                                                                              | What it judges                                                           | Files |
 | ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----- |
-| Module tests            | `src/**/__tests__/*.test.ts`, in the folder of the module                          | one module, through its own exports, with nothing started                | 168   |
+| Module tests            | `src/**/__tests__/*.test.ts`, in the folder of the module                          | one module, through its own exports, with nothing started                | 172   |
 | Rule tests              | `lint/consumer/rules/<family>/__tests__/<rule>.test.ts`, in the folder of the rule | one rule: what it flags, what it leaves alone, and the message it prints | 57    |
-| The package's own specs | `specs/<specification>/`                                                           | the framework's own specifications, each met through its constructor     | 222   |
-| The lint specs          | `specs/lint/<rule>/`, on the lint specification                                    | the built plugins, checkers and preset end to end, over fixture trees    | 115   |
+| The package's own specs | `specs/<specification>/`                                                           | the framework's own specifications, each met through its constructor     | 223   |
+| The lint specs          | `specs/lint/<rule>/`, on the lint specification                                    | the built plugins, checkers and preset end to end, over fixture trees    | 116   |
 | Meta-tests              | `lint/self/catalogue/__tests__/*.test.ts`, `lint/self/corpus/__tests__/*.test.ts`  | the corpus itself: the catalogue, the matrix, the skill, the floor       | 26    |
 
 <!-- /GENERATED:layers -->
@@ -94,17 +94,17 @@ Some modules have no test beside them, for a good reason: a list of exports runs
 
 <!-- GENERATED:siblings. Do not edit by hand; run `npm run docs`. Source: lint/self/corpus/siblings.ts -->
 
-Today **156 modules** have no test of their own, and every one of them is claimed:
+Today **161 modules** have no test of their own, and every one of them is claimed:
 
 | Kind                                                      | Proven instead by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| composition root or barrel (22)                           | it wires and re-exports; what it publishes is held by the specs that install the packed package (`specs/cli/node/`, `specs/cli/tsc/`) and by every spec that imports the entry                                                                                                                                                                                                                                                                                                                                                                             |
-| type-only declaration (27)                                | it declares a shape and executes nothing; the compiler is its test, and the consumer module `specs/cli/tsc/__fixtures__/consumer/consumer.ts` holds, against the installed declarations, what the compiler must refuse                                                                                                                                                                                                                                                                                                                                     |
+| composition root or barrel (24)                           | it wires and re-exports; what it publishes is held by the specs that install the packed package (`specs/cli/node/`, `specs/cli/tsc/`) and by every spec that imports the entry                                                                                                                                                                                                                                                                                                                                                                             |
+| type-only declaration (28)                                | it declares a shape and executes nothing; the compiler is its test, and the consumer module `specs/cli/tsc/__fixtures__/consumer/consumer.ts` holds, against the installed declarations, what the compiler must refuse                                                                                                                                                                                                                                                                                                                                     |
 | constant data (18)                                        | it is a table, not a behaviour; every reader of it asserts on it (`preset.test.ts` for the artefact paths, `manifest.test.ts` for the manifests, `siblings.test.ts` for these kinds, `specification-matrix.test.ts` for the rows of the scenario vocabulary, `ambiguous.test.ts` for the landmarks a refusal offers, `messages.test.ts` and `refusal.test.ts` for the refusal sentences and their chapter, `stub.test.ts` for the stub kinds, `package-exports.test.ts` for the names of the spec subpaths, `architecture.test.ts` for the library owners) |
 | a module that runs only in a page (2)                     | it reads the `document` and `window` of the page it renders in, which node has none of (`no-simulated-dom` forbids a simulated one and `no-vitest-time-or-global-stub` a stubbed global), so `specs/component/`, run in a real browser under Vitest Browser Mode, is its proof                                                                                                                                                                                                                                                                             |
 | a specification module (22)                               | the specification is proven end to end by its own tree under `specs/<specification>/`, which is what the constructor exists to make possible                                                                                                                                                                                                                                                                                                                                                                                                               |
 | a result accessor (17)                                    | an accessor is what a terminal action hands back: it is exercised by every spec that asserts on a result                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| an adapter (12)                                           | an adapter, and what only an adapter reads, is proven through the specification that wires it: a probe that could only reach it directly is an integration spec under `specs/integration/services/` (the Test page)                                                                                                                                                                                                                                                                                                                                        |
+| an adapter (14)                                           | an adapter, and what only an adapter reads, is proven through the specification that wires it: a probe that could only reach it directly is an integration spec under `specs/integration/services/` (the Test page)                                                                                                                                                                                                                                                                                                                                        |
 | a bundled CLI entry (6)                                   | it is argument parsing over a module that has its own tests, and `specs/lint/` and `specs/cli/checker/` run the built binary end to end                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | a lint-layer module (14)                                  | the lint layer is proven by the rule tests beside each rule and by `specs/lint/`, which runs the real oxlint binary, the real checker and the toolchain's Architecture and Names passes over fixture trees on the lint specification                                                                                                                                                                                                                                                                                                                       |
 | a chain or runner internal (5)                            | it is reached through the chain, so its proof is the specification specs that drive the chain: a direct test would assert on a seam nothing else speaks to                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -156,9 +156,9 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `serve`           | n/a | n/a | 3   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `transform`       | n/a | n/a | 2   | n/a  | n/a         | 1       | n/a    | n/a       | n/a    |
 | `checkers`        | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `config`          | n/a | n/a | n/a | 1    | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `plugins`         | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `presets`         | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `config`          | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `plugins`         | n/a | n/a | n/a | 3    | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `presets`         | n/a | n/a | n/a | 3    | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `settings`        | n/a | n/a | n/a | 0    | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `external`        | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | n/a       | n/a    |
 | `app`             | n/a | n/a | n/a | n/a  | n/a         | n/a     | 1      | n/a       | n/a    |
@@ -183,10 +183,10 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.with()`      | 5   | 1   | 2   | n/a  | 1           | 1       | n/a    | n/a       | n/a    |
 | `.connect()`   | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.env()`       | n/a | n/a | 7   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.fixture()`   | n/a | n/a | 49  | 113  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.link()`      | n/a | n/a | 12  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.fixture()`   | n/a | n/a | 50  | 114  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.link()`      | n/a | n/a | 13  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.prepare()`   | n/a | n/a | 2   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.rules()`     | n/a | n/a | n/a | 2    | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.rules()`     | n/a | n/a | n/a | 3    | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.storage()`   | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | n/a       | n/a    |
 | `.viewport()`  | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | 2         | n/a    |
 | `.wrap()`      | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | 1         | n/a    |
@@ -201,8 +201,8 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.put()`     | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.delete()`  | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.trigger()` | n/a | 7   | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.exec()`    | n/a | n/a | 65  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.run()`     | n/a | n/a | 5   | 114  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.exec()`    | n/a | n/a | 66  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.run()`     | n/a | n/a | 5   | 115  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.call()`    | n/a | n/a | n/a | n/a  | 11          | n/a     | n/a    | n/a       | n/a    |
 | `.visit()`   | n/a | n/a | n/a | n/a  | n/a         | 24      | n/a    | n/a       | n/a    |
 | `.fetch()`   | n/a | n/a | n/a | n/a  | n/a         | 4       | n/a    | n/a       | n/a    |
@@ -274,15 +274,15 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.file()`         | 1   | n/a | 18  | 9    | 4           | n/a     | n/a    | n/a       | n/a    |
 | `.directory()`    | 1   | n/a | 4   | 6    | 1           | n/a     | n/a    | n/a       | n/a    |
 | `.tls`            | 6   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.stdout`         | n/a | n/a | 43  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.stdout`         | n/a | n/a | 44  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.stderr`         | n/a | n/a | 15  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.exitCode`       | n/a | n/a | 49  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.exitCode`       | n/a | n/a | 50  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.json`           | n/a | n/a | 6   | n/a  | n/a         | 2       | n/a    | n/a       | n/a    |
 | `.filesystem`     | n/a | n/a | 2   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.container()`    | n/a | n/a | 3   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.containerIds`   | n/a | n/a | 1   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.requests`       | n/a | n/a | 1   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.report`         | n/a | n/a | n/a | 113  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.report`         | n/a | n/a | n/a | 114  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.value`          | n/a | n/a | n/a | n/a  | 9           | n/a     | n/a    | n/a       | n/a    |
 | `.error`          | n/a | n/a | n/a | n/a  | 7           | n/a     | n/a    | n/a       | n/a    |
 | `.tree`           | n/a | n/a | n/a | n/a  | n/a         | 5       | n/a    | 6         | n/a    |
@@ -321,7 +321,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 
 | Capability    | api | job | cli | lint | integration | website | mobile | component | module |
 | ------------- | --- | --- | --- | ---- | ----------- | ------- | ------ | --------- | ------ |
-| `clock()`     | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 17     |
+| `clock()`     | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 18     |
 | `intercept()` | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 1      |
 | `mockOf()`    | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 1      |
 | `match.*`     | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 8      |

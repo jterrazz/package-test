@@ -110,15 +110,19 @@ function mergedText(
     return `${beforeDescribe}describe('${subject.named}', () => {\n${grouped.trim()}\n});`;
 }
 
+const RUNNERS: ReadonlySet<string> = new Set(['bun:test', 'vitest']);
+
 function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
-    const vitest = statements.find(
+    const runner = statements.find(
         (statement) =>
-            // Stryker disable next-line ConditionalExpression: only an import names vitest as its source
+            // Stryker disable next-line ConditionalExpression: only an import names a runner as its source
             statement.type === 'ImportDeclaration' &&
-            stringValue(child(statement, 'source')) === 'vitest',
+            RUNNERS.has(stringValue(child(statement, 'source')) ?? ''),
     );
-    const specifiers = childList(vitest, 'specifiers');
+    const specifiers = childList(runner, 'specifiers');
+    // invariant: a file that imports no runner holds `test` as a global, and `describe` is the global beside it: an import written here would take a file of `bun test` its globals away.
     if (
+        runner === undefined ||
         specifiers.some((specifier) => identifierName(child(specifier, 'imported')) === 'describe')
     ) {
         return undefined;
@@ -128,12 +132,13 @@ function importDescribe(fixer: Fixer, statements: AstNode[]): Fix | undefined {
         return fixer.insertTextBeforeRange([nodeStart(first), nodeStart(first)], 'describe, ');
     }
     const [top] = statements;
+    const source = stringValue(child(runner, 'source'));
     // Stryker disable next-line ConditionalExpression: a file with a test to wrap has a first statement
     return top === undefined
         ? undefined
         : fixer.insertTextBeforeRange(
               [nodeStart(top), nodeStart(top)],
-              "import { describe } from 'vitest';\n",
+              `import { describe } from '${String(source)}';\n`,
           );
 }
 

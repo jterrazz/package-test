@@ -39,11 +39,11 @@ ruleTester().run('one-describe-per-file', oneDescribePerFile, {
             output: "import { describe, test } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\ntest('b', () => {});\n});",
         },
         {
-            name: 'A file with no vitest import gets one line of its own.',
+            name: 'A file that imports no runner holds its tests as globals, as bun test gives them, so the describe is the global too and no import is written.',
             code: "test('a', () => {});",
             errors: [{ column: 0, line: 1, messageId: 'noDescribe' }],
             filename: SPEC,
-            output: "import { describe } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+            output: "describe('pagination', () => {\ntest('a', () => {});\n});",
         },
         {
             name: 'A title that is not the aspect is reported, never renamed: no title of an author is rewritten.',
@@ -219,6 +219,20 @@ ruleTester().run('one-describe-per-file', oneDescribePerFile, {
             errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
             filename: SPEC,
             output: "import { describe, test } from 'vitest';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+        },
+        {
+            name: 'A file run by bun test takes describe from bun:test, the module it takes its tests from.',
+            code: "import { expect, test } from 'bun:test';\ntest('a', () => {});",
+            errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
+            filename: SPEC,
+            output: "import { describe, expect, test } from 'bun:test';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
+        },
+        {
+            name: 'A namespace import of bun:test gets a named import of its own from bun:test.',
+            code: "import * as bun from 'bun:test';\ntest('a', () => {});",
+            errors: [{ column: 0, line: 2, messageId: 'noDescribe' }],
+            filename: SPEC,
+            output: "import { describe } from 'bun:test';\nimport * as bun from 'bun:test';\ndescribe('pagination', () => {\ntest('a', () => {});\n});",
         },
         {
             name: 'A namespace import of vitest gets a named import of its own.',

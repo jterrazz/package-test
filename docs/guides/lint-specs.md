@@ -161,6 +161,8 @@ ruleTester().run('no-sleep', noSleep, {
 
 **Columns start at 0 here, and at 1 in a report.** Each keeps the convention of its tool, so the finding above is `:1:26` in a lint spec.
 
+**It needs Vitest.** Under `bun test`, `ruleTester()` refuses to start: oxlint's `RuleTester` reads code on Node only. Test your rules from a project run by Vitest.
+
 ## Test a pack of test rules
 
 A package whose rules must run inside another project's vitest can prove it so. Start a nested `vitest` over a sample project with a [CLI spec](cli-specs.md). Give that project a reporter that prints one line per finding, and compare the output whole.
