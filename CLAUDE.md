@@ -1,5 +1,8 @@
 # Agent brief: `@jterrazz/test`
 
+**Read [the constitution](CONSTITUTION.md) first.** It says what the maintainer expects of this project, and it wins
+over the code and every other page. Never edit it: when a task goes against it, stop and ask.
+
 A declarative testing framework for HTTP APIs, background jobs, CLIs, rendered websites, native mobile apps and the rules a project ships, plus the oxlint plugin and checker that enforce its conventions. This file **routes**; it never restates what the corpus already says.
 
 ## Mental model
