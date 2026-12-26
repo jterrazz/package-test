@@ -95,10 +95,10 @@ test('serves robots.txt as plain text', async () => {
 
 Another method goes in an option: `.fetch(path, { method: 'POST' })`, or `DELETE`, `HEAD`, `OPTIONS`, `PATCH`, `PUT`.
 
-**`.visit(path, scenario?)`** opens the page in Chromium. Each visit gets a fresh browser context. It needs Playwright:
+**`.visit(path, scenario?)`** opens the page in Chromium Headless Shell. Each visit gets a fresh browser context. Install Playwright and the shell once.
 
 ```bash
-npm install -D playwright && npx playwright install chromium
+npm install -D playwright && npx playwright install --only-shell chromium
 ```
 
 CI needs the browser too. The shared Check workflow of [studio-actions](https://github.com/jterrazz/studio-actions) installs it, and keeps it cached, when you pass `browsers: true`.
