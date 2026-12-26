@@ -52,12 +52,13 @@ describe('subpaths', () => {
             .fixture(directory('./__fixtures__/consumer/'))
             .exec('eager.mjs');
 
-        // Then - the network double's library, the browser and the device driver stay behind their adapters' lazy imports
+        // Then - the network double's library, the browser and the device driver stay behind their adapters' lazy imports; rolldown is the small runtime vite's own module runner imports
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
             @jterrazz/typescript
             chai
             expect-type
+            rolldown
             tinybench
             vite
             vitest
