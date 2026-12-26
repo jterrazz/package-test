@@ -16,7 +16,7 @@ import { closingOf } from '../../kit/project/source-scan.js';
 import { suppressedLines } from '../../kit/project/suppression.js';
 import { findSpecsRoots, isWithin, listFiles } from '../../kit/project/tree.js';
 import type { Spotted } from './checker.js';
-import { sourceCopiedBy } from './ground-shared-or-inline.copies.js';
+import { copySourceIn } from './ground-shared-or-inline.copies.js';
 import {
     INLINE_CAPS,
     isFrozen,
@@ -181,12 +181,13 @@ function singleUseFiles(rootDir: string): SingleUse[] {
     for (const reference of references) {
         byTarget.set(reference.target, [...(byTarget.get(reference.target) ?? []), reference]);
     }
+    const sourceCopiedBy = copySourceIn(rootDir);
     const single: SingleUse[] = [];
     for (const [target, named] of byTarget) {
         const only = oneTestReads(named);
         const shared = namedOutside.some((path) => path === target || isWithin(path, target));
         if (only !== undefined && !shared && inlinable(only, target)) {
-            const copy = sourceCopiedBy(rootDir, target);
+            const copy = sourceCopiedBy(target);
             // Stryker disable next-line ConditionalExpression: a key holding undefined reads as no copy to every reader
             const copied = copy === undefined ? {} : { copyOf: copy };
             single.push({
@@ -212,7 +213,8 @@ function inPlaceForm(reference: Reference): string {
 }
 
 export function checkGroundSharedOrInline(rootDir: string): Spotted[] {
-    const single = singleUseFiles(rootDir).map(({ copyOf, reference, target }) => ({
+    const uses = singleUseFiles(rootDir);
+    const single = uses.map(({ copyOf, reference, target }) => ({
         column: reference.column,
         path: relative(rootDir, reference.file),
         line: reference.line,
@@ -223,7 +225,7 @@ export function checkGroundSharedOrInline(rootDir: string): Spotted[] {
         found: `${relative(isWithin(rootDir, target) ? rootDir : dirname(rootDir), target)}, ${copyOf === undefined ? '' : `a byte copy of ${relative(rootDir, copyOf)}, `}read by this test alone`,
         rule: 'ground-shared-or-inline' as const,
     }));
-    const inlined = new Set(singleUseFiles(rootDir).map(({ target }) => relative(rootDir, target)));
+    const inlined = new Set(uses.map(({ target }) => relative(rootDir, target)));
     return [
         ...single,
         ...oversizedValues(rootDir).map((oversized) => capFinding(rootDir, oversized)),

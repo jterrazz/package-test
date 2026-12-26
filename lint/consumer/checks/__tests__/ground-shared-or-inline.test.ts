@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
 import { checkGroundSharedOrInline, fixGroundSharedOrInline } from '../ground-shared-or-inline.js';
@@ -24,12 +24,16 @@ function findingsIn(files: Record<string, string>): string[] {
 }
 
 describe('ground-shared-or-inline', () => {
-    test('a ground file one test alone reads is to be written in place', () => {
+    test('a ground file one test alone reads is to be written in place', async () => {
         // Given - a spec whose one test compares against an expected file
+        const copies = await import('../ground-shared-or-inline.copies.js');
+        using lookup = vi.spyOn(copies, 'copySourceIn');
+
         // Then - the file is named at the call, with the form it takes in place
         expect(
             findingsIn({ ...EXPECTED, [SPEC]: testReading("file('./__expected__/users.json')") }),
         ).toStrictEqual(READ_ALONE);
+        expect(lookup).toHaveBeenCalledOnce();
     });
 
     test("a module test's golden inside its __tests__/ is judged as a spec's, and one beside a module test of the old layout is not this rule's", () => {
