@@ -1,3 +1,4 @@
+import { blankComments } from '@jterrazz/typescript/rules';
 import { relative } from 'node:path';
 
 import { isNodeTestFileName } from '../../kit/project/role.js';
@@ -9,7 +10,7 @@ import {
 } from '../../kit/project/spec-model.js';
 import type { SpecModel } from '../../kit/project/spec-model.js';
 import { suppressedLines } from '../../kit/project/suppression.js';
-import { lineAt, listFiles, readSource, readText } from '../../kit/project/tree.js';
+import { lineAt, listFiles, readText } from '../../kit/project/tree.js';
 import type { Spotted } from './checker.js';
 
 // invariant: the object is read when the call hangs off a plain name: `local.seed(...)`, never `api.with({}).seed(...)`.
@@ -48,11 +49,20 @@ function misnamed(
     return null;
 }
 
-function checkTestFile(testFile: string, model: SpecModel, rootDir: string): Spotted[] {
-    const text = readSource(testFile);
+function checkTestFile(
+    testFile: string,
+    enforced: ReadonlyMap<string, SpecModel>,
+    rootDir: string,
+): Spotted[] {
+    const raw = readText(testFile);
+    const text = blankComments(raw);
+    const model = onlyApplicable(testFile, text, enforced);
+    if (model === undefined) {
+        return [];
+    }
     const count = model.sqlDatabaseCount ?? 0;
     const locals = new Set(runnerBindings(text).map(({ local }) => local));
-    const suppressed = suppressedLines(readText(testFile), 'database-named-only-when-several');
+    const suppressed = suppressedLines(raw, 'database-named-only-when-several');
     const violations: Spotted[] = [];
     for (const match of text.matchAll(SEED_OR_TABLE)) {
         // Stryker disable next-line StringLiteral: a call match always carries its verb
@@ -81,8 +91,10 @@ export function checkDatabaseNamedOnlyWhenSeveral(rootDir: string): Spotted[] {
         rootDir,
         ({ sqlDatabaseCount }) => (sqlDatabaseCount ?? 0) >= 1,
     );
-    return listFiles(rootDir, isNodeTestFileName).flatMap((testFile) => {
-        const model = onlyApplicable(testFile, readSource(testFile), enforced);
-        return model === undefined ? [] : checkTestFile(testFile, model, rootDir);
-    });
+    if (enforced.size === 0) {
+        return [];
+    }
+    return listFiles(rootDir, isNodeTestFileName).flatMap((testFile) =>
+        checkTestFile(testFile, enforced, rootDir),
+    );
 }
