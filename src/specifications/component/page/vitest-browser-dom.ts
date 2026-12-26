@@ -239,7 +239,7 @@ export function componentVerbs(surface: MountedSurface): ComponentVisitor {
 }
 
 export async function ariaTree(): Promise<string> {
-    return await commands.ariaTree();
+    return await commands.ariaTree(Math.floor(remainingBudget() ?? 0));
 }
 
 export async function readGolden(name: string): Promise<null | string> {
