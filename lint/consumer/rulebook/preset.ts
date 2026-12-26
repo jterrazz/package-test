@@ -8,8 +8,8 @@ import {
     SPECIAL_FOLDERS,
     whyOf,
 } from '@jterrazz/typescript/rules';
-import { createRequire } from 'node:module';
 import { posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import STANDARD from '../../../src/standard/standard.js';
 import { CATALOGUE_CHAPTER } from '../../kit/catalogue/chapter.js';
@@ -280,7 +280,7 @@ export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Prese
         },
         checker: {
             label: 'Test Conventions (@jterrazz/test)',
-            module: createRequire(import.meta.url).resolve('#checker'),
+            module: fileURLToPath(import.meta.resolve('#checker')),
         },
         derive: (root) => ({ projects: Object.fromEntries(derivedProjects(root)) }),
         entries: (section, root) => [...loadedByName(section), ...specificationModules(root)],

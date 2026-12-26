@@ -146,7 +146,7 @@ export class AppiumAdapter implements DevicePort {
                 return null;
             }
             const isTarget = index === chain.length - 1;
-            if ((await matches.length) > 1 && (!anyTarget || !isTarget)) {
+            if (matches.length > 1 && (!anyTarget || !isTarget)) {
                 throw ambiguousScreenElementError({
                     target: level,
                     matches: await captureMatches(matches),

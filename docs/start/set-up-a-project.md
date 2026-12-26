@@ -57,7 +57,7 @@ read: docs/start/set-up-a-project.md#what-to-install
 ### Versions that move together
 
 - **Playwright has one version for the whole project.** This package asks for the exact version it is tested on. Two versions on one machine each need their own Chromium, and `typescript doctor` names the one that is missing.
-- **The browser provider follows vitest.** `@vitest/browser-playwright` requires `vitest` at exactly its own version. Upgrade both in one command: `npm install -D vitest@5.0.5 @vitest/browser-playwright@5.0.5`. When they differ, `component()` names both.
+- **The browser provider follows vitest.** `@vitest/browser-playwright` requires `vitest` at exactly its own version. Upgrade both in one command: `npm install -D vitest@5.1.2 @vitest/browser-playwright@5.1.2`. When they differ, `component()` names both.
 - **Vite is `^6.4 || ^7 || ^8`** for a component test.
 - **A Playwright major can reword a page outline.** Every committed `.aria.yaml` file then moves with it, in one `TEST_UPDATE=1` run.
 - **The vitest floor of 5.0.4 is there for `msw` 3.** It is the first vitest whose mocker accepts that version. Under an older one, two copies of `msw` land in `node_modules` and a component test finds the wrong one.

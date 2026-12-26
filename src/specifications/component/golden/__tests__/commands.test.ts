@@ -81,6 +81,35 @@ describe('COMPONENT_COMMANDS', () => {
         );
     });
 
+    test('ariaTree — the body of the tester frame — is read within the budget the page handed, a second short of it', async () => {
+        // Given - a context whose tester frame answers with the options its snapshot was asked with
+        const context = {
+            frame: async () =>
+                await Promise.resolve({
+                    locator: (selector: string) => ({
+                        ariaSnapshot: async (options: object) =>
+                            await Promise.resolve(`${selector} ${JSON.stringify(options)}`),
+                    }),
+                }),
+        };
+        const treeWithin = async (timeout: number): Promise<string> =>
+            await COMPONENT_COMMANDS.ariaTree(
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a command context is vitest's to build; the test hands the frame this command reads
+                context as unknown as BrowserCommandContext,
+                timeout,
+            );
+
+        // When - the page asks for the tree with two minutes left, past Playwright's own 30 s, then with 0.4 s, then with no deadline
+        const trees = [await treeWithin(120_000), await treeWithin(400), await treeWithin(0)];
+
+        // Then - each wait is the budget's, never Playwright's default
+        expect(trees).toStrictEqual([
+            'body {"timeout":119000}',
+            'body {"timeout":1}',
+            'body {"timeout":0}',
+        ]);
+    });
+
     test('pointerDrag — a selector from the page — drags with the page mouse over the tester frame, its wait ending a second before the budget the page handed', async () => {
         // Given - a context whose tester frame holds a 100-pixel box at the origin, recording what is done to it
         const calls: string[] = [];

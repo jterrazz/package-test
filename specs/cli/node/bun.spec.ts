@@ -68,4 +68,25 @@ describe('bun', () => {
             (pass) clock under bun test > run with no instant freezes the real one
         `);
     });
+
+    test('under Vitest on Bun the helpers built on Vitest work, and the clock holds Vitest’s timers', async (context) => {
+        skippedWithoutBun(context);
+
+        // Given - a consumer's project run by Vitest on Bun, in each pool, from the installed tarball
+        const result = await cli
+            .link('@jterrazz/test', packed())
+            .link('oxlint')
+            .link('vitest')
+            .fixture(directory('./__fixtures__/vitest-on-bun/'))
+            .exec('run.mjs');
+
+        // Then - the runner is read off Vitest's worker and never off the runtime, so nothing is refused
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toMatch(`
+            bun 1.4.5+a7733435c
+            forks: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
+            threads: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
+            vmThreads: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
+        `);
+    });
 });
