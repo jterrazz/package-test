@@ -1,5 +1,6 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
 import { checkNoUnusedGround } from '../no-unused-ground.js';
@@ -30,6 +31,53 @@ function findingsIn(files: Record<string, string>, under = ''): string[] {
 }
 
 describe('checkNoUnusedGround', () => {
+    test('a domain and its pools read each module once and notice an edit on the next pass', async () => {
+        // Given - the same tests stand on local ground and share two pools
+        const files = Object.fromEntries(
+            Array.from({ length: 20 }, (_, i) => [
+                `specs/api/case-${String(i)}.test.ts`,
+                "file('../__fixtures__/used.txt'); file('../__seeds__/used.sql');",
+            ]),
+        );
+        const root = packageWith({
+            ...files,
+            'specs/__fixtures__/used.txt': '',
+            'specs/__seeds__/used.sql': '',
+            'specs/api/__expected__/answer.txt': '',
+        });
+        using parsed = vi.spyOn(
+            await import('../../../kit/project/module-parser.js'),
+            'parseProgram',
+        );
+        using listed = vi.spyOn(await import('../../../kit/project/tree.js'), 'listReaders');
+
+        // When - a test starts naming the only unused file
+        const first = checkNoUnusedGround(root);
+        writeFileSync(join(root, 'specs/api/case-0.test.ts'), "file('./__expected__/answer.txt');");
+        const second = checkNoUnusedGround(root);
+
+        // Then - each pass parses the twenty files once and keeps only its own findings
+        expect(first.map(({ path }) => path)).toStrictEqual(['specs/api/__expected__/answer.txt']);
+        expect(second).toStrictEqual([]);
+        expect(parsed).toHaveBeenCalledTimes(40);
+        expect(listed).toHaveBeenCalledTimes(2);
+    });
+
+    test('a module test names its own file while a nearby note cannot vouch for a fixture', () => {
+        // Given - a test outside specs and an unrelated plain text file beside it
+        const files = {
+            'src/api/__tests__/__fixtures__/used.txt': '',
+            'src/api/__tests__/__fixtures__/dead.txt': '',
+            'src/api/__tests__/one.test.ts': "file('./__fixtures__/used.txt');",
+            'src/api/__tests__/notes.txt': "file('./__fixtures__/dead.txt');",
+        };
+
+        // Then - only the test counts, with its path relative to the test folder
+        expect(findingsIn(files, 'specs')).toStrictEqual([
+            '../src/api/__tests__/__fixtures__/dead.txt: __fixtures__/dead.txt, which no test of __tests__ names — delete __fixtures__/dead.txt, or name it from the test that stands on it',
+        ]);
+    });
+
     test.each([
         ['a fixture call', "api.fixture(directory('./__fixtures__/app/'));\n"],
         ['a path inside the entry', "const command = 'node ./__fixtures__/app/index.txt';\n"],
