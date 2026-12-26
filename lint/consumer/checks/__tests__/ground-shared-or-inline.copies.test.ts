@@ -1,11 +1,32 @@
-import { rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
-import { copySourceIn } from '../ground-shared-or-inline.copies.js';
+import { copySourceIn, sourcesBySize } from '../ground-shared-or-inline.copies.js';
 
-describe('copySourceIn', () => {
+describe('ground-shared-or-inline.copies', () => {
+    test('each byte length holds exactly its source paths in tree order', () => {
+        // Given - two five-byte sources, a shorter source and a golden of the same size
+        const root = packageWith({
+            'docs/drink.md': 'latte',
+            'docs/place.md': 'café',
+            'docs/short.md': 'x',
+            'specs/api/__expected__/drink.md': 'latte',
+        });
+        const docs = join(root, 'docs');
+        const fiveBytes = readdirSync(docs)
+            .filter((name) => name !== 'short.md')
+            .map((name) => join(docs, name));
+
+        // When - a checker lists candidate sources
+        const sources = sourcesBySize(root);
+
+        // Then - only the files of the requested byte size are candidates, in encounter order
+        expect(sources.get(5)).toStrictEqual(fiveBytes);
+        expect(sources.get(1)).toStrictEqual([join(docs, 'short.md')]);
+    });
+
     test('an unreadable source cannot vouch for a copy at either lookup step', () => {
         // Given - a missing link and an ordinary file with the same bytes as the golden
         const root = packageWith({

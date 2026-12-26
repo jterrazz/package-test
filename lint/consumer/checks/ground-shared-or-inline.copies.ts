@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 
 import { listFiles } from '../../kit/project/tree.js';
 
-function sourcesBySize(rootDir: string): Map<number, string[]> {
+export function sourcesBySize(rootDir: string): Map<number, string[]> {
     const sources = new Map<number, string[]>();
     for (const path of listFiles(rootDir, () => true)) {
         let size: number;
