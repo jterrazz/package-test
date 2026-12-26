@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
@@ -31,36 +31,81 @@ function findingsIn(files: Record<string, string>, under = ''): string[] {
 }
 
 describe('checkNoUnusedGround', () => {
-    test('a reader shared by a domain and two pools is parsed once per check', async () => {
-        // Given - a local fixture, a pool entry with the same prefix and a shared golden
-        const reader = 'specs/api/users.spec.ts';
+    test('a path inside a fixture still names it under a relative checker root', () => {
+        // Given - the reader names a child of app, leaving its sibling unused
         const root = packageWith({
-            'specs/__expected__/output.txt': 'ok',
-            'specs/__fixtures__/app/index.txt': 'a',
-            'specs/__fixtures__/apple/index.txt': 'b',
-            'specs/api/__fixtures__/app/index.txt': 'c',
-            [reader]: [
-                "file('../__expected__/output.txt');",
-                "file('../__fixtures__/apple/index.txt');",
-                "file('./__fixtures__/app/index.txt');",
-            ].join('\n'),
+            ...DEAD,
+            'specs/api/users.spec.ts': "file('./__fixtures__/app/index.txt');",
         });
-        const parser = await import('../../../kit/project/module-parser.js');
-        const parsed = vi.spyOn(parser, 'parseProgram');
 
-        // When - the reader changes between checks
-        const before = checkNoUnusedGround(root);
-        writeFileSync(join(root, reader), "file('../__fixtures__/app/index.txt');");
-        const after = checkNoUnusedGround(root);
+        // Then - containment resolves the reader and the fixture against the same base
+        const unused = checkNoUnusedGround(relative(process.cwd(), root));
+        expect(unused.map(({ path }) => path)).toStrictEqual(['specs/api/__fixtures__/dead.json']);
+    });
 
-        // Then - each check reads its own paths once and keeps the local and pooled entries apart
-        expect(before.map(({ path }) => path)).toStrictEqual(['specs/__fixtures__/app']);
-        expect(after.map(({ path }) => path).toSorted()).toStrictEqual([
-            'specs/__expected__/output.txt',
-            'specs/__fixtures__/apple',
-            'specs/api/__fixtures__/app',
+    test('only paths inside ground entries need a containment check', async () => {
+        // Given - a command and an unrelated filename beside two fixture entries
+        const root = packageWith({
+            ...DEAD,
+            'specs/api/users.spec.ts':
+                "run('node ./__fixtures__/app/index.txt'); file('note.txt');",
+        });
+        using within = vi.spyOn(await import('../../../kit/project/tree.js'), 'isWithin');
+
+        // When - each word resolves from the spec and from the project root
+        const unused = checkNoUnusedGround(root);
+
+        // Then - only the two paths into app need checking, irrespective of the other entries
+        expect(unused.map(({ path }) => path)).toStrictEqual(['specs/api/__fixtures__/dead.json']);
+        expect(within).toHaveBeenCalledTimes(2);
+        expect(within.mock.calls.every(([entry]) => basename(entry) === 'app')).toBe(true);
+    });
+
+    test('a domain and its pools read each module once and notice an edit on the next pass', async () => {
+        // Given - the same tests stand on local ground and share two pools
+        const files = Object.fromEntries(
+            Array.from({ length: 20 }, (_, i) => [
+                `specs/api/case-${String(i)}.test.ts`,
+                "file('../__fixtures__/used.txt'); file('../__seeds__/used.sql');",
+            ]),
+        );
+        const root = packageWith({
+            ...files,
+            'specs/__fixtures__/used.txt': '',
+            'specs/__seeds__/used.sql': '',
+            'specs/api/__expected__/answer.txt': '',
+        });
+        using parsed = vi.spyOn(
+            await import('../../../kit/project/module-parser.js'),
+            'parseProgram',
+        );
+        using listed = vi.spyOn(await import('../../../kit/project/tree.js'), 'listReaders');
+
+        // When - a test starts naming the only unused file
+        const first = checkNoUnusedGround(root);
+        writeFileSync(join(root, 'specs/api/case-0.test.ts'), "file('./__expected__/answer.txt');");
+        const second = checkNoUnusedGround(root);
+
+        // Then - each pass parses the twenty files once and keeps only its own findings
+        expect(first.map(({ path }) => path)).toStrictEqual(['specs/api/__expected__/answer.txt']);
+        expect(second).toStrictEqual([]);
+        expect(parsed).toHaveBeenCalledTimes(40);
+        expect(listed).toHaveBeenCalledTimes(2);
+    });
+
+    test('a module test names its own file while a nearby note cannot vouch for a fixture', () => {
+        // Given - a test outside specs and an unrelated plain text file beside it
+        const files = {
+            'src/api/__tests__/__fixtures__/used.txt': '',
+            'src/api/__tests__/__fixtures__/dead.txt': '',
+            'src/api/__tests__/one.test.ts': "file('./__fixtures__/used.txt');",
+            'src/api/__tests__/notes.txt': "file('./__fixtures__/dead.txt');",
+        };
+
+        // Then - only the test counts, with its path relative to the test folder
+        expect(findingsIn(files, 'specs')).toStrictEqual([
+            '../src/api/__tests__/__fixtures__/dead.txt: __fixtures__/dead.txt, which no test of __tests__ names — delete __fixtures__/dead.txt, or name it from the test that stands on it',
         ]);
-        expect(parsed).toHaveBeenCalledTimes(2);
     });
 
     test.each([
