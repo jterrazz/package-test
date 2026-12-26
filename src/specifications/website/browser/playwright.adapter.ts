@@ -23,7 +23,7 @@ async function launchChromium(): Promise<Browser> {
     } catch {
         throw new Error(
             refusal('seam-is-an-optional-peer', {
-                fix: 'npm install -D playwright && npx playwright install chromium',
+                fix: 'npm install -D playwright && npx playwright install --only-shell chromium',
                 found: '.visit() requires `playwright`, and it is not installed',
             }),
         );

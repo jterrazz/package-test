@@ -16,8 +16,8 @@ Then install what the subject needs. Each row is loaded the first time a test as
 
 | To test                | Install                                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| A website              | `playwright`, then `npx playwright install chromium` once                                                         |
-| A component            | `playwright` and its chromium, `@vitest/browser-playwright`, `vitest-browser-react`, `vite`, `react`, `react-dom` |
+| A website              | `playwright`, then `npx playwright install --only-shell chromium` once                                            |
+| A component            | The same setup as the website, `@vitest/browser-playwright`, `vitest-browser-react`, `vite`, `react`, `react-dom` |
 | A mobile screen        | `appium`, `webdriverio`, then `npx appium driver install xcuitest`                                                |
 | With `postgres()`      | `testcontainers`, `pg`, and a running Docker                                                                      |
 | With `redis()`         | `testcontainers`, `redis`, and a running Docker                                                                   |
@@ -57,6 +57,7 @@ read: docs/start/set-up-a-project.md#what-to-install
 ### Versions that move together
 
 - **Playwright has one version for the whole project.** This package asks for the exact version it is tested on. Two versions on one machine each need their own Chromium, and `typescript doctor` names the one that is missing.
+- **The default headless tests need only the shell.** Run `npx playwright install chromium` instead if you also need a visible browser, the full Chromium channel or the browser checks in `typescript doctor`.
 - **The browser provider follows vitest.** `@vitest/browser-playwright` requires `vitest` at exactly its own version. Upgrade both in one command: `npm install -D vitest@5.1.2 @vitest/browser-playwright@5.1.2`. When they differ, `component()` names both.
 - **Vite is `^6.4 || ^7 || ^8`** for a component test.
 - **A Playwright major can reword a page outline.** Every committed `.aria.yaml` file then moves with it, in one `TEST_UPDATE=1` run.

@@ -24,7 +24,7 @@ Nine vitest projects run here, one per kind. All of them need a build first. Bey
 | `website`     | The website kind                               | Chromium                                  |
 | `component`   | Mounted components                             | Chromium                                  |
 
-`npx playwright install chromium` installs the browser once. `npm test` runs everything, so it needs Docker and Chromium. With Docker stopped, `api`, `job` and `integration` fail, as they should.
+`npx playwright install --only-shell chromium` installs Chromium Headless Shell for the website and component projects. `npm test` runs everything, so it needs Docker and Chromium. With Docker stopped, `api`, `job` and `integration` fail, as they should.
 
 `make test-mobile` runs the mobile specs on a real simulator. CI has none, so run it by hand before a release that changed the mobile kind. The stand-in proves the protocol, and only the simulator proves that the stand-in tells the truth.
 
