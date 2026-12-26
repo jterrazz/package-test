@@ -1,5 +1,6 @@
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
 import { checkNoUnusedGround } from '../no-unused-ground.js';
@@ -30,6 +31,38 @@ function findingsIn(files: Record<string, string>, under = ''): string[] {
 }
 
 describe('checkNoUnusedGround', () => {
+    test('a reader shared by a domain and two pools is parsed once per check', async () => {
+        // Given - a local fixture, a pool entry with the same prefix and a shared golden
+        const reader = 'specs/api/users.spec.ts';
+        const root = packageWith({
+            'specs/__expected__/output.txt': 'ok',
+            'specs/__fixtures__/app/index.txt': 'a',
+            'specs/__fixtures__/apple/index.txt': 'b',
+            'specs/api/__fixtures__/app/index.txt': 'c',
+            [reader]: [
+                "file('../__expected__/output.txt');",
+                "file('../__fixtures__/apple/index.txt');",
+                "file('./__fixtures__/app/index.txt');",
+            ].join('\n'),
+        });
+        const parser = await import('../../../kit/project/module-parser.js');
+        const parsed = vi.spyOn(parser, 'parseProgram');
+
+        // When - the reader changes between checks
+        const before = checkNoUnusedGround(root);
+        writeFileSync(join(root, reader), "file('../__fixtures__/app/index.txt');");
+        const after = checkNoUnusedGround(root);
+
+        // Then - each check reads its own paths once and keeps the local and pooled entries apart
+        expect(before.map(({ path }) => path)).toStrictEqual(['specs/__fixtures__/app']);
+        expect(after.map(({ path }) => path).toSorted()).toStrictEqual([
+            'specs/__expected__/output.txt',
+            'specs/__fixtures__/apple',
+            'specs/api/__fixtures__/app',
+        ]);
+        expect(parsed).toHaveBeenCalledTimes(2);
+    });
+
     test.each([
         ['a fixture call', "api.fixture(directory('./__fixtures__/app/'));\n"],
         ['a path inside the entry', "const command = 'node ./__fixtures__/app/index.txt';\n"],

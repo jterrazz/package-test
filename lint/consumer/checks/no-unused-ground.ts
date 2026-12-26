@@ -1,5 +1,10 @@
-import { isGroundFolder, SETUP_FOLDER, treeEntries } from '@jterrazz/typescript/rules';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import {
+    blankComments,
+    isGroundFolder,
+    SETUP_FOLDER,
+    treeEntries,
+} from '@jterrazz/typescript/rules';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 import { isNode, stringValue, walk } from '../../kit/project/ast.js';
 import { parseProgram } from '../../kit/project/module-parser.js';
@@ -16,16 +21,15 @@ import {
     listDirs,
     listFiles,
     listReaders,
-    readSource,
     readText,
     specsRootOfPool,
 } from '../../kit/project/tree.js';
 import type { Spotted } from './checker.js';
 
 // invariant: read through the runner's own parser, so the two channels cannot disagree; an unparseable file vouches for nothing (`document-follows-its-grammar` reports it).
-function collectSpecLiterals(path: string): Set<string> {
+function collectSpecLiterals(path: string, text: string): Set<string> {
     try {
-        const document = parseSpecDocument(readText(path), path);
+        const document = parseSpecDocument(text, path);
         return new Set(documentPaths(document).map((named) => named.path));
     } catch {
         return new Set();
@@ -80,27 +84,64 @@ function collectLiteralPatterns(text: string, from: string): LiteralPattern[] {
 type References = { paths: Set<string>; patterns: LiteralPattern[] };
 
 // invariant: a source's literals are read word by word from the file and from the project root too: a path may be bound to a name first, or run by a process service (`node specs/__fixtures__/app/server.mjs`).
-function pathsNamedBy(file: string): string[] {
+function pathsNamedBy(file: string, text: string, source: string): string[] {
     const from = dirname(file);
     if (file.endsWith(SPEC_EXTENSION)) {
-        return [...collectSpecLiterals(file)].map((literal) => resolve(from, literal));
+        return [...collectSpecLiterals(file, text)].map((literal) => resolve(from, literal));
     }
     const anchor = specsAnchor(file);
     // Stryker disable next-line ConditionalExpression: a reader always sits under a specs root
     const bases = anchor === undefined ? [from] : [from, dirname(anchor.directory)];
-    return [...collectLiterals(file, readSource(file))].flatMap((literal) =>
+    return [...collectLiterals(file, source)].flatMap((literal) =>
         literal.split(/\s/u).flatMap((word) => bases.map((base) => resolve(base, word))),
     );
 }
 
-function referencesOf(files: readonly string[]): References {
-    return {
-        paths: new Set(files.flatMap((file) => pathsNamedBy(file))),
-        patterns: files.flatMap((file) => collectLiteralPatterns(readSource(file), dirname(file))),
-    };
+// invariant: a path into a fixture names the entry directly under its ground folder, including an outer fixture that holds its own project.
+function namedEntries(paths: readonly string[]): Set<string> {
+    const entries = new Set<string>();
+    for (const path of paths) {
+        const parts = path.split(sep);
+        for (const [index, part] of parts.entries()) {
+            if (isGroundFolder(part)) {
+                const entry = parts.slice(0, index + 2).join(sep);
+                if (entry === path || isWithin(entry, path)) {
+                    entries.add(entry);
+                }
+            }
+        }
+    }
+    return entries;
+}
+
+type Readers = Map<string, References>;
+
+function referencesOf(files: readonly string[], readers: Readers): References {
+    const paths = new Set<string>();
+    const patterns: LiteralPattern[] = [];
+    for (const file of new Set(files)) {
+        let reader = readers.get(file);
+        if (reader === undefined) {
+            const text = readText(file);
+            const source = blankComments(text);
+            reader = {
+                paths: namedEntries(pathsNamedBy(file, text, source)),
+                patterns: collectLiteralPatterns(source, dirname(file)),
+            };
+            readers.set(file, reader);
+        }
+        for (const path of reader.paths) {
+            paths.add(path);
+        }
+        patterns.push(...reader.patterns);
+    }
+    return { paths, patterns };
 }
 
 function entryReferenced(path: string, references: References): boolean {
+    if (references.paths.has(path)) {
+        return true;
+    }
     const name = basename(path);
     for (const pattern of references.patterns) {
         if (
@@ -108,11 +149,6 @@ function entryReferenced(path: string, references: References): boolean {
             name.startsWith(pattern.prefix) &&
             name.endsWith(pattern.suffix)
         ) {
-            return true;
-        }
-    }
-    for (const reached of references.paths) {
-        if (reached === path || isWithin(path, reached)) {
             return true;
         }
     }
@@ -142,12 +178,8 @@ function unreferencedEntries(
     rootDir: string,
     dir: string,
     groundSubdirs: readonly string[],
-    testFiles: readonly string[],
+    references: References,
 ): Spotted[] {
-    const references = referencesOf([
-        ...listFiles(dir, (path) => isModuleName(basename(path))),
-        ...testFiles,
-    ]);
     return groundSubdirs.flatMap((sub) => {
         const subPath = join(dir, sub);
         return treeEntries(subPath)
@@ -162,7 +194,7 @@ function unreferencedEntries(
     });
 }
 
-function checkDomain(rootDir: string, dir: string): Spotted[] {
+function checkDomain(rootDir: string, dir: string, readers: Readers): Spotted[] {
     const groundSubdirs = groundSubdirsOf(dir);
     if (groundSubdirs.length === 0) {
         return [];
@@ -180,24 +212,29 @@ function checkDomain(rootDir: string, dir: string): Spotted[] {
             },
         ];
     }
-    return unreferencedEntries(rootDir, dir, groundSubdirs, testFiles);
+    const references = referencesOf(
+        [...listFiles(dir, (path) => isModuleName(basename(path))), ...testFiles],
+        readers,
+    );
+    return unreferencedEntries(rootDir, dir, groundSubdirs, references);
 }
 
 export function checkNoUnusedGround(rootDir: string): Spotted[] {
+    const readers: Readers = new Map();
     return [
-        ...listDirs(rootDir).flatMap((dir) => checkDomain(rootDir, dir)),
+        ...listDirs(rootDir).flatMap((dir) => checkDomain(rootDir, dir, readers)),
         // invariant: the ground of a module test's `__tests__/` is dead like a specification's when no test of that folder names it.
-        ...testsFoldersOf(dirname(rootDir)).flatMap((dir) => checkDomain(rootDir, dir)),
-        ...checkPoolFixtures(rootDir),
+        ...testsFoldersOf(dirname(rootDir)).flatMap((dir) => checkDomain(rootDir, dir, readers)),
+        ...checkPoolFixtures(rootDir, readers),
     ];
 }
 
-function checkPoolFixtures(rootDir: string): Spotted[] {
+function checkPoolFixtures(rootDir: string, readers: Readers): Spotted[] {
     const violations: Spotted[] = [];
     for (const pool of findPools(rootDir)) {
         const specsRoot = specsRootOfPool(pool);
         // invariant: a reference made from inside the pool is left out, as the walk never enters ground: a dead entry cannot vouch for another.
-        const references = referencesOf(listReaders(specsRoot));
+        const references = referencesOf(listReaders(specsRoot), readers);
         for (const entry of treeEntries(pool)) {
             if (!entryReferenced(join(pool, entry.name), references)) {
                 const relEntry = relative(rootDir, join(pool, entry.name));
