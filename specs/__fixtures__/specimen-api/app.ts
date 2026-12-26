@@ -11,6 +11,11 @@ interface AppOptions {
     redisUrl?: string;
 }
 
+function userIn(body: unknown): { email: unknown; name: unknown } {
+    const { email, name } = Object(body);
+    return { email, name };
+}
+
 export function createApp(options: AppOptions) {
     const app = new Hono();
 
@@ -66,17 +71,17 @@ export function createApp(options: AppOptions) {
     });
 
     app.post('/users', async (c) => {
-        const body = await c.req.json();
+        const { email, name } = userIn(await c.req.json());
         const rows = await query(
             'INSERT INTO "users" (name, email) VALUES ($1, $2) RETURNING name, email',
-            [body.name, body.email],
+            [name, email],
         );
 
         // Log event to analytics database if available
         if (options.analyticsDatabaseUrl) {
             await analyticsQuery('INSERT INTO "events" (type, payload) VALUES ($1, $2)', [
                 'user_created',
-                JSON.stringify({ name: body.name, email: body.email }),
+                JSON.stringify({ name, email }),
             ]);
         }
 
@@ -85,10 +90,10 @@ export function createApp(options: AppOptions) {
 
     app.put('/users/:id', async (c) => {
         const id = Number(c.req.param('id'));
-        const body = await c.req.json();
+        const { email, name } = userIn(await c.req.json());
         const rows = await query(
             'UPDATE "users" SET name = $1, email = $2 WHERE id = $3 RETURNING name, email',
-            [body.name, body.email, id],
+            [name, email, id],
         );
 
         if (rows.length === 0) {

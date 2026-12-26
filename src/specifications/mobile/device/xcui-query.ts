@@ -5,9 +5,7 @@ import type { Target } from '../../../visitor/targets/target.js';
 import type { Driver } from '../session/driver-session.js';
 import type { MobileElementKind, MobileElementMatch } from './device.port.js';
 
-export type ElementList = Awaited<ReturnType<Driver['$$']>>;
-
-export type DriverElement = ElementList[number];
+export type DriverElement = Awaited<ReturnType<Driver['$$']>>[number];
 
 export type MatchScope = Driver | DriverElement;
 
@@ -57,17 +55,13 @@ export function compilePredicate(target: Target, options?: { anyVisibility?: boo
     });
 }
 
-/** `$$` answers a chainable typed as its array: the one await of it lives here. */
+/** `$$` answers a chainable, a query until it is awaited: the one await of it lives here. The matches are a plain array: past its end, webdriverio 10's own list answers a new query where an array answers `undefined`. */
 export async function matching(
     scope: MatchScope,
     target: Target,
     options?: { anyVisibility?: boolean },
-): Promise<ElementList> {
-    /* oxlint-disable typescript/await-thenable -- webdriverio's chainable is TYPED as the array it resolves to and is a promise at runtime: the await is what runs the query */
-    /* oxlint-disable typescript/return-await -- same reason: the value returned is a promise, whatever its type says */
-    return await scope.$$(`-ios predicate string:${compilePredicate(target, options)}`);
-    /* oxlint-enable typescript/return-await */
-    /* oxlint-enable typescript/await-thenable */
+): Promise<DriverElement[]> {
+    return [...(await scope.$$(`-ios predicate string:${compilePredicate(target, options)}`))];
 }
 
 // outside: read by its shape, not as webdriverio's element: webdriverio 10 binds `getAttribute` to `this: Element`, which a picked member no longer satisfies.
@@ -90,9 +84,11 @@ async function captureMatch(element: {
     };
 }
 
-export async function captureMatches(matches: ElementList): Promise<MobileElementMatch[]> {
+export async function captureMatches(
+    matches: readonly DriverElement[],
+): Promise<MobileElementMatch[]> {
     return await Promise.all(
-        [...matches].slice(0, MAX_REPORTED_MATCHES).map(async (match) => await captureMatch(match)),
+        matches.slice(0, MAX_REPORTED_MATCHES).map(async (match) => await captureMatch(match)),
     );
 }
 

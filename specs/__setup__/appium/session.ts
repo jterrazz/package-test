@@ -6,7 +6,7 @@ import { ProtocolError } from './protocol-error.js';
 
 export type Json = Record<string, unknown>;
 
-const ELEMENT_KEY = 'element-6066-11e4-a23f-4f71c9fb7e65';
+const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 
 export function isJson(value: unknown): value is Json {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
