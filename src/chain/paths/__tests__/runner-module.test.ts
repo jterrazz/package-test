@@ -13,13 +13,18 @@ describe('runner-module', () => {
         expect(() => bunTestModule()).toThrow("Cannot find module 'bun:test'");
     });
 
-    test('runner module — on either runner — reads bun test off a scope that carries Bun, and loads under Vitest alone', () => {
-        // Given - the scope of each runtime, and a load that records it ran
+    test('runner module — on either runner — reads the runner off its mark and never off the runtime, and loads under Vitest alone', () => {
+        // Given - the scope of bun test, of Vitest on Bun, of Vitest on Node and of Node outside a run, and a load that records it ran
         const load = vi.fn<() => string>(() => 'loaded');
-        const runners = [runnerOf({ Bun: {} }), runnerOf({})];
+        const runners = [
+            runnerOf({ Bun: {} }),
+            runnerOf({ __vitest_worker__: {}, Bun: {} }),
+            runnerOf({ __vitest_worker__: {} }),
+            runnerOf({}),
+        ];
 
-        // Then - each scope names its runner, and only Vitest's load ran
-        expect(runners).toStrictEqual(['bun', 'vitest']);
+        // Then - Bun alone is bun test, a Vitest worker is Vitest on either runtime, and only Vitest's load ran
+        expect(runners).toStrictEqual(['bun', 'vitest', 'vitest', 'vitest']);
         expect(underVitest('bun', load)).toBeUndefined();
         expect(load).not.toHaveBeenCalled();
         expect(underVitest('vitest', load)).toBe('loaded');

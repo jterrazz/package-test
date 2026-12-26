@@ -18,7 +18,7 @@ function declarationsOf(loaded: unknown): Declarations {
     return loaded;
 }
 
-// invariant: oxlint's RuleTester parses on Node alone (oxlint 1.89.0 refuses Bun's runtime), so `bun test` loads no `vitest` here.
+// invariant: the cases are declared with Vitest, so `bun test` loads no `vitest` here.
 const vitest = underVitest(testRunner, () => declarationsOf(esModule('vitest')));
 
 // outside: `column` is 0-based, as oxlint's RuleTester reads it; the report a lint spec compares prints it 1-based, as the compiler does.
@@ -78,7 +78,7 @@ export function ruleTester(config?: RuleTester.Config): PositionedRuleTester {
                 fix: 'test the rule from a project run by Vitest, or through `specification.lint()` there',
                 found: 'ruleTester(), under bun test',
                 read: 'docs/guides/lint-specs.md#a-rule-alone-ruletester',
-                why: "oxlint's RuleTester parses on Node alone, and refuses Bun's runtime.",
+                why: 'ruleTester() declares its cases with Vitest, which `bun test` does not run.',
             }),
         );
     }

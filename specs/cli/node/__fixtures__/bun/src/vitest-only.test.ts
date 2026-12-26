@@ -13,6 +13,6 @@ describe('the Vitest-only helpers under bun test', () => {
     });
 
     test('ruleTester is refused, naming the runner it needs', () => {
-        expect(() => ruleTester()).toThrow("why: oxlint's RuleTester parses on Node alone, and refuses Bun's runtime.");
+        expect(() => ruleTester()).toThrow('why: ruleTester() declares its cases with Vitest, which `bun test` does not run.');
     });
 });
