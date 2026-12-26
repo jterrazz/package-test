@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
@@ -31,6 +31,36 @@ function findingsIn(files: Record<string, string>, under = ''): string[] {
 }
 
 describe('checkNoUnusedGround', () => {
+    test('a path inside a fixture still names it under a relative checker root', () => {
+        // Given - the reader names a child of app, leaving its sibling unused
+        const root = packageWith({
+            ...DEAD,
+            'specs/api/users.spec.ts': "file('./__fixtures__/app/index.txt');",
+        });
+
+        // Then - containment resolves the reader and the fixture against the same base
+        const unused = checkNoUnusedGround(relative(process.cwd(), root));
+        expect(unused.map(({ path }) => path)).toStrictEqual(['specs/api/__fixtures__/dead.json']);
+    });
+
+    test('only paths inside ground entries need a containment check', async () => {
+        // Given - a command and an unrelated filename beside two fixture entries
+        const root = packageWith({
+            ...DEAD,
+            'specs/api/users.spec.ts':
+                "run('node ./__fixtures__/app/index.txt'); file('note.txt');",
+        });
+        using within = vi.spyOn(await import('../../../kit/project/tree.js'), 'isWithin');
+
+        // When - each word resolves from the spec and from the project root
+        const unused = checkNoUnusedGround(root);
+
+        // Then - only the two paths into app need checking, irrespective of the other entries
+        expect(unused.map(({ path }) => path)).toStrictEqual(['specs/api/__fixtures__/dead.json']);
+        expect(within).toHaveBeenCalledTimes(2);
+        expect(within.mock.calls.every(([entry]) => basename(entry) === 'app')).toBe(true);
+    });
+
     test('a domain and its pools read each module once and notice an edit on the next pass', async () => {
         // Given - the same tests stand on local ground and share two pools
         const files = Object.fromEntries(

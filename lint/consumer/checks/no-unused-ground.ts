@@ -4,7 +4,7 @@ import {
     SETUP_FOLDER,
     treeEntries,
 } from '@jterrazz/typescript/rules';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { isNode, stringValue, walk } from '../../kit/project/ast.js';
 import { parseProgram } from '../../kit/project/module-parser.js';
@@ -96,6 +96,25 @@ function pathsNamedBy(file: string, raw: string, source: string): string[] {
     );
 }
 
+// invariant: a path into a fixture names the entry under its ground folder, including an outer fixture that holds its own project.
+function namedEntries(file: string, paths: readonly string[]): Set<string> {
+    const absolute = isAbsolute(file);
+    const entries = new Set<string>();
+    for (const path of paths) {
+        const parts = path.split(sep);
+        for (const [index, part] of parts.entries()) {
+            if (isGroundFolder(part)) {
+                const resolved = parts.slice(0, index + 2).join(sep);
+                const entry = absolute ? resolved : relative(process.cwd(), resolved);
+                if (entry === path || isWithin(entry, path)) {
+                    entries.add(entry);
+                }
+            }
+        }
+    }
+    return entries;
+}
+
 type ReadReferences = (files: readonly string[]) => References;
 
 // invariant: a reader can serve a domain and several pools. Keep its references for this check alone.
@@ -110,7 +129,7 @@ function readerForPass(): ReadReferences {
                 const raw = readText(file);
                 const source = blankComments(raw);
                 references = {
-                    paths: new Set(pathsNamedBy(file, raw, source)),
+                    paths: namedEntries(file, pathsNamedBy(file, raw, source)),
                     patterns: collectLiteralPatterns(source, dirname(file)),
                 };
                 byFile.set(file, references);
@@ -125,6 +144,9 @@ function readerForPass(): ReadReferences {
 }
 
 function entryReferenced(path: string, references: References): boolean {
+    if (references.paths.has(path)) {
+        return true;
+    }
     const name = basename(path);
     for (const pattern of references.patterns) {
         if (
@@ -132,11 +154,6 @@ function entryReferenced(path: string, references: References): boolean {
             name.startsWith(pattern.prefix) &&
             name.endsWith(pattern.suffix)
         ) {
-            return true;
-        }
-    }
-    for (const reached of references.paths) {
-        if (reached === path || isWithin(path, reached)) {
             return true;
         }
     }
