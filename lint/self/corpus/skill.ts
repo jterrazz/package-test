@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { lstatSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 
 import { exportedNames, namesOf } from '../../kit/project/exported-names.js';
 
@@ -22,7 +22,63 @@ const VITEST = [
 
 const SAMPLE_IMPORT = /import\s+\{(?<names>[^}]*)\}\s+from\s+'(?<from>@jterrazz\/test[^']*)'/gu;
 const PROSE_CALL = /`(?<name>_*[A-Za-z$][\w$]*)[(<.]/gu;
-const PAGE_LINK = /\]\((?<target>[^)#]+\.md)(?:#[^)]*)?\)/gu;
+const PAGE_REFERENCE =
+    /\]\((?<link>[^)#\n]+\.md)(?:#[^)\n]*)?\)|(?<!`)`(?<citation>(?:node_modules\/)?@jterrazz\/test\/(?<page>docs\/[^`#\n]+\.md))(?:#[^`\n]*)?`(?!`)/gu;
+
+// invariant: stop at a link or a parent segment before looking up anything beyond the package.
+function isPage(root: string, parts: string[]): boolean {
+    let current = root;
+    return parts.every((part, index) => {
+        if (!/^[\w-][\w.-]*$/u.test(part)) {
+            return false;
+        }
+        current = resolve(current, part);
+        const entry = lstatSync(current, { throwIfNoEntry: false });
+        return index === parts.length - 1
+            ? entry?.isFile() === true
+            : entry?.isDirectory() === true;
+    });
+}
+
+function* proseLines(skill: string): Generator<string> {
+    let fence = '';
+    for (const line of skill.split('\n')) {
+        const marker = /^\s*(?<marker>`{3,}|~{3,})/u.exec(line)?.groups?.marker;
+        if (fence) {
+            if (marker?.startsWith(fence) === true && line.trim() === marker) {
+                fence = '';
+            }
+            continue;
+        }
+        if (marker !== undefined) {
+            fence = marker;
+            continue;
+        }
+        yield line.replaceAll(/``.*?``/gu, '');
+    }
+}
+
+function missingPages(skill: string, skillPath: string, root: string): string[] {
+    const missing: string[] = [];
+    for (const line of proseLines(skill)) {
+        for (const match of line.matchAll(PAGE_REFERENCE)) {
+            const { link, citation, page } = match.groups ?? {};
+            if (link !== undefined) {
+                const path = relative(root, resolve(dirname(skillPath), link));
+                if (!isPage(root, path.split(sep))) {
+                    missing.push(link);
+                }
+            } else if (
+                citation !== undefined &&
+                page !== undefined &&
+                !isPage(root, page.split('/'))
+            ) {
+                missing.push(citation);
+            }
+        }
+    }
+    return missing;
+}
 
 export type SkillFindings = {
     missingPages: string[];
@@ -55,9 +111,7 @@ export function skillFindings(skillPath: string, root: string): SkillFindings {
         }
     }
     return {
-        missingPages: [...skill.matchAll(PAGE_LINK)]
-            .map((match) => match.groups?.target ?? '')
-            .filter((target) => !existsSync(resolve(dirname(skillPath), target))),
+        missingPages: missingPages(skill, skillPath, root),
         unknownCalls: [...skill.matchAll(PROSE_CALL)]
             .map((match) => match.groups?.name ?? '')
             .filter((name) => !known.has(name)),

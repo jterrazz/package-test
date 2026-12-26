@@ -40,12 +40,32 @@ describe('skill', () => {
                 "import { http, postgres } from '@jterrazz/test/stubs';",
                 'Double the port with `fakeOf<T>()`, then scope with `within(…)`.',
                 'Read [the page](./docs/guides/gone.md).',
+                'Open `@jterrazz/test/docs/README.md` and `@jterrazz/test/docs/guides/lost.md#setup`.',
+                'See `node_modules/@jterrazz/test/docs/reference/absent.md`.',
+                'Skip `@jterrazz/other/docs/guides/foreign.md`.',
+                'Reject `@jterrazz/test/docs/../README.md`.',
+                'Ignore `` `@jterrazz/test/docs/example.md` `` inside a sample.',
+                '````md',
+                '```',
+                '`@jterrazz/test/docs/nested-example.md`',
+                '````',
+                '```ts',
+                'const example = `@jterrazz/test/docs/example.md`;',
+                '```',
+                '~~~md',
+                '[example](./example.md)',
+                '~~~',
             ].join('\n'),
         );
 
         // Then - each falsehood is named, and the true names pass
         expect(skillFindings(page, ROOT)).toStrictEqual({
-            missingPages: ['./docs/guides/gone.md'],
+            missingPages: [
+                './docs/guides/gone.md',
+                '@jterrazz/test/docs/guides/lost.md',
+                'node_modules/@jterrazz/test/docs/reference/absent.md',
+                '@jterrazz/test/docs/../README.md',
+            ],
             unknownCalls: ['fakeOf'],
             unknownImports: ['fakeOf from @jterrazz/test', 'postgres from @jterrazz/test/stubs'],
         });
