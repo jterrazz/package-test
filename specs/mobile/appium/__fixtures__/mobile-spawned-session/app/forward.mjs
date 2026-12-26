@@ -22,7 +22,9 @@ process.on('SIGTERM', () => {
 const run = process.ppid;
 setInterval(() => {
     if (process.ppid !== run) {
-        process.exit(0);
+        // The shell can die before Node dispatches the same group's SIGTERM.
+        // Let the pending signal record a normal stop before the orphan exits.
+        setImmediate(() => process.exit(0));
     }
 }, 200).unref();
 
