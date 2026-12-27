@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    statSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
@@ -33,11 +42,7 @@ function scratchWith(goldens: Record<string, string> = {}): string {
 
 const read = (result: MatcherResult): [boolean, string] => [result.pass, result.message()];
 
-async function treeVerdict(
-    subject: unknown,
-    path: string,
-    frozen = false,
-): Promise<[boolean, string]> {
+async function treeVerdict(subject: unknown, path: string, frozen = false) {
     return read(await matchDirectoryGolden(subject, path, frozen));
 }
 
@@ -223,6 +228,132 @@ describe('file-goldens', () => {
                 ].join('\n'),
             ),
         );
+    });
+
+    test('a failed directory update leaves the last recording and the source alone', async () => {
+        // Given - the previous recording, a missing output and an output that links to a sibling
+        vi.stubEnv('TEST_UPDATE', '1');
+        const scratch = scratchWith({ 'tree/kept': 'last recording' });
+        const actual = resolve(scratch, 'output');
+        const previous = resolve(scratch, '__expected__/tree/kept');
+        const tree = new DirectoryAccessor(actual, scratch, new CaptureScope(scratch));
+        const name = './__expected__/tree/';
+
+        // Then - every failure keeps the recording, and a link is never followed during the update
+        await expect(treeVerdict(tree, name)).rejects.toThrow('ENOENT');
+        expect(readFileSync(previous, 'utf8')).toBe('last recording');
+        mkdirSync(actual);
+        const marker = resolve(scratch, 'marker');
+        writeFileSync(marker, scratch);
+        symlinkSync(marker, resolve(actual, 'link'));
+        await expect(treeVerdict(tree, name)).rejects.toThrow(
+            `Expected a regular file or directory at ${resolve(actual, 'link')}`,
+        );
+        expect([
+            readFileSync(marker, 'utf8'),
+            readFileSync(previous, 'utf8'),
+            readdirSync(resolve(scratch, '__expected__')),
+        ]).toStrictEqual([scratch, 'last recording', ['tree']]);
+    });
+
+    test.each([
+        ['output', '../output/'],
+        ['output', '../output/nested/record/'],
+        ['output', '../output/..child/'],
+        ['output/nested', '../output/'],
+        ['output', '../spec/'],
+        ['output', '../SPEC/'],
+    ])('refuses overlapping output or spec for %s and %s', async (source, target) => {
+        // Given - separate disposable folders for each invalid destination
+        vi.stubEnv('TEST_UPDATE', '1');
+        const scratch = scratchWith();
+        const actual = resolve(scratch, source);
+        mkdirSync(actual, { recursive: true });
+        const spec = resolve(scratch, 'spec');
+        mkdirSync(spec);
+        writeFileSync(join(actual, 'keep'), 'source');
+        writeFileSync(join(spec, 'keep'), 'spec');
+        if (!existsSync(resolve(scratch, 'SPEC'))) {
+            symlinkSync(spec, resolve(scratch, 'SPEC'), 'dir');
+        }
+
+        // Then - paths are checked before either folder is changed
+        const tree = new DirectoryAccessor(actual, spec);
+        await expect(treeVerdict(tree, target)).rejects.toThrow(
+            `Expected a separate recording folder at ${resolve(spec, target)}`,
+        );
+        expect(readdirSync(actual)).toStrictEqual(['keep']);
+        expect(readFileSync(join(spec, 'keep'), 'utf8')).toBe('spec');
+    });
+
+    test('recording refuses a redirected target and an existing link inside it', async () => {
+        // Given - a parent alias and a separate previous recording with a linked file
+        vi.stubEnv('TEST_UPDATE', '1');
+        const scratch = scratchWith({ 'tree/last': 'saved' });
+        const fake = join(scratch, '.git');
+        const spec = join(scratch, 'spec');
+        const marker = join(fake, 'objects', 'kept');
+        mkdirSync(join(fake, 'objects'), { recursive: true });
+        writeFileSync(marker, 'saved');
+        symlinkSync(fake, spec, 'dir');
+        const actual = resolve(scratch, 'output');
+        mkdirSync(actual);
+        const folder = resolve(scratch, '__expected__');
+        const previous = join(folder, 'tree');
+        symlinkSync(folder, join(scratch, 'alias'), 'dir');
+        symlinkSync(join(previous, 'last'), join(previous, 'link'));
+        const tree = new DirectoryAccessor(actual, scratch);
+
+        // Then - even an empty output cannot replace a linked path or a target inside Git
+        await expect(
+            treeVerdict(new DirectoryAccessor(actual, spec), './objects/'),
+        ).rejects.toThrow(`Expected a separate recording folder at ${join(spec, 'objects')}`);
+        expect(readFileSync(marker, 'utf8')).toBe('saved');
+        await expect(treeVerdict(tree, './alias/fresh/')).rejects.toThrow(
+            [
+                `found: Expected a separate recording folder at ${join(scratch, 'alias', 'fresh')}`,
+                'why: Recording a tree replaces the whole target folder.',
+                'fix: Use a separate directory without links, outside the output and clear of the spec itself.',
+                'read: docs/reference/assertions.md#resultdirectoryname-tree-snapshots-cli',
+            ].join('\n'),
+        );
+        await expect(treeVerdict(tree, './__expected__/tree/')).rejects.toThrow(
+            `Expected a regular file or directory at ${join(previous, 'link')}`,
+        );
+        expect(readFileSync(join(previous, 'last'), 'utf8')).toBe('saved');
+    });
+
+    test('recording and comparison agree on ignored paths and opaque bytes', async () => {
+        // Given - a filesystem with an invalid UTF-8 byte in a nested file and ignored dependencies
+        vi.stubEnv('TEST_UPDATE', '1');
+        const scratch = scratchWith();
+        const actual = resolve(scratch, 'output');
+        const spec = mkdtempSync(join(scratch, 'spec-'));
+        const folder = resolve(scratch, '__expected__/record');
+        const path = '../__expected__/record/';
+        const binary = 'nested/opaque';
+        const ignored = 'nested/node_modules';
+        const marker = 'nested/.GiT';
+        mkdirSync(join(actual, marker), { recursive: true });
+        writeFileSync(join(actual, marker, 'HEAD'), 'excluded');
+        mkdirSync(join(actual, ignored), { recursive: true });
+        writeFileSync(join(actual, ignored, 'file'), 'ignored');
+        writeFileSync(join(actual, binary), Buffer.from([255]), { mode: 0o600 });
+        writeFileSync(join(actual, 'launch'), 'run', { mode: 0o700 });
+        const tree = new FilesystemAccessor(actual, spec);
+
+        // Then - changing an opaque byte makes the comparison fail even if decoded strings match
+        const updated = [true, `updated ${path}`];
+        const results = [await treeVerdict(tree, path), await treeVerdict(tree, path)];
+        expect(results).toStrictEqual([updated, updated]);
+        expect(readdirSync(join(folder, 'nested'))).toStrictEqual(['opaque']);
+        expect(readFileSync(join(folder, binary))).toStrictEqual(Buffer.from([255]));
+        const mode = (file: string) => statSync(join(folder, file)).mode % 0o1000;
+        expect([mode(binary), mode('launch')]).toStrictEqual([0o600, 0o700]);
+        const [before] = await treeVerdict(tree, path, true);
+        writeFileSync(join(actual, binary), Buffer.from([254]));
+        const [after] = await treeVerdict(tree, path, true);
+        expect([before, after]).toStrictEqual([true, false]);
     });
 
     test('update mode — a golden folder is rewritten from the tree, a file whose golden held tokens keeping them, a file gone from the tree gone from it', async () => {

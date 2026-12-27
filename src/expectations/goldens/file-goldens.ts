@@ -1,9 +1,22 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import {
+    existsSync,
+    lstatSync,
+    mkdirSync,
+    readFileSync,
+    realpathSync,
+    writeFileSync,
+} from 'node:fs';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { refusal } from '../../chain/refusals/refusal.js';
 import { resolveSpecPath } from '../../disk/resolved-spec-path.js';
-import { diffDirectories, DirectoryAccessor, walkDirectory } from '../disk/directory.js';
+import {
+    diffDirectories,
+    DirectoryAccessor,
+    isGitMarker,
+    treeText,
+    walkDirectory,
+} from '../disk/directory.js';
 import { FilesystemAccessor } from '../disk/filesystem.js';
 import { missingHint, shouldUpdateSnapshots } from '../in-place/update.js';
 import type { JsonAccessor } from '../text/json.js';
@@ -15,6 +28,7 @@ import {
     mergeTextPreservingPlaceholders,
 } from '../tokens/update-merge.js';
 import { formatDirectoryDiff, formatResponseDiff } from './diff.js';
+import { replaceTree } from './replace-tree.js';
 import { compareStreamText, requireExtension } from './text-assertions.js';
 
 export type MatcherResult = {
@@ -105,29 +119,68 @@ export function matchJsonFile(
 
 type Tree = { captures: CaptureScope; root: string; testDir: string };
 
-async function matchTreeFile(
-    { captures: scope, root: actualRoot, testDir }: Tree,
-    name: string,
-    frozen: boolean,
-): Promise<MatcherResult> {
-    const fixtureDir = resolveSpecPath('toMatch', name, testDir);
+function physicalPath(path: string): string {
+    if (lstatSync(path, { throwIfNoEntry: false })) {
+        return realpathSync.native(path);
+    }
+    return resolve(physicalPath(dirname(path)), basename(path));
+}
 
-    if (shouldUpdateSnapshots() && !frozen) {
-        const previousContents = new Map<string, string>();
-        for (const file of await walkDirectory(fixtureDir)) {
-            previousContents.set(file, readFileSync(resolve(fixtureDir, file), 'utf8'));
-        }
-        rmSync(fixtureDir, { force: true, recursive: true });
-        mkdirSync(fixtureDir, { recursive: true });
-        cpSync(actualRoot, fixtureDir, { recursive: true });
-        for (const file of await walkDirectory(fixtureDir)) {
-            const previous = previousContents.get(file) ?? null;
-            const actual = readFileSync(resolve(fixtureDir, file), 'utf8');
+function contains(parent: string, child: string) {
+    const path = relative(parent, child);
+    return !isAbsolute(path) && path.split(sep)[0] !== '..';
+}
+
+async function recordTree({ captures, root, testDir }: Tree, target: string) {
+    const actual = realpathSync.native(root);
+    const fixture = physicalPath(target);
+    const spec = realpathSync.native(testDir);
+    if (
+        fixture.split(sep).some(isGitMarker) ||
+        contains(fixture, spec) ||
+        contains(fixture, actual) ||
+        contains(actual, fixture) ||
+        fixture !== resolve(spec, relative(testDir, target))
+    ) {
+        throw new Error(
+            refusal({
+                found: `Expected a separate recording folder at ${target}`,
+                why: 'Recording a tree replaces the whole target folder.',
+                fix: 'Use a separate directory without links, outside the output and clear of the spec itself.',
+                read: 'docs/reference/assertions.md#resultdirectoryname-tree-snapshots-cli',
+            }),
+        );
+    }
+
+    const files = await walkDirectory(root, { required: true });
+    const previous = existsSync(target)
+        ? new Set(await walkDirectory(target, { required: true }))
+        : null;
+    replaceTree(target, previous !== null, files, (into) => {
+        for (const file of files) {
+            const source = resolve(root, file);
+            const bytes = readFileSync(source);
+            // invariant: only the last three octal digits are ordinary file permissions.
+            const mode = lstatSync(source).mode % 0o1000;
+            const text = treeText(bytes);
+            const recorded =
+                previous?.has(file) === true ? treeText(readFileSync(resolve(target, file))) : null;
+            const output = resolve(into, file);
+            mkdirSync(dirname(output), { recursive: true });
             writeFileSync(
-                resolve(fixtureDir, file),
-                mergeTextPreservingPlaceholders(previous, actual, scope),
+                output,
+                text === null ? bytes : mergeTextPreservingPlaceholders(recorded, text, captures),
+                { mode },
             );
         }
+    });
+}
+
+async function matchTreeFile(tree: Tree, name: string, frozen: boolean): Promise<MatcherResult> {
+    const fixtureDir = resolveSpecPath('toMatch', name, tree.testDir);
+
+    if (shouldUpdateSnapshots() && !frozen) {
+        await recordTree(tree, fixtureDir);
         return passed(`updated ${name}`);
     }
 
@@ -137,7 +190,7 @@ async function matchTreeFile(
         );
     }
 
-    const diff = await diffDirectories(fixtureDir, actualRoot, { scope });
+    const diff = await diffDirectories(fixtureDir, tree.root, { scope: tree.captures });
     if (diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0) {
         return passed(`expected directory not to match ${name}`);
     }

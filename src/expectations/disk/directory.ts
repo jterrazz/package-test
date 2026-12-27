@@ -1,9 +1,13 @@
-import { readFileSync, statSync } from 'node:fs';
-import { readdir } from 'node:fs/promises';
+import { isUtf8 } from 'node:buffer';
+import { lstatSync, readFileSync, statSync } from 'node:fs';
+import files from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 
+import { refusal } from '../../chain/refusals/refusal.js';
 import { CaptureScope } from '../tokens/capture-scope.js';
 import { textEquals } from '../tokens/structural.js';
+
+export const isGitMarker = (name: string) => name.toLowerCase() === '.git';
 
 const DEFAULT_IGNORES = ['.git', '.DS_Store', 'node_modules', '.next', 'dist', '.turbo', '.cache'];
 
@@ -13,34 +17,67 @@ export type DirectoryDiff = {
     removed: string[];
 };
 
+function invalidEntry(found: string) {
+    return new Error(
+        refusal({
+            found,
+            why: 'A tree snapshot compares regular files under a real directory.',
+            fix: 'Choose a directory and replace symbolic links or special entries with regular files.',
+            read: 'docs/reference/assertions.md#resultdirectoryname-tree-snapshots-cli',
+        }),
+    );
+}
+
+export function entryName(name: Buffer, required = true): string {
+    if (required && !isUtf8(name)) {
+        throw invalidEntry('A snapshot entry has an invalid UTF-8 name');
+    }
+    return name.toString();
+}
+
+export function treeText(bytes: Buffer) {
+    return isUtf8(bytes) && !bytes.includes(0) ? bytes.toString('utf8') : null;
+}
+
 export async function walkDirectory(
     root: string,
-    options: { ignore?: string[] } = {},
+    options: { ignore?: string[]; required?: boolean } = {},
 ): Promise<string[]> {
     // Stryker disable next-line ArrayDeclaration: no tree holds an entry named by the text a mutant writes
     const ignores = new Set([...DEFAULT_IGNORES, ...(options.ignore ?? [])]);
+    const { required = false } = options;
     const out: string[] = [];
 
     async function walk(current: string): Promise<void> {
-        let entries: string[];
+        let entries: Buffer[];
         try {
-            entries = await readdir(current);
-        } catch {
+            entries = await files.readdir(current, { encoding: 'buffer' });
+        } catch (error) {
+            if (required) {
+                throw error;
+            }
             return;
         }
-        for (const entry of entries) {
-            if (ignores.has(entry)) {
+        for (const name of entries) {
+            const entry = entryName(name, required);
+            if (ignores.has(entry) || (required && isGitMarker(entry))) {
                 continue;
             }
             const abs = resolve(current, entry);
-            if (statSync(abs).isDirectory()) {
+            const kind = required ? lstatSync(abs) : statSync(abs);
+            if (kind.isDirectory()) {
                 await walk(abs);
-            } else {
+            } else if (!required || kind.isFile()) {
                 out.push(relative(root, abs).split(sep).join('/'));
+            } else {
+                throw invalidEntry(`Expected a regular file or directory at ${abs}`);
             }
         }
     }
 
+    if (required && !lstatSync(root).isDirectory()) {
+        throw invalidEntry(`Expected a directory at ${root}`);
+    }
     await walk(root);
     out.sort();
     return out;
@@ -52,8 +89,9 @@ export async function diffDirectories(
     actualRoot: string,
     options: { ignore?: string[]; scope?: CaptureScope } = {},
 ): Promise<DirectoryDiff> {
-    const expectedFiles = await walkDirectory(expectedRoot, options);
-    const actualFiles = await walkDirectory(actualRoot, options);
+    const listing = { ...options, required: true };
+    const expectedFiles = await walkDirectory(expectedRoot, listing);
+    const actualFiles = await walkDirectory(actualRoot, listing);
     const expectedSet = new Set(expectedFiles);
     const actualSet = new Set(actualFiles);
     const scope = options.scope ?? new CaptureScope();
@@ -66,9 +104,15 @@ export async function diffDirectories(
         if (!actualSet.has(file)) {
             continue;
         }
-        const expected = readFileSync(resolve(expectedRoot, file), 'utf8');
-        const actual = readFileSync(resolve(actualRoot, file), 'utf8');
-        if (!textEquals(expected, actual, scope)) {
+        const before = readFileSync(resolve(expectedRoot, file));
+        const after = readFileSync(resolve(actualRoot, file));
+        const expected = treeText(before);
+        const actual = treeText(after);
+        if (expected === null || actual === null) {
+            if (!before.equals(after)) {
+                changed.push({ path: file, expected: 'recorded bytes', actual: 'different bytes' });
+            }
+        } else if (!textEquals(expected, actual, scope)) {
             changed.push({ actual, expected, path: file });
         }
     }
