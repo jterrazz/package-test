@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { CaptureScope } from '../../tokens/capture-scope.js';
 import { match } from '../../tokens/match.js';
@@ -12,6 +12,78 @@ const multiset = (expected: unknown[][], actual: unknown[][]): RowPairing =>
     pairRows(expected, actual, new CaptureScope(), false);
 
 describe('pairRows', () => {
+    test('pairRows — a table as a multiset of rows — reversed literal rows and duplicates need at most one capture fork per row', () => {
+        // Given - repeated ids in reverse order
+        const rows = Array.from({ length: 64 }, (_, id) => [id, 'Ada', false, null]);
+        const first = [64, 'Bob'];
+        const second = [64, 'Bob'];
+        const scope = new CaptureScope();
+        const forks = vi.spyOn(scope, 'fork');
+
+        // When - each repeated row must take the first remaining copy
+        const pairing = pairRows(
+            [...rows, [64, 'Bob'], [64, 'Bob']],
+            [first, second, ...rows.toReversed()],
+            scope,
+            false,
+        );
+
+        // Then - every pair settles without trying the entire table for each row
+        expect(pairing.pass).toBe(true);
+        expect(pairing.pairs.at(-2)?.actual).toBe(first);
+        expect(pairing.pairs.at(-1)?.actual).toBe(second);
+        expect(forks.mock.calls.length).toBeLessThanOrEqual(pairing.pairs.length);
+    });
+
+    test('pairRows — a shared first column still requires every cell and every row', () => {
+        // Given - a collision, two signs of zero, an unknown key and an extra row
+        const ada = [1, 'Ada'];
+        const bob = [1, 'Bob'];
+
+        // Then - only the complete multiset matches
+        expect([
+            multiset([ada, bob], [bob, ada]).pairs.map((pair) => pair.actual),
+            multiset([[-0]], [[0]]).pass,
+            multiset([[1]], [[2]]).pass,
+            multiset([[1]], [[1], [2]]).pass,
+        ]).toStrictEqual([[ada, bob], false, false, false]);
+    });
+
+    test('pairRows — a token still demands its type even when the actual value looks identical', () => {
+        // Given - a token by itself and inside the very same object
+        const token = '{{int}}';
+        const nested = { id: token };
+
+        // Then - the literal token text is no integer
+        expect(multiset([[token]], [[token]]).pass).toBe(false);
+        expect(multiset([[1, nested]], [[1, nested]]).pass).toBe(false);
+    });
+
+    test('pairRows — a late token still binds a capture after an exact prefix', () => {
+        // Given - a token only in the second row, after an exact match
+        const scope = new CaptureScope();
+        const prefix = [1, 7];
+        const expected = [prefix, [2, '{{int#score}}']];
+        const actual = [[2, 8], prefix];
+
+        // Then - both match and the token names the score
+        expect(pairRows(expected, actual, scope, false).pass).toBe(true);
+        expect(scope.get('score')).toBe(8);
+    });
+
+    test('pairRows — a missing row fails while a missing cell keeps its structural meaning', () => {
+        // Given - holes at each depth
+        const missing: unknown[][] = [];
+        missing.length = 1;
+        const sparse: unknown[] = [];
+        sparse[1] = 'Ada';
+
+        // Then - a hole in a row leaves that cell unconstrained
+        expect(multiset(missing, [[1]]).pass).toBe(false);
+        expect(multiset([[1]], missing).pass).toBe(false);
+        expect(multiset([sparse], [[1, 'Ada']]).pass).toBe(true);
+    });
+
     test('pairRows — a table as a multiset of rows — rows in another order pair with the rows they match', () => {
         // Given - two rows stated in the other order
         const pairing = pairRows(
