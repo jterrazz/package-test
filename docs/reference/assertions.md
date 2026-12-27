@@ -202,6 +202,10 @@ Two plain values, for vitest's own matchers:
 
 `await expect(result.directory('my-shop')).toMatch(directory('./__expected__/shop-scaffold/'))` compares the files and what is in them, with tokens. A failure has three groups: `added`, `removed` and `changed`, the last with a diff for each file.
 
+Comparison and recording use the same file list. Both skip `.git` (in any case), `.DS_Store`, `node_modules`, `.next`, `dist`, `.turbo` and `.cache` at every level. Both require a real output directory with regular files and directories. A link in the compared tree fails the assertion. Binary files containing a NUL or invalid UTF-8 compare byte for byte.
+
+Update mode prepares the new tree before replacing the recording. It refuses to overwrite a `.git` file or directory, even inside ignored output. Inspect an old recording containing Git metadata before moving it aside. Keep the recording separate from the output and outside any path that would replace the spec folder. A shared relative directory such as `../__expected__/tree/` works.
+
 ## `result.filesystem`: the whole cwd (cli)
 
 The same, for the whole working folder. `await result.filesystem.files()` returns the sorted list of files, for a native matcher.
