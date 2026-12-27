@@ -53,16 +53,21 @@ const RESPONSE_SUBJECT = /\.response\)\s*\.(?:not\.)?toMatch\($/u;
 const PLAIN_SUBJECT =
     /expect\s*\(\s*(?<subject>[A-Za-z_$][\w$]*|'[^'\n]*'|"[^"\n]*")\s*\)\s*\.(?:not\s*\.\s*)?toMatch\s*\($/u;
 
-// Stryker disable BlockStatement: a catch emptied returns undefined all the same
+// outside: JavaScript normalizes CR and CRLF to LF in templates.
+const PLAIN_STRING = /^(?:'[^'\\\r\n]*'|"[^"\\\r\n]*"|`[^`\\\r]*`)$/u;
+
 function literalValue(source: string): unknown {
+    if (PLAIN_STRING.test(source) && !source.includes('${')) {
+        return source.slice(1, -1);
+    }
     try {
         // Stryker disable next-line ObjectLiteral: the bound only matters for a value that never finishes evaluating
         return runInNewContext(`(${source})`, {}, { timeout: 1000 });
     } catch {
-        return undefined;
+        // invariant: an unreadable value is measured as written and left for a manual fix.
     }
+    return undefined;
 }
-// Stryker restore BlockStatement
 
 function fileForm(verb: string, before: string, stated: unknown): FileForm | undefined {
     if (typeof stated === 'string') {

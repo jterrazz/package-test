@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { Script } from 'node:vm';
+import { describe, expect, test, vi } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
 import {
@@ -18,6 +19,44 @@ import {
 const SPEC = 'specs/api/users.spec.ts';
 
 describe('ground-shared-or-inline.oversized', () => {
+    test('only the expression needs a new context to count the lines', () => {
+        // Given - three plain literals and one expression with the same delimiters at both ends
+        const root = packageWith({
+            [SPEC]: [
+                "api.request('GET /users');",
+                'expect(result.response).toMatch("200 OK");',
+                `api.request(${block(31)});`,
+                "api.request('GET ' + '/users');",
+            ].join('\n'),
+        });
+        using evaluate = vi.spyOn(Script.prototype, 'runInNewContext');
+
+        // Then - only the long request exceeds its cap, and only the concatenation runs
+        expect(oversizedValues(root).map(({ lines }) => lines)).toStrictEqual([31]);
+        expect(evaluate).toHaveBeenCalledOnce();
+    });
+
+    test('the file takes the evaluated bytes and an unresolved template stays in place', () => {
+        // Given - escaped line breaks, interpolation, CRLF and an unknown name
+        const rows = dedented(31);
+        const root = packageWith({
+            [SPEC]: [
+                `api.post('/', ${JSON.stringify(rows)});`,
+                `api.post('/', \`${rows}\${200}\`);`,
+                `api.post('/', \`${rows.replaceAll('\n', '\r\n')}\`);`,
+                `api.post('/', \`${rows}\${unknown}\`);`,
+            ].join('\n'),
+        });
+
+        // Then - the first three have file forms and the last needs a manual fix
+        expect(oversizedValues(root).map(({ form }) => form?.text)).toStrictEqual([
+            rows,
+            `${rows}200`,
+            rows,
+            undefined,
+        ]);
+    });
+
     test('a value past its cap is named with the file it moves to, or why the fixer leaves it', () => {
         // Given - a spec writing requests and expectations of every form, some at or under their caps, one in a string, one silenced
         const root = packageWith({ [SPEC]: OVERSIZED_SPEC });
