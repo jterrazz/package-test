@@ -1,4 +1,5 @@
 import type { CaptureScope } from '../tokens/capture-scope.js';
+import { hasPlaceholders } from '../tokens/placeholders.js';
 import { structuralEquals } from '../tokens/structural.js';
 
 /** A table has no order: rows compare as a multiset unless `{ ordered: true }`. Captures bind only on the pairing the comparison settles on. */
@@ -128,6 +129,39 @@ function pairLeftovers(
     return paired;
 }
 
+function isLiteralCell(cell: unknown): boolean {
+    return typeof cell === 'string'
+        ? !hasPlaceholders(cell)
+        : cell === null || typeof cell === 'number' || typeof cell === 'boolean';
+}
+
+// invariant: popping a reversed group tries the first remaining row with that key. Only a complete literal match can skip the search and its failure diagnostics.
+function pairLiteralRows(expected: Rows, actual: unknown[][]): RowPairing | undefined {
+    if (expected.length !== actual.length) {
+        return undefined;
+    }
+    const available = Map.groupBy(actual.toReversed(), (row) => row?.[0]);
+    const pairs: RowPair[] = [];
+    for (const index of expected.keys()) {
+        const row = expected[index];
+        if (row === undefined) {
+            return undefined;
+        }
+        const candidate = available.get(row[0])?.pop();
+        if (candidate === undefined || candidate.length !== row.length) {
+            return undefined;
+        }
+        // hazard: Map groups -0 and 0 together. Check the key too. Entries visit holes as undefined.
+        for (const [column, cell] of row.entries()) {
+            if (!isLiteralCell(cell) || !Object.is(cell, candidate[column])) {
+                return undefined;
+            }
+        }
+        pairs.push({ actual: candidate, expected: row, matched: true });
+    }
+    return { pairs, pass: true };
+}
+
 function pairAsMultiset(expected: Rows, actual: unknown[][], scope: CaptureScope): RowPairing {
     const fits = expected.map((row) =>
         actual.map((candidate) => rowFits(row, candidate, scope.fork())),
@@ -170,5 +204,8 @@ export function pairRows(
     scope: CaptureScope,
     ordered: boolean,
 ): RowPairing {
-    return ordered ? pairInOrder(expected, actual, scope) : pairAsMultiset(expected, actual, scope);
+    if (ordered) {
+        return pairInOrder(expected, actual, scope);
+    }
+    return pairLiteralRows(expected, actual) ?? pairAsMultiset(expected, actual, scope);
 }
