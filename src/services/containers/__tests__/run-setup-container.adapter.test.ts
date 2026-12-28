@@ -1,6 +1,5 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { describe, expect, onTestFinished, test } from 'vitest';
 
 import { RunSetupContainer } from '../run-setup-container.adapter.js';
@@ -27,8 +26,12 @@ async function answering(body: unknown): Promise<string> {
     onTestFinished(() => {
         server.close();
     });
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a TCP server listening on a host answers an AddressInfo
-    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+        throw new Error('Expected a TCP port');
+    }
+    const { port } = address;
+    return `http://127.0.0.1:${port}`;
 }
 
 describe('RunSetupContainer', () => {

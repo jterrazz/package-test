@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { checkSpecimenFiledByCapability } from '../specimen-filed-by-capability.js';
+import { checkSpecimenFiledByCapability } from '../../preset.js';
 
 function specsTree(files: Record<string, string>): string {
     const scratch = mkdtempSync(join(tmpdir(), 'specimen-filed-by-capability-'));

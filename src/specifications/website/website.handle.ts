@@ -9,6 +9,7 @@ import type { ResultConfig } from '../../expectations/result.js';
 import { ProcessHandle } from '../../services/process/process.adapter.js';
 import type { ProcessOptions } from '../../services/process/process.adapter.js';
 import { ServedProcess } from '../../services/process/serve.js';
+import { declaredServices } from '../../services/services.js';
 import type { ServiceRecord } from '../../services/services.js';
 import type { StartedServices } from '../../services/startup/start-services.js';
 import { startServices } from '../../services/startup/start-services.js';
@@ -147,13 +148,6 @@ function serverBackendEnv(
     return backend && backendUrl !== undefined ? { [backend.env]: backendUrl } : {};
 }
 
-function servicesOf<Services extends ServiceRecord>(
-    options: WebsiteSpecificationOptions<Services>,
-): Services {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the empty record stands for an absent one, and every specification states the default the same way
-    return (options.services ?? {}) as Services;
-}
-
 /** What `specification.website()` returns: `const { website, cleanup } = ...` (`no-runner-alias`). */
 export type WebsiteHandle = {
     /** Stop the server process and the shared browser instance. */
@@ -211,7 +205,8 @@ function lazyBrowser(): { close: () => Promise<void>; get: () => Promise<Browser
 
 export async function startWebsite<Services extends ServiceRecord>(
     options: WebsiteSpecificationOptions<Services>,
-): Promise<WebsiteHandle> {
+): Promise<WebsiteHandle>;
+export async function startWebsite(options: WebsiteSpecificationOptions): Promise<WebsiteHandle> {
     const callerDir = getCallerDir();
     await registerMatchers();
 
@@ -225,7 +220,7 @@ export async function startWebsite<Services extends ServiceRecord>(
         backendUrl = await backend.start();
     }
 
-    const services = servicesOf(options);
+    const services = declaredServices(options.services);
     const root = resolveRoot(options.root, callerDir);
     const subject: AppInfo = options.server
         ? { command: commandOf(options.server), type: 'process' }

@@ -56,6 +56,13 @@ export type SetupContext<Needs, Config extends ChainConfig = ChainConfig> = {
     readonly adapters: Needs;
 };
 
+// invariant: a concrete setup can be selected from a heterogeneous chain. Its operation has method variance.
+declare abstract class Dispatch<Handler extends (...args: never[]) => unknown> {
+    abstract run(...args: Parameters<Handler>): ReturnType<Handler>;
+}
+
+export type Operation<Handler extends (...args: never[]) => unknown> = Dispatch<Handler>['run'];
+
 export type Capability<
     Name extends string,
     Slice,
@@ -75,14 +82,16 @@ export type Capability<
     /** A type alone, never set at runtime: `ChainOf` reads it. */
     readonly signature?: Signature;
     /** Absent when the action reads the slice instead. */
-    // oxlint-disable-next-line typescript/method-signature-style -- a method, so a definition of any slice, arguments and adapters is an `AnyCapability`: a method's parameters compare bivariantly, a property's would pin each definition to its own types
-    arm?(
-        slice: Slice,
-        adapters: Needs,
-        run: Run<Config>,
-    ): Armed | Promise<Armed | undefined> | undefined;
-    // oxlint-disable-next-line typescript/method-signature-style -- a method, so a definition of any slice, arguments and adapters is an `AnyCapability`: a method's parameters compare bivariantly, a property's would pin each definition to its own types
-    reduce(slice: Slice, args: Args, setup: SetupContext<Needs, Config>): Slice;
+    readonly arm?: Operation<
+        (
+            slice: Slice,
+            adapters: Needs,
+            run: Run<Config>,
+        ) => Armed | Promise<Armed | undefined> | undefined
+    >;
+    readonly reduce: Operation<
+        (slice: Slice, args: Args, setup: SetupContext<Needs, Config>) => Slice
+    >;
 };
 
 export type AnyCapability = Capability<

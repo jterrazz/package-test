@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
 import { isNode } from '../ast.js';
-import type { AstNode } from '../ast.js';
 import { parseProgram } from '../module-parser.js';
 import {
     literalPathVisitor,
@@ -142,8 +141,10 @@ describe('path-references', () => {
                 },
             },
         );
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handlers under test read the type alone, never the span a parsed node carries
-        const node = { type: 'Identifier' } as AstNode;
+        const node: unknown = { type: 'Identifier', name: 'example', start: 0, end: 7 };
+        if (!isNode(node)) {
+            throw new Error('Expected the identifier node');
+        }
         const { Identifier: onIdentifier } = visitor;
         onIdentifier?.(node);
 

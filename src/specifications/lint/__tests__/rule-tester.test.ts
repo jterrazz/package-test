@@ -1,7 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { RuleTester } from 'oxlint/plugins-dev';
+import { describe, expect, test, vi } from 'vitest';
 
 import { ruleTester } from '../rule-tester.js';
-import type { PositionedCases } from '../rule-tester.js';
 
 const RULE = { create: () => ({}), meta: { messages: { found: 'found' } } };
 
@@ -18,8 +18,8 @@ function refusalFor(errors: unknown, index = 0): string {
         valid: [],
     };
     try {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the malformed case is the subject, past the compiler that refuses it
-        ruleTester().run('a-rule', RULE, cases as PositionedCases);
+        const tester = ruleTester();
+        Reflect.apply(tester.run, tester, ['a-rule', RULE, cases]);
         return '';
     } catch (error) {
         return error instanceof Error ? error.message : String(error);
@@ -27,6 +27,43 @@ function refusalFor(errors: unknown, index = 0): string {
 }
 
 describe('ruleTester', () => {
+    test('ruleTester — hands both supported factory shapes and their cases to oxlint', () => {
+        // Given - a rule with a factory per file, and one with a single factory
+        const tester = ruleTester();
+        const run = vi.spyOn(RuleTester.prototype, 'run').mockReturnValue();
+        const once = { createOnce: () => ({}) };
+        const cases = { valid: ['x'], invalid: [] };
+
+        // When - each suite is declared
+        try {
+            tester.run('per-file', RULE, cases);
+            tester.run('once', once, cases);
+
+            // Then - the names, rules and cases reach the runner in order
+            expect(run.mock.calls).toStrictEqual([
+                ['per-file', RULE, cases],
+                ['once', once, cases],
+            ]);
+        } finally {
+            run.mockRestore();
+        }
+    });
+
+    test('ruleTester — refuses absent or non-callable factories', () => {
+        // Given - no factory, or a name without an implementation
+        const tester = ruleTester();
+        const cases = { valid: [], invalid: [] };
+
+        // Then - each is refused before a suite is declared
+        const run = (rule: object) => () => {
+            tester.run('unknown', rule, cases);
+        };
+        const message = 'the rule has no create or createOnce factory';
+        expect(run({})).toThrow(message);
+        expect(run({ create: 1 })).toThrow(message);
+        expect(run({ createOnce: null })).toThrow(message);
+    });
+
     test('ruleTester — refuses an invalid case that does not state where each error is reported, naming the case and the error', () => {
         // Given - errors as a count, none, and lists whose error lacks a line, a column, or is no object
         // Then - each refusal's finding, the case and the error named

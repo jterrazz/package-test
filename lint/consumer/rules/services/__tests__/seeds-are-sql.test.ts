@@ -1,4 +1,4 @@
-import { ruleTester } from '@jterrazz/test';
+import { mockOf, ruleTester } from '@jterrazz/test';
 import type { Context } from '@oxlint/plugins';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { checkoutUnder } from '../../../../__tests__/package-tree.fixtures.js';
-import type { AstNode } from '../../../../kit/project/ast.js';
+import { isNode } from '../../../../kit/project/ast.js';
+import { parseProgram } from '../../../../kit/project/module-parser.js';
 import { seedsAreSql } from '../seeds-are-sql.js';
 
 // invariant: the fs-anchored cases run against the shared E2E fixture trees.
@@ -93,13 +94,15 @@ function lintPass(file: string): string[] {
             reported.push(String(diagnostic.data?.entry));
         },
         // invariant: a lint of its own: oxlint forgets what a file's lint answered when it ends.
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the rule keys its answers on this object and reads nothing of it
-        sourceCode: {} as Context['sourceCode'],
+        sourceCode: mockOf<Context['sourceCode']>({ deep: false }),
     };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `seeds-are-sql` reads only the file's name and `report`; the rest of oxlint's context is not what this pass is about
-    const visitor = seedsAreSql.createOnce(context as Context);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `seeds-are-sql` reports on the program node and reads nothing of its span
-    const program = { type: 'Program' } as AstNode;
+    const visitor = seedsAreSql.createOnce(
+        Object.assign(mockOf<Context>({ deep: false }), context),
+    );
+    const program = parseProgram(file, '');
+    if (!isNode(program)) {
+        throw new Error('Expected the parsed program');
+    }
     const { before, Program: enterProgram } = visitor;
     if (before?.() !== false) {
         enterProgram?.(program);

@@ -1,3 +1,4 @@
+import { mockOf } from '@jterrazz/test';
 import { once } from 'node:events';
 import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -6,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { MobileDevice } from '../../device/device.port.js';
+import type { Webdriverio } from '../driver-session.js';
 import { openSession } from '../driver-session.js';
 import { sessionLedger } from '../session-ledger.js';
 
@@ -44,8 +46,8 @@ function session(sessionId: string): { capabilities: Record<string, unknown>; se
     return { capabilities: { platformName: 'iOS' }, sessionId };
 }
 
-// invariant: cast at the seam: a stub session carries only id and capabilities.
-function stubFactories(): { calls: Calls; webdriverio: never } {
+// invariant: a stub session carries only id and capabilities.
+function stubFactories(): { calls: Calls; webdriverio: Webdriverio } {
     const calls: Calls = { asked: [], attached: [], created: 0, options: [] };
     const remote = async (options: Options) => {
         calls.options.push(options);
@@ -58,15 +60,17 @@ function stubFactories(): { calls: Calls; webdriverio: never } {
         calls.attached.push(options.sessionId);
         return session(options.sessionId);
     };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stub implements the two calls opening a session makes, never webdriverio's whole type
-    return { calls, webdriverio: { attach, remote } as never };
+    return {
+        calls,
+        webdriverio: Object.assign(mockOf<Webdriverio>({ deep: false }), { attach, remote }),
+    };
 }
 
 const IPHONE: MobileDevice = { name: 'iPhone 17' };
 
 function request(
     serverUrl: string,
-    factories: { webdriverio: never },
+    factories: { webdriverio: Webdriverio },
     ledger?: ReturnType<typeof sessionLedger>,
     device: MobileDevice = IPHONE,
 ) {

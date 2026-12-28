@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { valued } from '../../../../visitor/targets/modifiers.js';
 import { field } from '../../../../visitor/targets/roles.js';
@@ -16,8 +16,7 @@ function fieldHolding(value: null | string): Locator {
             return await Promise.resolve(value);
         },
     };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the poll reads a field's value and nothing else of a locator
-    return locator as unknown as Locator;
+    return locator;
 }
 
 async function waited(value: null | string, target: Target, wanted: boolean): Promise<string> {
@@ -36,6 +35,19 @@ const refused = (found: string): string =>
     ].join('\n');
 
 describe('website-visitor', () => {
+    test('waitForValue — bounds each read and hands a strict-mode ambiguity back to the caller', async () => {
+        // Given - two fields answer the same target
+        const failure = new Error('locator.inputValue: strict mode violation');
+        const inputValue = vi.fn<Locator['inputValue']>().mockRejectedValue(failure);
+
+        // When - the visitor asks for the field value
+        const waiting = waitForValue({ inputValue }, valued(field('Email'), 'a'), true, 30);
+
+        // Then - the first read has a deadline and the ambiguity is never retried
+        await expect(waiting).rejects.toBe(failure);
+        expect(inputValue.mock.calls).toStrictEqual([[{ timeout: 100 }]]);
+    });
+
     test('waitForValue — a field read by its live value — answers once the value holds, and refuses within its budget when it never does', async () => {
         // Given - a field holding "a", and one not on the page
         const email = valued(field('Email'), 'a');

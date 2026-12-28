@@ -1,15 +1,10 @@
-// invariant: through the package entry: it wires the integration registry the constructors consume (`no-framework-internals`).
-import { specification } from '@jterrazz/test';
 import { postgres, redis } from '@jterrazz/test/services';
-/* oxlint-disable jterrazz/runner-in-specification-file -- negative constructor specs:
-   every specification.api() call here MUST fail to start, so no runner can
-   live in a *.specification.ts file (`runner-in-specification-file`'s sanctioned home is for runners that
-   boot). The failure paths themselves are the behaviour under test. */
 import { resolve } from 'node:path';
 import { stripVTControlCharacters as stripAnsi } from 'node:util';
 import { describe, expect, test, vi } from 'vitest';
 
-const unreachedApp = { request: () => Response.json({}, { status: 200 }) };
+// invariant: through the package entry: it wires the integration registry the constructors consume (`no-framework-internals`).
+import { openServices } from '../services.specification.js';
 
 const BROKEN_POSTGRES_INIT = resolve(import.meta.dirname, './__fixtures__/broken-postgres-init');
 const BROKEN_MULTI_INIT = resolve(import.meta.dirname, './__fixtures__/broken-multi-init');
@@ -22,16 +17,12 @@ const BROKEN_SECOND_POSTGRES = resolve(
 
 async function startAndCapture(
     root: string,
-    services: NonNullable<Parameters<typeof specification.api>[0]['services']>,
+    services: Parameters<typeof openServices>[1],
 ): Promise<{ failure: Error | undefined; output: string }> {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     let failure: Error | undefined;
     try {
-        const { cleanup } = await specification.api({
-            root,
-            server: () => unreachedApp,
-            services,
-        });
+        const { cleanup } = await openServices(root, services);
         await cleanup();
     } catch (error) {
         failure = error instanceof Error ? error : new Error(String(error));

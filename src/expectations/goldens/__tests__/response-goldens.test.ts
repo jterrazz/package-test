@@ -2,7 +2,6 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
-import { file } from '../../../disk/spec-path.js';
 import { parseResponseFile, serializeResponseFile } from '../../http/http-file.js';
 import { ResponseAccessor } from '../../http/response.js';
 import { CaptureScope } from '../../tokens/capture-scope.js';
@@ -330,8 +329,7 @@ describe('response-goldens', () => {
 
         // Then - both read the golden's 42 as text, and match
         expect(plainCount('/tmp')).toMatch('HTTP/1.1 200 OK\n\n42');
-        // checker-disable-next-line named-path-exists -- the golden resolves against the hand-built accessor's scratch directory, not this file's
-        expect(plainCount(golden.dir)).toMatch(file('./__expected__/count.http'), { frozen: true });
+        expect(plainCount(golden.dir)).toMatch(golden.golden, { frozen: true });
     });
 
     test("responseGoldens — a golden that states no content-type reads its body by the actual response's — update mode writes a text/plain reply back as its bare text, by file and in place", async () => {
@@ -344,8 +342,7 @@ describe('response-goldens', () => {
         );
 
         // When - the reply is compared to each
-        // checker-disable-next-line named-path-exists -- the golden resolves against the hand-built accessor's scratch directory, not this file's
-        expect(plainCount(golden.dir)).toMatch(file('./__expected__/count.http'));
+        expect(plainCount(golden.dir)).toMatch(golden.golden);
         void wholeOf(plainCount('/tmp'))('HTTP/1.1 200 OK\n\n41', undefined, scratch.stack);
 
         // Then - both hold the text 42, never the JSON string "42"
@@ -366,8 +363,7 @@ describe('response-goldens', () => {
         );
 
         // When - the golden is re-recorded
-        // checker-disable-next-line named-path-exists -- the golden resolves against the hand-built accessor's scratch directory, not this file's
-        expect(reply).toMatch(file('./__expected__/count.http'));
+        expect(reply).toMatch(golden.golden);
 
         // Then - the text still matched its token, so the token stays
         expect(golden.read()).toBe('HTTP/1.1 200 OK\n\n["{{int}}"]\n');

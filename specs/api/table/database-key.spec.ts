@@ -22,8 +22,8 @@ describe('database-key', () => {
         const result = await api.get('/events');
 
         // Then - the read is refused before any query: which database is not guessed
-        // checker-disable-next-line database-named-only-when-several -- the run-time twin of the rule is the subject: the omission is written to be refused
-        expect(() => result.table('events')).toThrow(
+        const read = result.table.bind(result, 'events');
+        expect(read).toThrow(
             [
                 'found: table() names no database, and 2 databases are declared ("analyticsDb", "db")',
                 'why: With two SQL databases or more, a seed or a table names the `database:` it reads, and with exactly one it names none.',

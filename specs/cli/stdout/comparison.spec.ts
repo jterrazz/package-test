@@ -76,22 +76,24 @@ describe('comparison', () => {
     });
 
     // RUNTIME golden-read-from-its-path — every `toMatch` subject resolves against `__expected__/`; the refusal names the path it looked at, and only `.request()` reads `__requests__/`.
-    test('toMatch on a missing stream fixture names the path it resolved, and TEST_UPDATE', async () => {
-        // Given - a fixture name that was never created
-        const result = await cli.fixture(directory('../__fixtures__/specimen-cli/')).exec('help');
+    test.each(['never-created', 'nested/never-created'])(
+        'toMatch on a missing stream fixture names the path it resolved, and TEST_UPDATE — %s',
+        async (name) => {
+            // Given - a fixture name that was never created
+            const result = await cli
+                .fixture(directory('../__fixtures__/specimen-cli/'))
+                .exec('help');
 
-        // Then - the failure names the path it resolved and explains how to create the fixture frozen - under TEST_UPDATE the missing fixture must still throw rather than be created
-        const message = catchMessage(() => {
-            // checker-disable-next-line named-path-exists -- negative spec: the missing fixture IS the behaviour under test
-            expect(result.stdout).toMatch(file('./__expected__/never-created.txt'), {
-                frozen: true,
+            // Then - the failure names the path it resolved and explains how to create the fixture frozen - under TEST_UPDATE the missing fixture must still throw rather than be created
+            const message = catchMessage(() => {
+                expect(result.stdout).toMatch(file(`./__expected__/${name}.txt` as const), {
+                    frozen: true,
+                });
             });
-        });
-        expect(message).toContain(
-            `does not exist at ${resolve(EXPECTED_DIR, 'never-created.txt')}`,
-        );
-        expect(message).toMatch(/TEST_UPDATE=1/u);
-    });
+            expect(message).toContain(`does not exist at ${resolve(EXPECTED_DIR, `${name}.txt`)}`);
+            expect(message).toMatch(/TEST_UPDATE=1/u);
+        },
+    );
 
     // RUNTIME golden-path-creates-folders — a slash in a fixture name is a SUBFOLDER of `__expected__/`, not a separator the resolver flattens.
     test('a slash in the fixture name creates a subfolder under __expected__/', async () => {
@@ -143,14 +145,16 @@ describe('comparison', () => {
         );
     });
 
-    test('a directory named by file() is refused with the form to write', async () => {
-        // Given - the shared cli-app project named as if it were one file
-        // checker-disable-next-line named-path-exists -- negative spec: a directory named by file() IS the behaviour under test
-        const run = cli.fixture(file('../__fixtures__/specimen-cli')).exec('help');
+    test.each(['specimen-cli', 'specimen-cli-go'])(
+        'a directory named by file() is refused with the form to write — %s',
+        async (name) => {
+            // Given - the shared cli-app project named as if it were one file
+            const run = cli.fixture(file(`../__fixtures__/${name}` as const)).exec('help');
 
-        // Then - the path states the kind, so the wrong one is refused rather than guessed
-        await expect(run).rejects.toThrow(/names a directory\n.*\nfix: end its path in \//u);
-    });
+            // Then - the path states the kind, so the wrong one is refused rather than guessed
+            await expect(run).rejects.toThrow(/names a directory\n.*\nfix: end its path in \//u);
+        },
+    );
 
     test('a later .fixture() overwrites an earlier file (last write wins)', async () => {
         // Given - two feature-local trees that both write spwn.yaml, layered in order

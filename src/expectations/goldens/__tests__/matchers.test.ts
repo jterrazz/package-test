@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, onTestFinished, test, vi } from 'vitest';
 
 import { directory, file } from '../../../disk/spec-path.js';
 import { DirectoryAccessor } from '../../disk/directory.js';
@@ -14,6 +14,8 @@ import { GOLDEN_MATCHER, WHOLE_MATCHER } from '../text-assertions.js';
 import {
     absentContainer,
     emptiness,
+    expectedFile,
+    expectedTree,
     oneVerb,
     refusalOf,
     refused,
@@ -177,14 +179,12 @@ describe('registerMatchers', () => {
 
     test("matchers — toMatch is vitest's for a value, and the golden for the disk (`one-verb-per-meaning`) — a file golden refuses a tree subject, naming directory()", () => {
         // Given - a directory subject handed a file golden, past the compiler
-        // @ts-expect-error -- a directory handed where a text subject belongs, past the compiler
-        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the matcher must reject the wrong class at runtime
-        const subject: TextAccessor = new DirectoryAccessor('/tmp', '/tmp');
+        expectTypeOf<DirectoryAccessor>().not.toExtend<TextAccessor>();
+        const subject = new DirectoryAccessor('/tmp', '/tmp');
 
         // Then - the refusal names the wrapper a tree takes
         expect(() => {
-            // checker-disable-next-line named-path-exists -- the refusal under test fires before any disk is read
-            expect(subject).toMatch(file('./__expected__/tree.txt'), { frozen: true });
+            registered(subject, 'toMatch')(expectedFile('tree.txt'), { frozen: true });
         }).toThrow(
             new TypeError(
                 oneVerb(
@@ -202,22 +202,36 @@ describe('registerMatchers', () => {
 
         // Then - the file is refused, naming the subjects a file golden compares against
         expect(() => {
-            // checker-disable-next-line named-path-exists -- the refusal under test fires before any disk is read
-            expect(subject).toMatch(file('./__expected__/abc.txt'));
+            expect(subject).toMatch(expectedFile('abc.txt'));
         }).toThrow(/fix: compare a stream, a json or a response to its file/u);
     });
 
     test("matchers — toMatch is vitest's for a value, and the golden for the disk (`one-verb-per-meaning`) — a directory golden refuses a stream subject, as a rejection", async () => {
         // Given - a stream subject handed a directory golden, past the compiler
-        // @ts-expect-error -- a text subject handed where a directory belongs, past the compiler
-        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the matcher must reject the wrong class at runtime
-        const subject: DirectoryAccessor = new TextAccessor('out', 'stdout', '/tmp');
+        expectTypeOf<TextAccessor>().not.toExtend<DirectoryAccessor>();
+        const subject = new TextAccessor('out', 'stdout', '/tmp');
 
         // Then - the refusal is awaited like the golden it stands for
         await expect(
-            // checker-disable-next-line named-path-exists -- the refusal under test fires before any disk is read
-            expect(subject).toMatch(directory('./__expected__/out/'), { frozen: true }),
+            registered(subject, 'toMatch')(expectedTree('out'), { frozen: true }),
         ).rejects.toThrow(/on a subject that is no tree/u);
+    });
+
+    test('matchers — a directory golden compares every file in a tree', async () => {
+        // Given - matching trees in a disposable directory
+        const scratch = mkdtempSync(join(tmpdir(), 'tree-golden-'));
+        onTestFinished(() => {
+            rmSync(scratch, { force: true, recursive: true });
+        });
+        const expected = './__expected__/tree/';
+        for (const folder of [expected, 'actual']) {
+            mkdirSync(resolve(scratch, folder), { recursive: true });
+            writeFileSync(resolve(scratch, folder, 'out.txt'), 'same');
+        }
+        const subject = new DirectoryAccessor(resolve(scratch, 'actual'), scratch);
+
+        // Then - the directory assertion resolves against the accessor's own root
+        await expect(subject).toMatch(directory(expected), { frozen: true });
     });
 
     test.each([
@@ -262,7 +276,6 @@ describe('registerMatchers', () => {
             writeFileSync(fixturePath, '');
 
             // Then - update mode writes it as if it were missing, and passes
-            // checker-disable-next-line named-path-exists -- the golden resolves against the hand-built accessor's scratch directory, not this file's
             expect(subject(scratch)).toMatch(file(`./__expected__/${name}` as const));
             expect(readFileSync(fixturePath, 'utf8')).toContain(written);
         },
@@ -276,13 +289,9 @@ describe('registerMatchers', () => {
 
         // When - each is compared
         expect(() => {
-            expect(new TextAccessor('out', 'stdout', scratch)).toMatch(
-                // checker-disable-next-line named-path-exists -- the golden resolves against the hand-built accessor's scratch directory, not this file's
-                file('./__expected__/f.txt'),
-                {
-                    frozen: true,
-                },
-            );
+            expect(new TextAccessor('out', 'stdout', scratch)).toMatch(expectedFile('f.txt'), {
+                frozen: true,
+            });
         }).toThrow('stdout fixture "./__expected__/f.txt" does not exist');
         void registered(
             new TextAccessor('out\n', 'stdout', '/tmp'),

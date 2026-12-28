@@ -28,8 +28,11 @@ export type IntegrationHandle<
 };
 
 export async function startIntegration<Services extends ServiceRecord>(
-    options: IntegrationSpecificationOptions<Services> = {},
-): Promise<IntegrationHandle<Services, DatabaseKeys<Services>>> {
+    options?: IntegrationSpecificationOptions<Services>,
+): Promise<IntegrationHandle<Services, DatabaseKeys<Services>>>;
+export async function startIntegration(
+    options: IntegrationSpecificationOptions = {},
+): Promise<IntegrationHandle> {
     const callerDir = getCallerDir();
     await registerMatchers();
     const root = resolveRoot(options.root, callerDir);
@@ -53,10 +56,6 @@ export async function startIntegration<Services extends ServiceRecord>(
         cleanup: async () => {
             await started?.stop();
         },
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- one composition opens the chain for every record; `Services` is this constructor's type parameter, which the chain hands `.call()` as it was started
-        integration: integrationDefinition.open(config) as IntegrationSpecification<
-            Services,
-            DatabaseKeys<Services>
-        >,
+        integration: integrationDefinition.open(config),
     };
 }

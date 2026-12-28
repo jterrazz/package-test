@@ -1,3 +1,4 @@
+import { mockOf } from '@jterrazz/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, inject, onTestFinished, test } from 'vitest';
@@ -18,11 +19,20 @@ function contextOf(testPath?: string, frames: Frame[] | null = []): BrowserComma
         },
         testPath,
     };
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a command context is vitest's to build; the test hands the two fields these commands read
-    return context as unknown as BrowserCommandContext;
+    return Object.assign(mockOf<BrowserCommandContext>({ deep: false }), context);
 }
 
 describe('COMPONENT_COMMANDS', () => {
+    test('ariaTree — refuses a browser command with no tester frame', async () => {
+        // Given - a context with no frame provider
+        const context = Object.assign(contextOf(), { frame: undefined });
+
+        // Then - no attempt to read an ARIA tree through the orchestrator
+        await expect(COMPONENT_COMMANDS.ariaTree(context, 1000)).rejects.toThrow(
+            'the component browser has no tester frame',
+        );
+    });
+
     test('goldenRead — a golden that does not exist yet — answers null, so the page records it in update mode', async () => {
         // Given - a test file whose golden was never written
         const directory = scratchDirectory('golden-read-');
@@ -94,8 +104,7 @@ describe('COMPONENT_COMMANDS', () => {
         };
         const treeWithin = async (timeout: number): Promise<string> =>
             await COMPONENT_COMMANDS.ariaTree(
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a command context is vitest's to build; the test hands the frame this command reads
-                context as unknown as BrowserCommandContext,
+                Object.assign(mockOf<BrowserCommandContext>({ deep: false }), context),
                 timeout,
             );
 
@@ -145,8 +154,7 @@ describe('COMPONENT_COMMANDS', () => {
         // When - the page asks for a drag across the box's whole width, with 2.5 s of budget left, then 0.4 s, then none
         const dragWithin = async (timeout: number): Promise<void> => {
             await COMPONENT_COMMANDS.pointerDrag(
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a command context is vitest's to build; the test hands the frame and the mouse this command reads
-                context as unknown as BrowserCommandContext,
+                Object.assign(mockOf<BrowserCommandContext>({ deep: false }), context),
                 'internal:role=img[name="Week"i]',
                 {
                     from: { x: 0, y: 0.5 },

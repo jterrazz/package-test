@@ -1,4 +1,5 @@
 import { tmpdir } from 'node:os';
+import { stripVTControlCharacters } from 'node:util';
 import { vi } from 'vitest';
 
 import { clock } from '../../../clock/clock.js';
@@ -103,8 +104,7 @@ export function fakeService(
     return handle;
 }
 
-// oxlint-disable-next-line no-control-regex -- the ANSI escape IS the control character: dropping it is the point
-export const plain = (text: unknown): string => String(text).replaceAll(/\u001B\[[0-9;]*m/gu, '');
+export const plain = (text: unknown): string => stripVTControlCharacters(String(text));
 
 /** A start of one service whose health check fails as given: what it rejected with, the report it printed, every call made. */
 export async function failedStart(

@@ -6,8 +6,6 @@ import type { Spotted } from '../../kit/checker/registry.js';
 import { specimenOf } from '../../kit/project/specimen.js';
 import { suppressedLines } from '../../kit/project/suppression.js';
 import { listFiles } from '../../kit/project/tree.js';
-import { matrixCapabilityFolders } from '../corpus/matrix.js';
-import { SPECIFICATION_MATRIX_COLUMNS } from '../corpus/specification-matrix.js';
 import type { SelfPassId } from './checker.js';
 
 const COMPONENT = 'component';
@@ -27,22 +25,7 @@ const EXAMPLES = [
     'open',
 ];
 
-// invariant: a first-level folder that is no specification (a repository suite) has no column, and takes a capability of any.
-function vocabularyOf(specification: string): Set<string> {
-    const column = SPECIFICATION_MATRIX_COLUMNS.find(
-        (name) => name === specification && name !== 'module',
-    );
-    if (column !== undefined) {
-        return matrixCapabilityFolders(column);
-    }
-    const any = new Set<string>();
-    for (const name of SPECIFICATION_MATRIX_COLUMNS) {
-        for (const folder of matrixCapabilityFolders(name)) {
-            any.add(folder);
-        }
-    }
-    return any;
-}
+type Vocabulary = (specification: string) => Set<string>;
 
 function firstCodeLine(text: string): number {
     const lines = text.split('\n');
@@ -68,8 +51,8 @@ function fixOf(specification: string, shape: string, vocabulary: Set<string>, be
     return `file it under the capability it specifies, one folder below its specification, \`${specification}/<capability>/${shape}\`${beside}, the capability a name the matrix gives the \`${specification}\` column, kebab-cased (\`${EXAMPLES.filter((name) => vocabulary.has(name)).join('`, `')}\` and the like; docs/guides/test.md § The capability matrix)`;
 }
 
-function checkComponentTree(specsRoot: string): Spotted<SelfPassId>[] {
-    const vocabulary = matrixCapabilityFolders(COMPONENT);
+function checkComponentTree(specsRoot: string, vocabularyOf: Vocabulary): Spotted<SelfPassId>[] {
+    const vocabulary = vocabularyOf(COMPONENT);
     return listFiles(join(specsRoot, COMPONENT), (path) => RENDERED.test(path)).flatMap((file) => {
         const folders = foldersBelowSpecification(specsRoot, file);
         const [folder = ''] = folders;
@@ -100,11 +83,14 @@ function checkComponentTree(specsRoot: string): Spotted<SelfPassId>[] {
 }
 
 /** Reported at the file's first line of code, so a `checker-disable-next-line specimen-filed-by-capability -- <reason>` above it silences the finding. */
-export function checkSpecimenFiledByCapability(specsRoot: string): Spotted<SelfPassId>[] {
-    return [...checkSpecimenSpecs(specsRoot), ...checkComponentTree(specsRoot)];
+export function checkSpecimenFiledByCapability(vocabularyOf: Vocabulary) {
+    return (specsRoot: string): Spotted<SelfPassId>[] => [
+        ...checkSpecimenSpecs(specsRoot, vocabularyOf),
+        ...checkComponentTree(specsRoot, vocabularyOf),
+    ];
 }
 
-function checkSpecimenSpecs(specsRoot: string): Spotted<SelfPassId>[] {
+function checkSpecimenSpecs(specsRoot: string, vocabularyOf: Vocabulary): Spotted<SelfPassId>[] {
     return listFiles(specsRoot, (path) => path.endsWith('.spec.ts')).flatMap((file) => {
         const [specification = ''] = relative(specsRoot, file).split(sep);
         if (isSpecialFolder(specification)) {

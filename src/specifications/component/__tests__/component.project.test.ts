@@ -5,11 +5,11 @@ import { describe, expect, test } from 'vitest';
 
 import { component } from '../component.project.js';
 import {
+    fromJavaScript,
     pluginNames,
     returnsNothing,
     setupFileIn,
     testOf,
-    untyped,
 } from './component.project.fixtures.js';
 
 const ROOT = process.cwd();
@@ -75,17 +75,17 @@ describe('component', () => {
         // Given - configs an untyped caller wrote: pre-bundling stated as a word, and a list holding a non-name
         const canonical = await component({ root: ROOT });
         const page = canonical.optimizeDeps?.include;
-        const worded = await component({
+        const worded = await fromJavaScript({
             root: ROOT,
-            vite: untyped({ optimizeDeps: 'react-router' }),
+            vite: { optimizeDeps: 'react-router' },
         });
-        const mixed = await component({
+        const mixed = await fromJavaScript({
             root: ROOT,
-            vite: untyped({ optimizeDeps: { include: [7, 'react-router'] } }),
+            vite: { optimizeDeps: { include: [7, 'react-router'] } },
         });
-        const included = await component({
+        const included = await fromJavaScript({
             root: ROOT,
-            vite: untyped({ optimizeDeps: { include: 'react-router' } }),
+            vite: { optimizeDeps: { include: 'react-router' } },
         });
 
         // Then - the word is no declaration, the non-name is dropped, and a word under include is no list
@@ -166,16 +166,16 @@ describe('component', () => {
 
     test('component() — the browser project — keeps the pipeline of a consumer vite config and drops where its app lives', async () => {
         // Given - an app config that roots itself elsewhere, builds a bundle, leaves a key undefined and states esbuild options
-        const project = await component({
+        const project = await fromJavaScript({
             root: ROOT,
-            vite: untyped({
+            vite: {
                 build: { outDir: 'build' },
                 define: { __APP__: 'true' },
                 esbuild: { jsx: 'automatic' },
                 json: undefined,
                 root: '/somewhere/else',
                 server: { port: 4321 },
-            }),
+            },
         });
 
         // Then - only the pipeline survives, neither a key left undefined nor the transform vite 8 replaced; the project still collects from here
@@ -217,28 +217,28 @@ describe('component', () => {
         {
             fix: "return the framework's config from the function",
             found: 'the config function returned no config',
-            source: untyped(returnsNothing),
+            source: returnsNothing,
         },
         {
             fix: "call the framework's factory and pass what it returns",
             found: 'the config function returned a function, not a config',
-            source: untyped(() => returnsNothing),
+            source: () => returnsNothing,
         },
         {
             fix: "resolve the promise to the framework's config object",
             found: 'the config promise resolved to no config',
-            source: untyped(returnsNothing()),
+            source: returnsNothing(),
         },
         {
             fix: "resolve the promise to the framework's config object",
             found: 'the config promise resolved to no config',
-            source: untyped(Promise.resolve(null)),
+            source: Promise.resolve(null),
         },
     ])(
         "component() — the browser project — refuses a source that yields no config object, in its own form's words: $found",
         async ({ fix, found, source }) => {
             // Given - a vite source an untyped caller wrote, yielding no config object
-            const loading = component({ root: ROOT, vite: source });
+            const loading = fromJavaScript({ root: ROOT, vite: source });
 
             // Then - the refusal's found and fix both name the form it was written in
             await expect(loading).rejects.toThrow(

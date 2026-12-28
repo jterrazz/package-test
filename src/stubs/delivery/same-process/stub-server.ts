@@ -5,11 +5,10 @@ import { refusal } from '../../../chain/refusals/refusal.js';
 import type { StubRegistration } from '../../intercept/intercept.js';
 import type { Stub } from '../../stub.js';
 import { buildStubHandlers } from '../msw-handlers.js';
-import type { Msw } from '../msw-handlers.js';
 
-async function loadMsw(): Promise<{ msw: Msw; setupServer: () => SetupServer }> {
+export async function loadMsw() {
     const [{ setupServer }, msw] = await Promise.all([import('msw/node'), import('msw')]);
-    return { msw, setupServer: () => setupServer() };
+    return { msw, setupServer };
 }
 
 let serverInstance: null | SetupServer = null;

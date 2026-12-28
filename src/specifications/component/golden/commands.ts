@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { BrowserCommand } from 'vitest/node';
 
+import { carriesFunctions } from '../../../chain/paths/loaded-module.js';
 import { invariant, refusal } from '../../../chain/refusals/refusal.js';
 import { resolveSpecPath } from '../../../disk/resolved-spec-path.js';
 import { writeInPlace } from '../../../expectations/in-place/in-place.js';
@@ -39,8 +40,10 @@ const serverBudget = (timeout: number): number =>
 
 // invariant: the wait follows the test's budget: Playwright's own default gives up after 30 s, which a loaded machine passes inside a test given longer.
 const ariaTree: BrowserCommand<[timeout: number], string> = async (context, timeout) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the provider merges its own context in at runtime; the playwright one is what `component()` pins
-    const frame = await (context as unknown as PlaywrightCommandContext).frame();
+    if (!carriesFunctions<PlaywrightCommandContext>(context, ['frame'])) {
+        throw invariant('the component browser has no tester frame');
+    }
+    const frame = await context.frame();
     return await frame.locator('body').ariaSnapshot({ timeout: serverBudget(timeout) });
 };
 
@@ -97,12 +100,13 @@ type PageSide<Command> =
         ? (...args: Args) => Promise<Awaited<Result>>
         : never;
 
-type PageCommands = {
-    [Name in keyof typeof COMPONENT_COMMANDS]: PageSide<(typeof COMPONENT_COMMANDS)[Name]>;
-};
-
 /* outside: a `declare module` merges only from a file that is itself a module: a lone `.d.ts` would lose its `export {}` to a formatter and shadow the module. */
 declare module 'vitest/browser' {
-    // oxlint-disable-next-line typescript/no-empty-object-type -- `BrowserCommands` is vitest's own interface: only an interface merges into it, and it extends the computed list rather than restating it
-    interface BrowserCommands extends PageCommands {}
+    interface BrowserCommands {
+        ariaTree: PageSide<typeof ariaTree>;
+        goldenRead: PageSide<typeof goldenRead>;
+        goldenWrite: PageSide<typeof goldenWrite>;
+        inPlaceWrite: PageSide<typeof inPlaceWrite>;
+        pointerDrag: PageSide<typeof pointerDrag>;
+    }
 }

@@ -105,7 +105,7 @@ function byPresence(target: Target): boolean {
     return target.kind === 'option';
 }
 
-async function currentValue(locator: Locator): Promise<null | string> {
+async function currentValue(locator: Pick<Locator, 'inputValue'>): Promise<null | string> {
     try {
         return await locator.inputValue({ timeout: VALUE_POLL_MS });
     } catch (error) {
@@ -119,7 +119,7 @@ async function currentValue(locator: Locator): Promise<null | string> {
 
 // invariant: a poll: a value is a property, and a locator's CSS reads the attribute, which a controlled input never moves.
 export async function waitForValue(
-    locator: Locator,
+    locator: Pick<Locator, 'inputValue'>,
     target: Target,
     wanted: boolean,
     timeout: number = VALUE_TIMEOUT_MS,

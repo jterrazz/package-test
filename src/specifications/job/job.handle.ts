@@ -38,7 +38,8 @@ export type JobHandle<DatabaseKey extends string = string> = {
 
 export async function startJob<Services extends ServiceRecord>(
     options: JobSpecificationOptions<Services>,
-): Promise<JobHandle<DatabaseKeys<Services>>> {
+): Promise<JobHandle<DatabaseKeys<Services>>>;
+export async function startJob(options: JobSpecificationOptions): Promise<JobHandle> {
     const callerDir = getCallerDir();
     await registerMatchers();
     const root = resolveRoot(options.root, callerDir);

@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/no-empty-object-type -- the chain is an empty interface over its computed type: the compiler prints an interface by its name, where an alias of a computed type may print expanded */
 import type { MatrixRow } from '../../chain/capability.js';
-import type { ChainOf } from '../../chain/chain.js';
+import type { ActionsOf, SetupsOf } from '../../chain/chain.js';
 import type { Started } from '../../chain/config.js';
 import { defineSpecification } from '../../chain/define-specification.js';
 import { getCallerDir } from '../../chain/paths/caller.js';
@@ -25,11 +24,8 @@ const composition = {
 } as const;
 
 /** The chain `specification.mobile()` hands out: the app runs on a device, its network the declared stub backend. */
-export interface MobileSpecification extends ChainOf<
-    typeof composition,
-    { databaseKey: string; services: Record<string, unknown> },
-    MobileSpecification
-> {}
+export interface MobileSpecification
+    extends ActionsOf<typeof composition>, SetupsOf<typeof composition, MobileSpecification> {}
 
 export const mobileDefinition = defineSpecification<
     MobileSpecification,

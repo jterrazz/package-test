@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
-import type { UserConfigFn } from 'vite';
 import type { TestProjectInlineConfiguration } from 'vitest/config';
+
+import { component } from '../component.project.js';
 
 export function testOf(
     project: TestProjectInlineConfiguration,
@@ -19,9 +20,16 @@ export function pluginNames(project: TestProjectInlineConfiguration): string[] {
 
 export const returnsNothing = async (): Promise<void> => undefined;
 
-export function untyped(source: unknown): UserConfigFn {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an untyped caller's source yields what the type forbids
-    return source as UserConfigFn;
+// outside: callers in plain JavaScript can supply any Vite option or factory.
+export async function fromJavaScript(options: {
+    root: string;
+    vite: unknown;
+}): Promise<TestProjectInlineConfiguration> {
+    const project: unknown = await Reflect.apply(component, undefined, [options]);
+    if (typeof project !== 'object' || project === null) {
+        throw new TypeError('Expected a project');
+    }
+    return project;
 }
 
 /** The setup file a project wraps its renders through, written under the folder it resolves against. */

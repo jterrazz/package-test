@@ -1,8 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import { parseProgram } from '../module-parser.js';
+import { hasParser, parseProgram } from '../module-parser.js';
 
 describe('module-parser', () => {
+    test('hasParser — refuses a missing or non-callable native binding', () => {
+        // Given - no module, two broken exports, and a working parser
+        const bindings = [null, {}, { parseSync: 0 }, { parseSync: () => ({}) }];
+
+        // Then - the last binding alone can parse a module
+        expect(bindings.map(hasParser)).toStrictEqual([false, false, false, true]);
+    });
+
     test('parseProgram — parses a module into the ESTree shape a rule reads', () => {
         // Given - a typed module naming another
         const program = parseProgram(

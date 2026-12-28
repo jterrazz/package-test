@@ -7,6 +7,14 @@ import type { CallLog } from '../../../services/startup/__tests__/orchestrator.f
 import { refuseOptions, startApi } from '../api.handle.js';
 
 describe('api.handle', () => {
+    test('api.handle — refuses a blank target before returning a handle', async () => {
+        // Given - a deployed subject with no address
+        const options = { url: '  ' };
+
+        // Then - starting the subject reports the invalid option itself
+        await expect(startApi(options)).rejects.toThrow('no app to specify');
+    });
+
     test('api.handle — the app a specification drives — is built from the started services, answers the chain, and lets the services go at cleanup', async () => {
         // Given - an app factory reading the record it is handed, over one embedded service
         using _ = clock.at('2026-09-25T10:00:00.000Z');

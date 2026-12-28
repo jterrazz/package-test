@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/no-empty-object-type -- the chain is an empty interface over its computed type: the compiler prints an interface by its name, where an alias of a computed type may print expanded */
 import type { MatrixRow } from '../../chain/capability.js';
-import type { ChainOf } from '../../chain/chain.js';
+import type { ActionsOf, SetupsOf } from '../../chain/chain.js';
 import type { Started } from '../../chain/config.js';
 import { defineSpecification } from '../../chain/define-specification.js';
 import { getCallerDir } from '../../chain/paths/caller.js';
@@ -24,11 +23,8 @@ const composition = {
 } as const;
 
 /** The chain `specification.lint()` hands out: a fixture tree, linted in a fresh working directory. */
-export interface LintSpecification extends ChainOf<
-    typeof composition,
-    { databaseKey: string; services: Record<string, unknown> },
-    LintSpecification
-> {}
+export interface LintSpecification
+    extends ActionsOf<typeof composition>, SetupsOf<typeof composition, LintSpecification> {}
 
 export const lintDefinition = defineSpecification<
     LintSpecification,

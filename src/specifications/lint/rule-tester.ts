@@ -64,10 +64,19 @@ function refuseUnpositioned(name: string, cases: PositionedCases): void {
     }
 }
 
+function hasRuleFactory(rule: object): rule is Parameters<RuleTester['run']>[1] {
+    return (
+        ('create' in rule && typeof rule.create === 'function') ||
+        ('createOnce' in rule && typeof rule.createOnce === 'function')
+    );
+}
+
 function loadedTester(): Tester {
     const plugins: unknown = createRequire(import.meta.url)('oxlint/plugins-dev');
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the optional peer is loaded on first use, so the module arrives untyped: its declaration file is the one its types are read from
-    return (plugins as { RuleTester: Tester }).RuleTester;
+    if (!carriesFunctions<{ RuleTester: Tester }>(plugins, ['RuleTester'])) {
+        throw invariant('oxlint/plugins-dev carries no RuleTester');
+    }
+    return plugins.RuleTester;
 }
 
 /** oxlint's `RuleTester`, declaring its suites and cases with vitest, refusing an invalid case that does not state where each error is reported. */
@@ -94,8 +103,10 @@ export function ruleTester(config?: RuleTester.Config): PositionedRuleTester {
     return {
         run: (name, rule, cases) => {
             refuseUnpositioned(name, cases);
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a rule declares the few AST fields it reads, so it is typed against oxlint's nodes by its caller alone
-            tester.run(name, rule as Parameters<RuleTester['run']>[1], cases);
+            if (!hasRuleFactory(rule)) {
+                throw invariant('the rule has no create or createOnce factory');
+            }
+            tester.run(name, rule, cases);
         },
     };
 }

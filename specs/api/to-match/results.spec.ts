@@ -21,7 +21,6 @@ describe('results', () => {
             .get('/users');
 
         // Then - status + body match __expected__/all-users.http
-        // checker-disable-next-line ground-shared-or-inline -- the file form is the subject: a response compared to its .http golden on disk
         expect(result.response).toMatch(file('./__expected__/all-users.http'));
     });
 
@@ -79,18 +78,20 @@ describe('results', () => {
               }`);
     });
 
-    test('toMatch fails on nonexistent fixture with an update hint', async () => {
-        // Given - valid request
-        const result = await api.get('/users');
+    test.each(['nonexistent', 'nested/nonexistent'])(
+        'toMatch fails on nonexistent fixture with an update hint — %s',
+        async (name) => {
+            // Given - valid request
+            const result = await api.get('/users');
 
-        // Then - clear error pointing at TEST_UPDATE frozen - the missing fixture is the behaviour under test; under TEST_UPDATE it must still throw "does not exist" rather than be spuriously created
-        expect(() => {
-            // checker-disable-next-line named-path-exists -- negative spec: the missing fixture IS the behaviour under test
-            expect(result.response).toMatch(file('./__expected__/nonexistent.http'), {
-                frozen: true,
-            });
-        }).toThrow(/does not exist[\s\S]*TEST_UPDATE=1/u);
-    });
+            // Then - clear error pointing at TEST_UPDATE frozen - the missing fixture is the behaviour under test; under TEST_UPDATE it must still throw "does not exist" rather than be spuriously created
+            expect(() => {
+                expect(result.response).toMatch(file(`./__expected__/${name}.http` as const), {
+                    frozen: true,
+                });
+            }).toThrow(/does not exist[\s\S]*TEST_UPDATE=1/u);
+        },
+    );
 
     test('a table is compared whole to its rows written in place — every column, in its order', async () => {
         // Given - one user seeded

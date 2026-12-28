@@ -8,8 +8,7 @@ import { specsAnchor } from '../specs-anchor.js';
 
 const linted = (physicalFilename: string, sourceCode: object = {}): LintedFile => ({
     physicalFilename,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the answers key on the object's identity and read nothing of it
-    sourceCode: sourceCode as LintedFile['sourceCode'],
+    sourceCode,
 });
 
 describe('linted-file', () => {

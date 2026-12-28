@@ -1,5 +1,3 @@
-import type { Context } from '@oxlint/plugins';
-
 import { isProductionModule } from './material.js';
 import { projectSegments, roleOf } from './role.js';
 import type { FileIdentity } from './role.js';
@@ -8,7 +6,7 @@ import type { SpecsAnchor } from './specs-anchor.js';
 
 /** Keyed on `context.sourceCode`, the one object oxlint hands every rule for a file, so a `WeakMap` drops the answers when its lint ends; the filename is checked too, for a map created before oxlint patched `WeakMap`. */
 
-export type LintedFile = Pick<Context, 'physicalFilename' | 'sourceCode'>;
+export type LintedFile = { readonly physicalFilename: string; readonly sourceCode: object };
 
 type Answers = {
     anchor?: SpecsAnchor | undefined;

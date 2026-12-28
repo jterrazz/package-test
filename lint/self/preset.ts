@@ -1,12 +1,15 @@
 import type { Preset } from '@jterrazz/typescript/config';
 import { fileURLToPath } from 'node:url';
 
-import { presetSeamLawsApartFrom, TEST_COMMENT_OPENINGS } from '../consumer/rulebook/preset.js';
+import { TEST_COMMENT_OPENINGS } from '../consumer/rulebook/preset.js';
 import { ARCHITECTURE } from './checks/architecture.js';
+import { selfChecker } from './checks/checker.js';
 import { sourceRootHoldsKnownEntries } from './checks/source-root-holds-known-entries.js';
+import { checkSpecimenFiledByCapability as specimenChecker } from './checks/specimen-filed-by-capability.js';
+import { matrixVocabulary } from './corpus/matrix.js';
 import { selfPluginRules } from './rules/plugin.js';
 
-const MSW_ADAPTER_TEST = String.raw`^src/stubs/delivery/__tests__/msw-handlers\.test\.ts$`;
+export { SELF_CHECKER_PASS_IDS } from './checks/checker.js';
 
 export function self(): Preset {
     return {
@@ -14,7 +17,7 @@ export function self(): Preset {
             label: 'Self (@jterrazz/test)',
             module: fileURLToPath(new URL('self.js', import.meta.url)),
         },
-        layers: [...ARCHITECTURE, ...presetSeamLawsApartFrom(['network'], MSW_ADAPTER_TEST)],
+        layers: [...ARCHITECTURE],
         name: 'self',
         names: [sourceRootHoldsKnownEntries],
         oxlint: {
@@ -30,3 +33,7 @@ export function self(): Preset {
         package: '@jterrazz/test',
     };
 }
+
+export const checkSpecimenFiledByCapability = specimenChecker(matrixVocabulary);
+
+export const SELF_CHECKER = selfChecker(checkSpecimenFiledByCapability);

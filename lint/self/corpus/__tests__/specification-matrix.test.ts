@@ -19,12 +19,7 @@ import type {
     PageResult,
     WebsiteVisitor,
 } from '../../../../src/specifications/website/website.face.js';
-/* oxlint-disable import/no-namespace -- the point of these imports IS the export list: the test holds the vocabulary equal to what the target modules publish, which a named import cannot read. */
-import * as landmarks from '../../../../src/visitor/targets/landmarks.js';
-import * as modifiers from '../../../../src/visitor/targets/modifiers.js';
-import * as roles from '../../../../src/visitor/targets/roles.js';
 import { matrixCapabilities } from '../matrix.js';
-/* oxlint-enable import/no-namespace */
 import {
     SPECIFICATION_MATRIX_CAPABILITIES,
     SPECIFICATION_MATRIX_COLUMNS,
@@ -256,8 +251,13 @@ describe('specification-matrix', () => {
         expect(declared('component', 'Verb')).toStrictEqual(published(componentVisitor));
     });
 
-    test('specification capability declaration (`discovery-grows-a-guard` guard) — the vocabulary is exactly what `visitor/targets/` exports, but the scope walk the adapters share and the factory the landmarks build with', () => {
+    test('specification capability declaration (`discovery-grows-a-guard` guard) — the vocabulary is exactly what `visitor/targets/` exports, but the scope walk the adapters share and the factory the landmarks build with', async () => {
         // Given - the target modules, which are the vocabulary's one home
+        const [roles, landmarks, modifiers] = await Promise.all([
+            import('../../../../src/visitor/targets/roles.js'),
+            import('../../../../src/visitor/targets/landmarks.js'),
+            import('../../../../src/visitor/targets/modifiers.js'),
+        ]);
         const exported = [roles, landmarks, modifiers]
             .flatMap((module) => Object.keys(module))
             .filter(

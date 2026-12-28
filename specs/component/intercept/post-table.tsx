@@ -2,6 +2,29 @@ import { useEffect, useState } from 'react';
 
 type Post = { id: number; title: string };
 
+function isPost(value: unknown): value is Post {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'id' in value &&
+        typeof value.id === 'number' &&
+        'title' in value &&
+        typeof value.title === 'string'
+    );
+}
+
+function isCollection(value: unknown): value is { posts: Post[]; total: number } {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'posts' in value &&
+        Array.isArray(value.posts) &&
+        value.posts.every(isPost) &&
+        'total' in value &&
+        typeof value.total === 'number'
+    );
+}
+
 function usePosts(): { failed: boolean; posts: null | Post[]; total: number } {
     const [posts, setPosts] = useState<null | Post[]>(null);
     const [total, setTotal] = useState(0);
@@ -14,8 +37,10 @@ function usePosts(): { failed: boolean; posts: null | Post[]; total: number } {
             if (!response.ok) {
                 throw new Error(`the collection answered ${response.status}`);
             }
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a JSON body is `any` by construction, and naming its shape here IS what the stub beside this file declares
-            const body = (await response.json()) as { posts: Post[]; total: number };
+            const body: unknown = await response.json();
+            if (!isCollection(body)) {
+                throw new Error('Invalid posts collection');
+            }
             if (alive) {
                 setPosts(body.posts);
                 setTotal(body.total);

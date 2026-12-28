@@ -4,6 +4,7 @@ import { safeRealpath } from '../../../../lint/kit/project/resolve.js';
 import { defineAction } from '../../../chain/action.js';
 import type { ChainSignature } from '../../../chain/capability.js';
 import { scratchDirectory } from '../../../chain/paths/scratch.js';
+import { invariant } from '../../../chain/refusals/refusal.js';
 import { resolveSpecPath } from '../../../disk/resolved-spec-path.js';
 import { requireDiskFile } from '../../../disk/spec-path.js';
 import type { DiskFile } from '../../../disk/spec-path.js';
@@ -33,8 +34,10 @@ export const run = defineAction<
     accessors: CLI_RESULT_ROWS,
     name: 'run',
     perform: async ([document, options], read, _adapters, { config, testDir, workDir }) => {
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- `prepare` always answers a directory: a document never runs in the source tree
-        const cwd = workDir!;
+        if (workDir === null) {
+            throw invariant('the CLI action ran without a prepared working directory');
+        }
+        const cwd = workDir;
         const filePath = resolveSpecPath('run', document.path, testDir);
         return await runSpecDocument({
             baseEnv: childEnv(config, read(chainEnv), safeRealpath(cwd)),

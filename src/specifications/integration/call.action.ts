@@ -5,7 +5,7 @@ import type { CallOutcome } from './call.result.js';
 
 type Needs = { services: Readonly<Record<string, unknown>> };
 
-type Subject = (services: never) => unknown;
+type Subject = (services: Needs['services']) => unknown;
 
 export type CallChain<P extends SpecificationParams> = {
     /** Call the module with the started services and resolve with what it produced. */
@@ -34,8 +34,7 @@ export const call = defineAction<'call', [subject: Subject], CallResult, CallSig
     perform: async ([subject], _read, { services }, { config, testDir }) => {
         let outcome: CallOutcome;
         try {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the record's TYPE is the specification's `Services` parameter, which `CallSignature` reads through `this['params']`; the definition holds it as the record it is at run time
-            outcome = { error: null, threw: false, value: await subject(services as never) };
+            outcome = { error: null, threw: false, value: await subject(services) };
         } catch (error) {
             outcome = { error, threw: true, value: null };
         }

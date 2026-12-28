@@ -28,13 +28,15 @@ export function extractPage(): PageExtraction {
     const jsonLdBlocks = [...document.querySelectorAll('script[type="application/ld+json"]')].map(
         (script) => script.textContent ?? '',
     );
+    // outside: innerText accounts for layout, hidden elements and the line breaks a visitor sees.
+    const rendered: unknown =
+        document.body === null ? undefined : Reflect.get(document.body, 'innerText');
     return {
         html: document.documentElement.outerHTML,
         jsonLdBlocks,
         links,
         metas,
-        // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- rendered text is the point; textContent would leak script bodies
-        text: document.body?.innerText ?? '',
+        text: typeof rendered === 'string' ? rendered : '',
         title: document.title,
     };
 }

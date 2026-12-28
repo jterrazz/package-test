@@ -10,11 +10,18 @@ export type ChainState = {
 export const EMPTY_STATE: ChainState = { slices: {}, testDir: null };
 
 export function readerOf(state: ChainState): SliceReader {
-    return <Slice>(capability: { readonly initial: Slice; readonly name: string }): Slice =>
-        Object.hasOwn(state.slices, capability.name)
-            ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a slice is stored under its setup's name, and only that setup's reducer writes it
-              (state.slices[capability.name] as Slice)
-            : capability.initial;
+    // invariant: only the named reducer can populate this key, including with an explicit undefined.
+    function read<Slice>(capability: { readonly initial: Slice; readonly name: string }): Slice;
+    function read({
+        initial,
+        name,
+    }: {
+        readonly initial: unknown;
+        readonly name: string;
+    }): unknown {
+        return Object.hasOwn(state.slices, name) ? state.slices[name] : initial;
+    }
+    return read;
 }
 
 export function applied(

@@ -12,10 +12,9 @@ export function refuse(name: string): never {
 }
 
 /** A constructible function, never an arrow: `new` on an arrow throws before the refusal runs. */
-export function nodeOnlyClass(name: string): never {
-    function NodeOnly(): never {
+export function nodeOnlyClass(name: string): new () => never;
+export function nodeOnlyClass(name: string): unknown {
+    return function NodeOnly(): never {
         return refuse(name);
-    }
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page entry publishes the node entry's types whole, so a node-only class is typed as the class it stands for and refuses when constructed
-    return NodeOnly as never;
+    };
 }

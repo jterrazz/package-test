@@ -69,7 +69,7 @@ function requireSource(name: string, source: unknown): null | string {
 export const link = defineCapability<
     'link',
     readonly Linked[],
-    [name: string, source?: DiskDirectory | PackedPackage],
+    [name: unknown, source?: unknown],
     LinkSignature,
     { links: LinkPort }
 >({

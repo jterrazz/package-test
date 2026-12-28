@@ -4,12 +4,6 @@ import { defineConfig, ownPresets } from '@jterrazz/typescript/config';
 export default defineConfig({
     docs: { public: true },
     kind: 'library',
-    optOuts: {
-        'test/no-second-test-runtime-network':
-            'this repository builds the network seam: the module test of the handlers that wrap msw drives msw itself, so self() holds every other test file to the same law',
-        'typescript/self-folders-apart':
-            'the corpus audits the self checker and the self plugin by importing them, and one self check reads the capability matrix the corpus renders (docs/concepts/architecture.md)',
-    },
     platform: 'node',
     presets: [
         docs(),
@@ -73,11 +67,6 @@ export default defineConfig({
         },
     },
     typescript: {
-        knip: {
-            ignoreBinaries: {
-                go: 'the Go specimen of the cli specification is built by the Go toolchain, a machine requirement and never an npm dependency',
-            },
-        },
         mutation: {
             exclude: {
                 'src/chain/paths/__tests__/temp-root.global-setup.test.ts':

@@ -1,11 +1,12 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, inject, onTestFinished } from 'vitest';
+import { inject, onTestFinished } from 'vitest';
 
 import { ResponseAccessor } from '../../http/response.js';
 import { deferRewritesTo } from '../../in-place/in-place.js';
 import { WHOLE_MATCHER } from '../text-assertions.js';
+import { expectedFile, registered } from './matchers.fixtures.js';
 
 export const UUID = '5b3f6e6e-8f5f-4f7e-9c1d-2a6b7c8d9e0f';
 
@@ -18,27 +19,23 @@ export function plainCount(dir: string): ResponseAccessor {
     );
 }
 
-export function goldenDir(content: string): { dir: string; read: () => string } {
+export function goldenDir(content: string) {
     const dir = mkdtempSync(join(tmpdir(), 'untyped-golden-'));
     onTestFinished(() => {
         rmSync(dir, { force: true, recursive: true });
     });
     mkdirSync(join(dir, '__expected__'));
-    const path = join(dir, '__expected__', 'count.http');
+    const golden = expectedFile('count.http');
+    const path = join(dir, golden.path);
     writeFileSync(path, content);
-    return { dir, read: () => readFileSync(path, 'utf8') };
+    return { dir, golden, read: () => readFileSync(path, 'utf8') };
 }
 
 export type Whole = (expected: unknown, options: unknown, stack: string) => unknown;
 
-type Registered = (expected: unknown, call: { options: unknown; stack: string }) => unknown;
-
 export function wholeOf(subject: unknown, negated = false): Whole {
-    // oxlint-disable-next-line vitest/valid-expect -- the assertion's matcher is the registered comparison, called below by the name no member access spells
-    const assertion = expect(subject);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the matcher is registered under a name no member access spells; reaching it by that name is how a test hands it a stack of its own
-    const target = (negated ? assertion.not : assertion) as unknown as Record<string, Registered>;
-    return (expected, options, stack) => target[WHOLE_MATCHER]?.(expected, { options, stack });
+    const compare = registered(subject, WHOLE_MATCHER, negated);
+    return (expected, options, stack) => compare(expected, { options, stack });
 }
 
 export function scratchTest(call: string): { file: string; read: () => string; stack: string } {

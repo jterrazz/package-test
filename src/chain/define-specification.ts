@@ -10,6 +10,7 @@ import type {
 } from './capability.js';
 import type { ChainConfig } from './config.js';
 import { perform } from './perform.js';
+import { invariant } from './refusals/refusal.js';
 import { applied, EMPTY_STATE } from './state.js';
 import type { ChainState } from './state.js';
 
@@ -116,20 +117,37 @@ function chainOf(
     return chain;
 }
 
+// invariant: SameMembers ties these names to Self. Each must be an own method, including names a prototype already has.
+export function hasMembers(
+    chain: Record<string, unknown>,
+    definition: Pick<Composition, 'actions' | 'capabilities'>,
+): boolean {
+    return [...definition.capabilities, ...definition.actions].every(
+        ({ name }) => Object.hasOwn(chain, name) && typeof chain[name] === 'function',
+    );
+}
+
 export function defineSpecification<
     Self,
     Config extends ChainConfig = ChainConfig,
 >(): SpecificationDefiner<Self, Config> {
-    return (definition) => ({
-        composition: definition,
-        open: (config) => {
-            const chain = chainOf(
-                definition,
-                { config, adapters: definition.adapters(config) },
-                EMPTY_STATE,
-            );
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one cast: the chain is assembled from the definitions at run time, and its type computed from the same definitions at compile time
-            return chain as Self;
-        },
-    });
+    return (definition) => {
+        function complete(chain: Record<string, unknown>): chain is Record<string, unknown> & Self {
+            return hasMembers(chain, definition);
+        }
+        return {
+            composition: definition,
+            open: (config) => {
+                const chain = chainOf(
+                    definition,
+                    { config, adapters: definition.adapters(config) },
+                    EMPTY_STATE,
+                );
+                if (!complete(chain)) {
+                    throw invariant('the composed chain is missing a method');
+                }
+                return chain;
+            },
+        };
+    };
 }

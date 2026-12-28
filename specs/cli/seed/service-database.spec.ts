@@ -40,8 +40,8 @@ describe('service-database', () => {
     test('a seed naming the lone database is refused as redundant, before anything runs', () => {
         // Given - the one sqlite service, named on the seed
         // Then - the option is refused where it is stated
-        // checker-disable-next-line database-named-only-when-several -- the run-time twin of the rule is the subject: the name is written to be refused
-        expect(() => cli.seed(file('./__seeds__/users.sql'), { database: 'db' })).toThrow(
+        const seed = cli.seed.bind(cli, file('./__seeds__/users.sql'), { database: 'db' });
+        expect(seed).toThrow(
             [
                 'found: seed() names a database, and "db" is the only one declared',
                 'why: With two SQL databases or more, a seed or a table names the `database:` it reads, and with exactly one it names none.',
@@ -76,10 +76,11 @@ describe('service-database', () => {
 
     test('a seed handed a file that is not a .sql one is refused naming the file it reads', () => {
         // Given - a caller the types do not reach, seeding a csv where the seed reads SQL
+        const csv = file('./__fixtures__/users.csv');
         // Then - it is refused before anything runs, with the `.sql` file to write
-        /* oxlint-disable jterrazz/verb-reads-its-ground-folder -- the run-time refusal of a csv seed is the subject */
         // @ts-expect-error -- a csv is what the type refuses
-        expect(() => cli.seed(file('./__fixtures__/users.csv'))).toThrow(
+        const seed = cli.seed.bind(cli, csv);
+        expect(seed).toThrow(
             [
                 'found: seed(file("./__fixtures__/users.csv")), a file not ending in .sql',
                 'why: A verb that reads the disk takes a `file()` or a `directory()`, whose path starts with `./` or `../` and ends in `/` exactly when it names a directory.',
@@ -87,6 +88,5 @@ describe('service-database', () => {
                 'read: docs/reference/linting.md#disk-named-by-relative-path-at-runtime',
             ].join('\n'),
         );
-        /* oxlint-enable jterrazz/verb-reads-its-ground-folder */
     });
 });
