@@ -168,6 +168,8 @@ describe('ground-shared-or-inline', () => {
         const done = fixGroundSharedOrInline(root);
 
         // Then - the users file is inlined in place and the pages file kept
+        expect(existsSync(join(root, 'specs/api/__expected__/users.json'))).toBe(false);
+        expect(readFileSync(join(root, 'specs/api/__expected__/pages.json'), 'utf8')).toBe('[1]\n');
         expect([done, readFileSync(join(root, SPEC), 'utf8')]).toStrictEqual([
             ['inlined specs/api/__expected__/users.json → specs/api/users.spec.ts:2'],
             testReading('`\n        []\n    `'),
