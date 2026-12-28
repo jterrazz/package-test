@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/no-empty-object-type -- the chain is an empty interface over its computed type: the compiler prints an interface by its name, where an alias of a computed type may print expanded */
 import type { MatrixRow } from '../../chain/capability.js';
-import type { ChainOf } from '../../chain/chain.js';
+import type { ActionsOf, SetupsOf } from '../../chain/chain.js';
 import type { Started } from '../../chain/config.js';
 import { sharing } from '../../chain/context/with.capability.js';
 import { defineSpecification } from '../../chain/define-specification.js';
@@ -37,11 +36,10 @@ const composition = {
 } as const;
 
 /** The chain `specification.cli()` hands out: a binary run in a fresh, empty working directory, in its own process. */
-export interface CliSpecification<DatabaseKey extends string = string> extends ChainOf<
-    typeof composition,
-    { databaseKey: DatabaseKey; services: Record<string, unknown> },
-    CliSpecification<DatabaseKey>
-> {}
+export interface CliSpecification<DatabaseKey extends string = string>
+    extends
+        ActionsOf<typeof composition>,
+        SetupsOf<typeof composition, CliSpecification<DatabaseKey>, DatabaseKey> {}
 
 export const cliDefinition = defineSpecification<CliSpecification, Started<CliConfig, 'command'>>()(
     {

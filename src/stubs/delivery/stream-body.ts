@@ -2,15 +2,14 @@ import { pause } from '../../chain/pause.js';
 import type { StreamBody } from '../exchange.js';
 
 // outside: msw's server writes a reply to a socket undici reads back, so chunks enqueued in one task land as one read; a message is a task no fake clock holds.
-async function nextTask(): Promise<void> {
-    const { port1, port2 } = new MessageChannel();
+export async function nextTask({ port1, port2 } = new MessageChannel()): Promise<void> {
     await new Promise<void>((resolve) => {
-        // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the setter starts the port in a page and in node alike; a listener added leaves a page's port to a start() node never needs
-        port1.onmessage = () => {
+        port1.addEventListener('message', () => {
             // Stryker disable next-line CallExpression: a port left open only holds the event loop of a worker vitest ends itself, and the task is taken already
             port1.close();
             resolve();
-        };
+        });
+        port1.start();
         port2.postMessage(null);
     });
 }

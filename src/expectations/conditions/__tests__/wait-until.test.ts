@@ -22,14 +22,18 @@ describe('waitUntil', () => {
     test('waitUntil — waiting on a condition, never on a duration — takes an asynchronous reading', async () => {
         // Given - a condition read through a promise
         let landed = false;
-        // oxlint-disable-next-line jterrazz/no-sleep -- the subject IS the wait primitive: this timer is the test's Given (the condition landing later), not a synchronisation step standing in for `waitUntil`
-        setTimeout(() => {
-            landed = true;
-        }, 5);
+        let attempts = 0;
 
         // Then - the poll awaits each reading
-        await waitUntil(async () => landed, { interval: 1 });
-        expect(landed).toBe(true);
+        await waitUntil(
+            async () => {
+                attempts += 1;
+                landed = await Promise.resolve(attempts === 2);
+                return landed;
+            },
+            { interval: 1 },
+        );
+        expect([landed, attempts]).toStrictEqual([true, 2]);
     });
 
     test('waitUntil — waiting on a condition, never on a duration — names the condition and the budget when it runs out', async () => {

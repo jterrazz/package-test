@@ -163,10 +163,7 @@ describe('Orchestrator', () => {
         const failed = await failedStart(
             'queue',
             'nats:2',
-            async () => {
-                // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- a bare value is the failure under test
-                await Promise.reject('refused');
-            },
+            vi.fn<() => Promise<void>>().mockRejectedValue('refused'),
             {
                 logs: async () => {
                     throw new Error('no logs');

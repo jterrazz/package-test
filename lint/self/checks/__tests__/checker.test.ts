@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { CHECKER } from '../../../consumer/checks/checker.js';
-import { SELF_CHECKER, SELF_CHECKER_PASS_IDS } from '../checker.js';
+import {
+    checkSpecimenFiledByCapability,
+    SELF_CHECKER,
+    SELF_CHECKER_PASS_IDS,
+} from '../../preset.js';
 
 function specsTree(files: Record<string, string>): string {
     const scratch = mkdtempSync(join(tmpdir(), 'self-checks-'));
@@ -25,6 +29,16 @@ const MISFILED = {
 };
 
 describe('checker', () => {
+    test('checker — the registry connects the capability vocabulary to the self passes', () => {
+        // Given - the self registry used when checking this package
+        const { passIds, source, specs } = SELF_CHECKER;
+
+        // Then - one pass per declared rule, with the vocabulary applied to the specs alone
+        expect(passIds).toStrictEqual(SELF_CHECKER_PASS_IDS);
+        expect(specs).toStrictEqual([checkSpecimenFiledByCapability]);
+        expect(source.length + specs.length).toBe(passIds.length);
+    });
+
     test('checker — the self checker — the passes only this package runs — a self pass reports on the tree it is handed', () => {
         // Given - a spec of a specimen filed by its route
         const root = specsTree(MISFILED);

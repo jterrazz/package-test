@@ -48,7 +48,7 @@ export { unit, type UnitProjectOptions } from './vitest/unit.project.js';
 
 type Project = Promise<TestProjectInlineConfiguration> | TestProjectInlineConfiguration;
 
-type Builder = (options: Readonly<Record<string, unknown>>) => Project;
+type Builder = (options: Readonly<Record<string, unknown>>, root: string) => Project;
 
 // invariant: the specifications a project is keyed by, in the order the config lists the projects; the order they run in is `projectTest`'s.
 const BUILDERS: ReadonlyMap<string, Builder> = new Map<string, Builder>([
@@ -60,8 +60,14 @@ const BUILDERS: ReadonlyMap<string, Builder> = new Map<string, Builder>([
     ['integration', integration],
     ['website', website],
     ['mobile', mobile],
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `projectOf` hands every component the root it reads its paths against
-    ['component', component as Builder],
+    [
+        'component',
+        async (options, root) =>
+            await component({
+                ...options,
+                root: typeof options.root === 'string' ? anchored(root, options.root) : root,
+            }),
+    ],
 ]);
 
 const anchored = (root: string, path: string): string =>
@@ -147,14 +153,7 @@ async function projectOf(
     if (builder === undefined) {
         return {};
     }
-    // Stryker disable next-line StringLiteral: the project root is a component's default root, spelled '.' or ''
-    const componentRoot = anchored(root, typeof options.root === 'string' ? options.root : '.');
-    const project = await builder({
-        ...options,
-        // Stryker disable next-line ConditionalExpression: only a component reads its root as a path from here
-        ...(specification === 'component' ? { root: componentRoot } : {}),
-        vite: aliasesFrom(root, options.vite),
-    });
+    const project = await builder({ ...options, vite: aliasesFrom(root, options.vite) }, root);
     const setups = Array.isArray(setup) ? setup.filter((path) => typeof path === 'string') : [];
 
     return mergeConfig(

@@ -15,7 +15,6 @@ describe('escapes', () => {
         `);
 
         // Then - the raw accessor keeps the escapes
-        // oxlint-disable-next-line jterrazz/no-raw-bypass -- the raw accessor IS the subject: this test proves it retains ANSI escapes while matchers see the stripped form.
-        expect(result.stdout.raw).toContain('\u001B[31m');
+        expect(result.stdout.raw).toBe('\u001B[31mred\u001B[0m plain \u001B[1mbold\u001B[0m\n');
     });
 });

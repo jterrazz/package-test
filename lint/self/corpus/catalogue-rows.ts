@@ -5,8 +5,8 @@ import { CHECKER_PASSES, STATIC_RULES } from '../../consumer/catalogue/manifest.
 import { CHECKER_PASS_IDS as CHECKER_PASS_REGISTRY } from '../../consumer/checks/checker.js';
 import plugin from '../../index.oxlint.js';
 import { SELF_CHECKER_PASSES, SELF_STATIC_RULES } from '../catalogue/manifest.js';
-import { SELF_CHECKER_PASS_IDS } from '../checks/checker.js';
-import selfPlugin from '../rules/plugin.js';
+import selfPlugin from '../plugin.js';
+import { SELF_CHECKER_PASS_IDS } from '../preset.js';
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 

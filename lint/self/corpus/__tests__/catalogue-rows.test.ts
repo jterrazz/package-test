@@ -7,7 +7,7 @@ import plugin from '../../../index.oxlint.js';
 import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { SELF_FAMILIES } from '../../catalogue/families.js';
 import { allRows, SELF_CHAPTER, SELF_PROCESS_RULES, selfRows } from '../../catalogue/manifest.js';
-import selfPlugin from '../../rules/plugin.js';
+import selfPlugin from '../../plugin.js';
 import {
     allRules,
     audiences,

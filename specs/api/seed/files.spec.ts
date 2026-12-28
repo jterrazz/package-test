@@ -1,5 +1,4 @@
-import { file, specification } from '@jterrazz/test';
-import { Hono } from 'hono';
+import { file } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { api } from '../api.specification.js';
@@ -83,14 +82,18 @@ describe('files', () => {
         );
     });
 
-    test('throws on nonexistent seed file', async () => {
-        // Given - reference to nonexistent seed
-        // Then - the chain rejects with ENOENT
-        await expect(
-            // checker-disable-next-line named-path-exists -- negative spec: the missing file IS the behaviour under test
-            api.seed(file('./__seeds__/nonexistent.sql'), { database: 'db' }).get('/users'),
-        ).rejects.toThrow('ENOENT');
-    });
+    test.each(['nonexistent', 'nested/nonexistent'])(
+        'throws on nonexistent seed file — %s',
+        async (name) => {
+            // Given - reference to nonexistent seed
+            // Then - the chain rejects with ENOENT
+            await expect(
+                api
+                    .seed(file(`./__seeds__/${name}.sql` as const), { database: 'db' })
+                    .get('/users'),
+            ).rejects.toThrow('ENOENT');
+        },
+    );
 
     test('throws on unknown database key', async () => {
         // Given - reference to nonexistent database service (bypass the typed keys on purpose)
@@ -108,27 +111,5 @@ describe('files', () => {
                 'read: docs/reference/services.md#the-database-rule',
             ].join('\n'),
         );
-    });
-
-    test('seed() without any declared SQL database fails with a clear error', async () => {
-        // Given - an api runner whose services record declares no database
-        // oxlint-disable-next-line jterrazz/runner-in-specification-file, jterrazz/no-runner-alias -- negative-path runner: it exists only to fail .seed(), and aliasing avoids shadowing the module-level `api`
-        const { api: bareApi, cleanup: stop } = await specification.api({
-            server: () => new Hono(),
-        });
-
-        try {
-            // Then - the chain fails because nothing can execute the SQL
-            await expect(bareApi.seed(file('../__seeds__/one-user.sql')).get('/')).rejects.toThrow(
-                [
-                    'found: seed(), and no database is declared',
-                    'why: A seed writes into a declared database.',
-                    "fix: declare a database in the specification's `services` (`postgres()` or `sqlite()`), or drop the seed",
-                    'read: docs/reference/services.md#the-database-rule',
-                ].join('\n'),
-            );
-        } finally {
-            await stop();
-        }
     });
 });

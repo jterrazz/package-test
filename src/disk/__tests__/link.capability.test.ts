@@ -26,8 +26,7 @@ const SETUP = { adapters: { links: linksInto([]) }, config: {} };
 function linked(...calls: [unknown, unknown?][]): Linked {
     let slice = link.initial;
     for (const args of calls) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an untyped call is what the refusals are for, and the overloads refuse it at every typed site
-        slice = link.reduce(slice, args as Parameters<typeof link.reduce>[1], SETUP);
+        slice = link.reduce(slice, args, SETUP);
     }
     return slice;
 }

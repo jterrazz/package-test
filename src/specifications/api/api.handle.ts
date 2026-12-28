@@ -177,9 +177,9 @@ export async function startApi(
 export async function startApi<Services extends ServiceRecord = ServiceRecord>(
     options: Absent<ApiDeployedOptions> & ApiServedOptions<Services>,
 ): Promise<ApiHandle<DatabaseKeys<Services>>>;
-export async function startApi<Services extends ServiceRecord>(
-    options: ApiSpecificationOptions<Services>,
-): Promise<ApiDeployedHandle | ApiHandle<DatabaseKeys<Services>>> {
+export async function startApi(
+    options: ApiSpecificationOptions,
+): Promise<ApiDeployedHandle | ApiHandle> {
     const callerDir = getCallerDir();
     await registerMatchers();
     refuseOptions(options);
@@ -189,10 +189,7 @@ export async function startApi<Services extends ServiceRecord>(
     return await startServed(options, callerDir);
 }
 
-async function startServed<Services extends ServiceRecord>(
-    options: ApiServedOptions<Services>,
-    callerDir: string,
-): Promise<ApiHandle<DatabaseKeys<Services>>> {
+async function startServed(options: ApiServedOptions, callerDir: string): Promise<ApiHandle> {
     const root = resolveRoot(options.root, callerDir);
     const services = declaredServices(options.services);
     const databaseKeys = declaredDatabaseKeys(services);

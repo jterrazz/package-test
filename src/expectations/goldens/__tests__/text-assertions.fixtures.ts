@@ -81,7 +81,6 @@ export async function thrownThrough(golden: () => unknown): Promise<unknown> {
     const chai = chaiWith([], undefined, { [GOLDEN_MATCHER]: golden });
     matchThroughGolden(chai, streamValueRoute);
     try {
-        // checker-disable-next-line named-path-exists -- the routing under test hands the path to a recorder: nothing reads the disk
         await toMatchOf(chai)(file('./__expected__/out.txt'));
         return 'passed';
     } catch (error) {

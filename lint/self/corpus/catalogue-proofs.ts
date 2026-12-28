@@ -6,9 +6,8 @@ import { CHECKER_PASS_IDS as CHECKER_PASS_REGISTRY } from '../../consumer/checks
 import { testPreset } from '../../consumer/rulebook/preset.js';
 import plugin from '../../index.oxlint.js';
 import { META_ROWS, SELF_TOOLCHAIN_RULES } from '../catalogue/manifest.js';
-import { SELF_CHECKER_PASS_IDS } from '../checks/checker.js';
-import { sourceRootHoldsKnownEntries } from '../checks/source-root-holds-known-entries.js';
-import selfPlugin from '../rules/plugin.js';
+import selfPlugin from '../plugin.js';
+import { self, SELF_CHECKER_PASS_IDS } from '../preset.js';
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -112,7 +111,7 @@ export const TOOLCHAIN_ROWS = new Set(
 export const handedToTheToolchain = new Set([
     ...(testPreset().layers ?? []).map(({ name }) => name),
     ...(testPreset().names ?? []).map(({ name }) => name),
-    sourceRootHoldsKnownEntries.name,
+    ...(self().names ?? []).map(({ name }) => name),
 ]);
 
 export const SELF_PASSES = new Set<string>(SELF_CHECKER_PASS_IDS);

@@ -29,20 +29,25 @@ describe('matching', () => {
         );
     });
 
-    test('detects a missing fixture', async () => {
-        // Given - a fixture name that was never created
-        const result = await cli
-            .fixture(directory('../__fixtures__/specimen-cli/'))
-            .exec('scaffold');
+    test.each(['does-not-exist', 'nested/does-not-exist'])(
+        'detects a missing fixture — %s',
+        async (name) => {
+            // Given - a fixture name that was never created
+            const result = await cli
+                .fixture(directory('../__fixtures__/specimen-cli/'))
+                .exec('scaffold');
 
-        // Then - clear error with the TEST_UPDATE hint. Frozen: under TEST_UPDATE the missing snapshot must still throw rather than be created
-        await expect(
-            // checker-disable-next-line named-path-exists -- negative spec: the missing snapshot IS the behaviour under test
-            expect(result.directory('out')).toMatch(directory('./__expected__/does-not-exist/'), {
-                frozen: true,
-            }),
-        ).rejects.toThrow(/does not exist[\s\S]*TEST_UPDATE=1/u);
-    });
+            // Then - clear error with the TEST_UPDATE hint. Frozen: under TEST_UPDATE the missing snapshot must still throw rather than be created
+            await expect(
+                expect(result.directory('out')).toMatch(
+                    directory(`./__expected__/${name}/` as const),
+                    {
+                        frozen: true,
+                    },
+                ),
+            ).rejects.toThrow(/does not exist[\s\S]*TEST_UPDATE=1/u);
+        },
+    );
 
     test('update mode — writes the fixture under TEST_UPDATE=1', async () => {
         // Given - fresh scaffold and a non-existent fixture name

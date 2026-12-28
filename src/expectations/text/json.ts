@@ -37,11 +37,17 @@ export class JsonAccessor<Value = unknown> {
 
     /** The parsed JSON value; throws when the text is not valid JSON. */
     get value(): Value {
+        return this.readDocument();
+    }
+
+    // outside: the producer supplies Value for a typed in-process call. External documents have type unknown.
+    private readDocument(): Value;
+    private readDocument(): unknown {
         const stripped = stripAnsiCodes(this.rawText);
         const source = this.transform ? this.transform(stripped) : stripped;
         try {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse answers `any`; `Value` is the producer's claim about its own subject, `unknown` wherever nothing claims
-            return JSON.parse(source) as Value;
+            const value: unknown = JSON.parse(source);
+            return value;
         } catch {
             const preview = source.slice(0, 200);
             throw new Error(

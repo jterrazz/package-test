@@ -1,15 +1,12 @@
-import { specification } from '@jterrazz/test';
-/* oxlint-disable jterrazz/runner-in-specification-file -- negative constructor specs: every specification.website() call here is refused before it starts anything, so no runner exists to live in a *.specification.ts file */
 import { describe, expect, test } from 'vitest';
+
+import { deployedWithBackend, siteAt } from '../refused.specification.js';
 
 describe('refused', () => {
     test('a stub backend beside a deployed url is refused, for a caller the types do not reach', async () => {
         // Given - a caller pointing a deployed site at a local stub, which the type refuses
         // Then - refused at run time too, in the words of the type: the deployed site would never call the stub
-        await expect(
-            // @ts-expect-error -- `backend` requires `server`: the pair is what the type refuses
-            specification.website({ backend: { env: 'API_URL' }, url: 'https://example.test' }),
-        ).rejects.toThrow(
+        await expect(deployedWithBackend()).rejects.toThrow(
             [
                 'found: specification.website({ url, backend }), a backend beside a deployed url',
                 'why: `backend` requires `server` mode: a deployed `url` cannot be pointed at a local stub.',
@@ -24,7 +21,7 @@ describe('refused', () => {
         const options = { url: '' };
 
         // Then - refused before any action reaches a site with no address
-        await expect(specification.website(options)).rejects.toThrow(
+        await expect(siteAt(options)).rejects.toThrow(
             [
                 'found: specification.website({ url: "" }), no site to specify',
                 'why: A website spec names the site it drives: a deployed `url`, or a `server` it starts.',

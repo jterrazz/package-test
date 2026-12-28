@@ -12,10 +12,13 @@ export interface PrepareSignature extends ChainSignature {
     readonly chain: PrepareChain<this['self']>;
 }
 
+function isStep(step: unknown): step is PrepareStep {
+    return typeof step === 'function';
+}
+
 function requireStep(step: unknown): PrepareStep {
-    if (typeof step === 'function') {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function is all JavaScript can check of a step: its parameters and its return are the type's to hold
-        return step as PrepareStep;
+    if (isStep(step)) {
+        return step;
     }
     throw new TypeError(
         refusal({

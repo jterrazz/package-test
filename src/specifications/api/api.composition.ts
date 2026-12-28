@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/no-empty-object-type -- the chain is an empty interface over its computed type: the compiler prints an interface by its name, where an alias of a computed type may print expanded */
 import type { MatrixRow } from '../../chain/capability.js';
-import type { ChainOf } from '../../chain/chain.js';
+import type { ActionsOf, SetupsOf } from '../../chain/chain.js';
 import type { Started } from '../../chain/config.js';
 import { headers } from '../../chain/context/headers.capability.js';
 import { sharing } from '../../chain/context/with.capability.js';
@@ -26,11 +25,10 @@ const composition = {
 } as const;
 
 /** The chain `specification.api()` hands out; the app answers in this process (`server-sees-declared-services`). */
-export interface ApiSpecification<DatabaseKey extends string = string> extends ChainOf<
-    typeof composition,
-    { databaseKey: DatabaseKey; services: Record<string, unknown> },
-    ApiSpecification<DatabaseKey>
-> {}
+export interface ApiSpecification<DatabaseKey extends string = string>
+    extends
+        ActionsOf<typeof composition>,
+        SetupsOf<typeof composition, ApiSpecification<DatabaseKey>, DatabaseKey> {}
 
 export const apiDefinition = defineSpecification<ApiSpecification, Started<ApiConfig, 'server'>>()({
     ...composition,

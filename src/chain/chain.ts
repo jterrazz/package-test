@@ -33,12 +33,28 @@ type MethodsOf<Member, P extends SpecificationParams, Self> = Member extends {
         : never
     : never;
 
-type Methods<C extends Composition, P extends SpecificationParams, Self> = Intersect<
-    MethodsOf<C['actions'][number] | C['capabilities'][number], P, Self>
->;
+type Selected<
+    List extends readonly { readonly name: string }[],
+    P extends SpecificationParams,
+    Self,
+> = Intersect<MethodsOf<List[number], P, Self>>;
 
-export type ChainOf<C extends Composition, P extends SpecificationParams, Self> = Pick<
-    Methods<C, P, Self>,
-    Extract<Names<C['actions']> | Names<C['capabilities']>, keyof Methods<C, P, Self>>
+type ChainOf<
+    List extends readonly { readonly name: string }[],
+    P extends SpecificationParams,
+    Self,
+> = Pick<Selected<List, P, Self>, Extract<Names<List>, keyof Selected<List, P, Self>>>;
+
+/** Terminal actions see the typed services of this specification. */
+export type ActionsOf<
+    C extends Composition,
+    Services extends Record<string, unknown> = Record<string, unknown>,
+> = ChainOf<C['actions'], { databaseKey: string; services: Services }, never>;
+
+/** Each setup returns the same chain, with the exact database names the specification accepts. */
+export type SetupsOf<C extends Composition, Self, DatabaseKey extends string = string> = ChainOf<
+    C['capabilities'],
+    { databaseKey: DatabaseKey; services: Record<string, unknown> },
+    Self
 > &
     SharingOf<C, Self>;

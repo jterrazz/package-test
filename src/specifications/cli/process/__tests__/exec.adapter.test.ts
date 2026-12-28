@@ -1,10 +1,10 @@
-/* oxlint-disable vitest/no-restricted-vi-methods -- this file tests the ADAPTER's own deadline: `clock` pins the calendar, and what has to move here is the timer queue the adapter waits on, which only vitest's fake timers hold */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 
 import { processAlive } from '../../../../chain/process-alive.js';
+import { clock } from '../../../../clock/clock.js';
 import { waitUntil } from '../../../../expectations/conditions/wait-until.js';
 import { buildEnv, ExecAdapter, observeProcess } from '../exec.adapter.js';
 import type { ObservableProcess } from '../exec.adapter.js';
@@ -51,14 +51,6 @@ class FakeChild implements ObservableProcess {
     on(event: 'exit', listener: (code: null | number) => void): unknown {
         return event === 'exit' && this.exitListeners.push(listener);
     }
-}
-
-function givenChild(): FakeChild {
-    vi.useFakeTimers();
-    onTestFinished(() => {
-        vi.useRealTimers();
-    });
-    return new FakeChild();
 }
 
 describe('ExecAdapter', () => {
@@ -113,7 +105,8 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — resolves 0 when the waitFor pattern appears, then terminates the child', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a long-running observation
         const promise = observeProcess(child, { timeout: 5000, waitFor: 'ready' });
 
@@ -131,21 +124,23 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — escalates SIGTERM to SIGKILL after the 2s grace period', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a child that matches the pattern but ignores SIGTERM
         const promise = observeProcess(child, { timeout: 5000, waitFor: 'ready' });
         child.emitStderr('ready\n');
         await promise;
 
         // When - the grace period elapses without an exit
-        vi.advanceTimersByTime(2000);
+        await clock.advance(2000);
 
         // Then - SIGKILL follows SIGTERM
         expect(child.killed).toStrictEqual(['SIGTERM', 'SIGKILL']);
     });
 
     test('exec adapter — observeProcess — does not SIGKILL a child that exits within the grace period', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a resolved observation with the child dying on SIGTERM
         const promise = observeProcess(child, { timeout: 5000, waitFor: 'ready' });
         child.emitStdout('ready\n');
@@ -153,19 +148,20 @@ describe('ExecAdapter', () => {
         child.emitExit(0);
 
         // When - time passes beyond the grace period
-        vi.advanceTimersByTime(10_000);
+        await clock.advance(10_000);
 
         // Then - only the SIGTERM was ever sent
         expect(child.killed).toStrictEqual(['SIGTERM']);
     });
 
     test('exec adapter — observeProcess — resolves 124 at the timeout when the pattern never appears', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a silent child
         const promise = observeProcess(child, { timeout: 3000, waitFor: 'never' });
 
         // When - the timeout elapses
-        vi.advanceTimersByTime(3000);
+        await clock.advance(3000);
 
         // Then - exit code 124, child terminated
         await expect(promise).resolves.toMatchObject({ exitCode: 124 });
@@ -173,7 +169,8 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — an exit before the pattern is a failure even with code 0', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a waitFor observation whose child exits cleanly first
         const promise = observeProcess(child, { timeout: 5000, waitFor: 'never' });
 
@@ -185,7 +182,8 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — without waitFor, a clean exit within the timeout keeps its code', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - no pattern, just a bounded run
         const promise = observeProcess(child, { timeout: 5000 });
 
@@ -198,7 +196,8 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — the timeout never fires after an early resolution', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a resolved observation
         const promise = observeProcess(child, { timeout: 3000, waitFor: 'ready' });
         child.emitStdout('ready\n');
@@ -206,7 +205,7 @@ describe('ExecAdapter', () => {
         child.emitExit(0);
 
         // When - the timeout horizon passes
-        vi.advanceTimersByTime(60_000);
+        await clock.advance(60_000);
 
         // Then - the resolution stands and no extra kills happened
         expect(result.exitCode).toBe(0);
@@ -220,8 +219,9 @@ describe('ExecAdapter', () => {
             ['never', 5, ''],
             [undefined, null, ''],
         ];
-        const children = runs.map(() => givenChild());
-        const silent = givenChild();
+        using _ = clock.run();
+        const children = runs.map(() => new FakeChild());
+        const silent = new FakeChild();
         silent.stdout = null;
         silent.stderr = null;
         const promises = runs.map(
@@ -249,7 +249,8 @@ describe('ExecAdapter', () => {
     });
 
     test('exec adapter — observeProcess — a pattern seen twice resolves and terminates once', async () => {
-        const child = givenChild();
+        using _ = clock.run();
+        const child = new FakeChild();
         // Given - a pattern printed twice
         const promise = observeProcess(child, { timeout: 5000, waitFor: 'ready' });
         child.emitStdout('ready\n');

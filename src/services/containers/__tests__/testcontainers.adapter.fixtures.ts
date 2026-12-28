@@ -1,15 +1,10 @@
+import { mockOf } from '@jterrazz/test';
 import { Readable } from 'node:stream';
 
 import type { Testcontainers } from '../testcontainers.adapter.js';
 
 /** Every call the builder and the started container receive, in order, as one line each. */
 export type BuildLog = string[];
-
-// invariant: cast at the seam: only the handful of builder calls the adapter makes are implemented.
-function asPeer(stub: unknown): Testcontainers {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stub implements the calls the adapter makes, never testcontainers' whole builder
-    return stub as Testcontainers;
-}
 
 function started(log: BuildLog, image: string): object {
     return {
@@ -78,5 +73,8 @@ export function fakePeer(log: BuildLog): () => Promise<Testcontainers> {
     const Wait = {
         forLogMessage: (message: RegExp, times: number) => `${String(message)} x${times}`,
     };
-    return async () => await Promise.resolve(asPeer({ GenericContainer, Wait }));
+    return async () =>
+        await Promise.resolve(
+            Object.assign(mockOf<Testcontainers>({ deep: false }), { GenericContainer, Wait }),
+        );
 }

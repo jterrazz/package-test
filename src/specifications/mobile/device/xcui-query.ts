@@ -85,7 +85,7 @@ async function captureMatch(element: {
 }
 
 export async function captureMatches(
-    matches: readonly DriverElement[],
+    matches: readonly Parameters<typeof captureMatch>[0][],
 ): Promise<MobileElementMatch[]> {
     return await Promise.all(
         matches.slice(0, MAX_REPORTED_MATCHES).map(async (match) => await captureMatch(match)),

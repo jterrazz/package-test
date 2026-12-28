@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defineAction } from '../action.js';
 import { defineCapability } from '../capability.js';
 import { sharing } from '../context/with.capability.js';
-import { defineSpecification } from '../define-specification.js';
+import { defineSpecification, hasMembers } from '../define-specification.js';
 
 function logged(
     log: string[],
@@ -64,6 +64,32 @@ function specificationOver(log: string[]): Chain {
 }
 
 describe('defineSpecification', () => {
+    test('hasMembers — requires a callable own method for every setup and action', () => {
+        // Given - a setup and an action whose name a prototype already supplies
+        const definition = {
+            actions: [
+                defineAction<'toString', [], string>({
+                    accessors: [],
+                    name: 'toString',
+                    perform: async () => await Promise.resolve('done'),
+                    row: { group: 'Terminal action', name: '.toString()', probe: '.toString(' },
+                }),
+            ],
+            capabilities: [logged([], 'plain', 2)],
+        };
+        const method = () => definition.actions.length;
+
+        // Then - inherited methods, missing setups and non-callable members never count
+        expect(
+            [
+                { plain: method },
+                { toString: method },
+                { plain: method, toString: 1 },
+                { plain: method, toString: method },
+            ].map((chain) => hasMembers(chain, definition)),
+        ).toStrictEqual([false, false, false, true]);
+    });
+
     test('a chain — arms its setups in phase order with the slices its calls gave, the shared settings applied to the setups they name', async () => {
         // Given - a chain sharing a setting for one setup, none for another, and a call on a third
         const log: string[] = [];

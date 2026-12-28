@@ -1,5 +1,5 @@
 import { createServer } from 'node:net';
-import type { AddressInfo, Socket } from 'node:net';
+import type { Socket } from 'node:net';
 
 /** A RESP server on port 0: every command but the handshake logged as its words, `close` when a client hangs up. */
 export type FakeRedis = {
@@ -58,8 +58,11 @@ export async function fakeRedis(refusing: string[] = []): Promise<FakeRedis> {
     await new Promise<void>((resolve) => {
         server.listen(0, '127.0.0.1', resolve);
     });
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a TCP server listening on a host answers an AddressInfo
-    const { port } = server.address() as AddressInfo;
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+        throw new Error('Expected a TCP port');
+    }
+    const { port } = address;
     return {
         closed: async () => {
             await Promise.all(ends);

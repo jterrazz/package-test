@@ -1,19 +1,26 @@
-import { expect } from 'vitest';
+import { chai } from 'vitest';
 
 import { REFUSAL_WHY } from '../../../chain/refusals/rows.js';
+import { directory, file } from '../../../disk/spec-path.js';
 import type { DatabasePort } from '../../../services/database.port.js';
 import { ContainerAccessor } from '../../command/container.js';
 import { TableAccessor } from '../../table/table.js';
 
 type Registered = (...args: unknown[]) => unknown;
 
+function isMatcher(value: unknown): value is Registered {
+    return typeof value === 'function';
+}
+
 /** A registered matcher reached by the name no member access spells, as the golden routing reaches it. */
 export function registered(subject: unknown, name: string, negated = false): Registered {
-    // oxlint-disable-next-line vitest/valid-expect -- the assertion's matcher is the registered comparison, called by the name no member access spells
-    const assertion = expect(subject);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the matcher is registered under a name no member access spells; reaching it by that name is how a test calls it
-    const target = (negated ? assertion.not : assertion) as unknown as Record<string, Registered>;
-    return (...args) => target[name]?.(...args);
+    const assertion = chai.expect(subject);
+    const target = negated ? assertion.not : assertion;
+    const matcher: unknown = Reflect.get(target, name);
+    if (!isMatcher(matcher)) {
+        throw new TypeError(`No matcher registered as ${name}`);
+    }
+    return (...args) => Reflect.apply(matcher, target, args);
 }
 
 /** The message of what the call throws, or the empty text when it throws nothing. */
@@ -80,6 +87,14 @@ export async function emptiness(subject: unknown, negated = false): Promise<stri
 /** The refusal a matcher gives a subject handed a value it takes no such kind of. */
 export const refused = (subject: unknown, value: unknown): string =>
     refusalOf(() => {
-        // @ts-expect-error -- these subjects take no such value
-        expect(subject).toMatch(value);
+        registered(subject, 'toMatch')(value);
     });
+
+// invariant: these names belong to the hand-built accessor's root, independent of the test file.
+export function expectedFile(name: string) {
+    return file(`./__expected__/${name}` as const);
+}
+
+export function expectedTree(name: string) {
+    return directory(`./__expected__/${name}/` as const);
+}

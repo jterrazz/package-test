@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { clock } from '../../../clock/clock.js';
 import { STREAM_BODY } from '../../exchange.js';
-import { toReadableStream } from '../stream-body.js';
+import { nextTask, toReadableStream } from '../stream-body.js';
 
 function streamOf(chunks: string[], delay: number): ReadableStreamDefaultReader<Uint8Array> {
     return toReadableStream({
@@ -20,7 +20,25 @@ function textOf(read: ReadableStreamReadResult<Uint8Array> | undefined): string 
     return read.done ? 'done' : new TextDecoder().decode(read.value);
 }
 
-describe('toReadableStream', () => {
+describe('stream-body', () => {
+    test('nextTask — explicitly starts the receiving port before sending a chunk', async () => {
+        // Given - the channel that separates two reads in a browser
+        const channel = new MessageChannel();
+        const received = new Promise<MessageEvent>((resolve) => {
+            channel.port1.addEventListener('message', resolve, { once: true });
+        });
+        const started = vi.spyOn(channel.port1, 'start');
+        const sent = vi.spyOn(channel.port2, 'postMessage');
+
+        // When - the stream waits for the next task
+        await nextTask(channel);
+
+        // Then - the receiving port is listening before the first message leaves
+        const event = await received;
+        expect(event.data).toBeNull();
+        expect(started).toHaveBeenCalledBefore(sent);
+    });
+
     test('the first piece arrives at once, each next one only after the declared spacing, then the stream closes', async () => {
         // Given - the scheduler pinned, and a stream of two pieces 50ms apart
         using _ = clock.run();

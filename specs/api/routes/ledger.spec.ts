@@ -1,9 +1,8 @@
-import { specification } from '@jterrazz/test';
-/* oxlint-disable jterrazz/runner-in-specification-file -- the ledger is written by cleanup(), which is the behaviour under test: the runner is built and cleaned up inside the test that reads what its cleanup wrote, so it cannot live in a *.specification.ts whose afterAll owns the cleanup. */
-import { Hono } from 'hono';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, inject, test } from 'vitest';
+
+import { openLedger } from '../ledger.specification.js';
 
 function ledgersIn(directory: string): string[] {
     return existsSync(directory)
@@ -14,19 +13,11 @@ function ledgersIn(directory: string): string[] {
 describe('ledger', () => {
     test("a specification's cleanup writes its declared routes and the requests it sent into the run's folder", async () => {
         // Given - an app declaring one route behind a middleware, and the folder the run provides
-        const app = new Hono();
-        app.use(async (_context, proceed) => {
-            await proceed();
-        });
-        app.get('/written', (context) => context.text('pong'));
         const directory = inject('routesLedger') ?? '';
         const before = new Set(ledgersIn(directory));
 
         // When - one request is sent, and the specification cleans up
-        const { api, cleanup } = await specification.api({
-            root: '../../__fixtures__/specimen-api',
-            server: () => app,
-        });
+        const { api, cleanup } = await openLedger();
         await api.get('/written');
         await cleanup();
 

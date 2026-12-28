@@ -209,3 +209,20 @@ export function renderMatrixBody(root: string): string {
         "What the framework can do, and how many of this package's own test FILES exercise it, per specification: a call read from each file's syntax tree, whatever lines a formatter splits it across, and any other probe read as its literal with comments stripped (strings too, for a key or an accessor), so a sentence or a string naming a capability never counts as a test of it. A cell reading `n/a` is a capability the specification does not declare; a `0` is a declared capability nothing here exercises, and every one of them is named under **Exemptions** with the reason it is accepted. `matrix.test.ts` fails on a `0` that is not.";
     return [intro, ...sections, '### Exemptions', notes.join('\n')].join('\n\n');
 }
+
+// invariant: a first-level folder that is no specification (a repository suite) has no column, and takes a capability of any.
+export function matrixVocabulary(specification: string): Set<string> {
+    const column = SPECIFICATION_MATRIX_COLUMNS.find(
+        (name) => name === specification && name !== 'module',
+    );
+    if (column !== undefined) {
+        return matrixCapabilityFolders(column);
+    }
+    const any = new Set<string>();
+    for (const name of SPECIFICATION_MATRIX_COLUMNS) {
+        for (const folder of matrixCapabilityFolders(name)) {
+            any.add(folder);
+        }
+    }
+    return any;
+}

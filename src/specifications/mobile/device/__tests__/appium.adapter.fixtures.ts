@@ -1,7 +1,9 @@
+import { mockOf } from '@jterrazz/test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Webdriverio } from '../../session/driver-session.js';
 import { sessionLedger } from '../../session/session-ledger.js';
 import { AppiumAdapter } from '../appium.adapter.js';
 import type { DeviceTimeouts, MobileDevice, MobileVisitor } from '../device.port.js';
@@ -32,12 +34,6 @@ export type FakeScreen = {
 /** Every call a session receives, in order, as one line each. */
 export type DeviceLog = string[];
 
-// invariant: cast at the seam: only the handful of calls below are exercised.
-function asSeam(stub: unknown): never {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stub implements the handful of calls these tests drive, never webdriverio's whole session type
-    return stub as never;
-}
-
 export function element(
     log: DeviceLog,
     id: string,
@@ -62,7 +58,7 @@ export function element(
 export function fakeDevice(
     log: DeviceLog,
     screen: FakeScreen = {},
-): { sessions: Session[]; webdriverio: never } {
+): { sessions: Session[]; webdriverio: Webdriverio } {
     const sessions: Session[] = [];
     const { query = () => [], refusing = [], screenshot, source = '<App />' } = screen;
     const remote = async (options: Session) => {
@@ -89,11 +85,17 @@ export function fakeDevice(
                     : Promise.resolve(screenshot)),
         });
     };
-    return { sessions, webdriverio: asSeam({ attach: remote, remote }) };
+    return {
+        sessions,
+        webdriverio: Object.assign(mockOf<Webdriverio>({ deep: false }), {
+            attach: remote,
+            remote,
+        }),
+    };
 }
 
 export function adapterOver(
-    webdriverio: never,
+    webdriverio: Webdriverio,
     options: { device?: MobileDevice; shared?: boolean; timeouts?: DeviceTimeouts } = {},
 ): AppiumAdapter {
     const { device = { name: 'iPhone 17', udid: 'SIM-UDID' }, shared = false, timeouts } = options;

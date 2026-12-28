@@ -13,8 +13,8 @@ import { REFUSAL_WHY, RUNTIME_RULES } from '../../../../src/chain/refusals/rows.
 import type { RefusalRow } from '../../../../src/chain/refusals/rows.js';
 import { CHECKER_PASS_IDS } from '../../../consumer/checks/checker.js';
 import plugin from '../../../consumer/rules/plugin.js';
-import { SELF_CHECKER_PASS_IDS } from '../../checks/checker.js';
-import selfPlugin from '../../rules/plugin.js';
+import selfPlugin from '../../plugin.js';
+import { SELF_CHECKER_PASS_IDS } from '../../preset.js';
 import { chapterOf, goldenCheckerLines, ROOT, rowNamed, sourcesUnder } from '../messages.js';
 
 describe('messages', () => {

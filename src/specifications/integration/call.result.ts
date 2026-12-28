@@ -38,20 +38,22 @@ export class CallResult<Returned = unknown> extends BaseResult {
 
     /** What the call returned; `null` as JSON when it threw. */
     get value(): CallValue<Returned> {
+        return this.readValue();
+    }
+
+    // invariant: the conditional type describes the two representations of a returned value. A thrown call has a separate error and leaves JSON null.
+    private readValue(): CallValue<Returned>;
+    private readValue(): JsonAccessor | TextAccessor {
         const produced = this.outcome.threw ? null : this.outcome.value;
         const { captures, testDir } = this;
         if (typeof produced === 'string') {
-            const text = new TextAccessor(produced, 'value', testDir, { captures });
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this branch IS the conditional type, chosen on the same runtime shape the type reads
-            return text as CallValue<Returned>;
+            return new TextAccessor(produced, 'value', testDir, { captures });
         }
         // Stryker disable next-line StringLiteral: a JSON accessor names its stream only when its text is no JSON, and a stringified value always is
-        const json = new JsonAccessor(JSON.stringify(produced ?? null), 'value', testDir, {
+        return new JsonAccessor(JSON.stringify(produced ?? null), 'value', testDir, {
             captures,
             thrown: this.outcome.threw ? describeError(this.outcome) : undefined,
         });
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this branch IS the conditional type, chosen on the same runtime shape the type reads
-        return json as CallValue<Returned>;
     }
 }
 

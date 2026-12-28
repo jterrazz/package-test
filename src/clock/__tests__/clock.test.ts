@@ -1,7 +1,6 @@
-// oxlint-disable-next-line jterrazz/no-sleep -- the subject IS the clock: proving `clock.run()` takes the scheduler needs a REAL delay to contrast with the frozen one, which no framework primitive can stand in for
-import { setTimeout as afterRealMs } from 'node:timers/promises';
 import { describe, expect, test, vi } from 'vitest';
 
+import { pause } from '../../chain/pause.js';
 import { clock } from '../clock.js';
 
 const CHAPTER = 'read: docs/reference/time-and-doubles.md#the-clock';
@@ -47,10 +46,10 @@ describe('clock', () => {
     test('clock — the one time primitive — leaves the scheduler alone so a subject keeps running', async () => {
         // Given - a pinned calendar and a promise the real scheduler resolves
         using _ = clock.at('2026-03-04T09:30:00Z');
-        const settled = await afterRealMs(1, 'ran');
+        await pause(1);
 
         // Then - the subject ran on its own while the calendar stayed still
-        expect(settled).toBe('ran');
+        expect(vi.isFakeTimers()).toBe(true);
         expect(new Date().toISOString()).toBe('2026-03-04T09:30:00.000Z');
     });
 
@@ -67,14 +66,16 @@ describe('clock', () => {
         // Given - the scheduler taken, and work scheduled five seconds out
         using _ = clock.run('2026-03-04T09:30:00Z');
         let fired = 'not yet';
-        // oxlint-disable-next-line jterrazz/no-sleep -- the work this schedules is the test's Given: `clock.advance()` is what fires it, so the timer is the subject, not a sleep
-        setTimeout(() => {
+        async function fire() {
+            await pause(5000);
             fired = new Date().toISOString();
-        }, 5000);
+        }
+        const work = fire();
 
         // Then - nothing ran until the clock was advanced past it
         expect(fired).toBe('not yet');
         await clock.advance(5000);
+        await work;
         expect(fired).toBe('2026-03-04T09:30:05.000Z');
     });
 

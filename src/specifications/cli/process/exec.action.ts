@@ -5,7 +5,7 @@ import { safeRealpath } from '../../../../lint/kit/project/resolve.js';
 import { defineAction } from '../../../chain/action.js';
 import type { ChainSignature } from '../../../chain/capability.js';
 import { scratchDirectory } from '../../../chain/paths/scratch.js';
-import { refusal } from '../../../chain/refusals/refusal.js';
+import { invariant, refusal } from '../../../chain/refusals/refusal.js';
 import { CLI_RESULT_ROWS, CliResult } from '../../../expectations/command/cli.result.js';
 import type { CliConfig } from '../cli.handle.js';
 import type { CliOutput, CliPort, ExecOptions } from './cli.port.js';
@@ -69,14 +69,18 @@ export const exec = defineAction<
     accessors: CLI_RESULT_ROWS,
     name: 'exec',
     perform: async ([args = '', options], read, { command }, { config, testDir, workDir }) => {
-        // oxlint-disable-next-line typescript/no-non-null-assertion -- `prepare` always answers a directory: a command never runs in the source tree
-        const root = workDir!;
+        if (workDir === null) {
+            throw invariant('the CLI action ran without a prepared working directory');
+        }
+        const root = workDir;
         const cwd = runFolder(root, options?.cwd);
         const env = childEnv(config, read(chainEnv), safeRealpath(root));
         let output: CliOutput;
         if (isLongRunning(options)) {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `prepare` refused a sequence with options: one command is what reaches here
-            output = await command.watch(args as string, cwd, options, env);
+            if (typeof args !== 'string') {
+                throw invariant('the CLI watch action received a sequence');
+            }
+            output = await command.watch(args, cwd, options, env);
         } else if (Array.isArray(args)) {
             output = { exitCode: 0, stderr: '', stdout: '' };
             for (const one of args) {

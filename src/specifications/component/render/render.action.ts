@@ -16,6 +16,13 @@ import type { ComponentScenario, RenderSubject } from './scenario.js';
 import { visibleTextOf } from './visible-text.js';
 import { wrap } from './wrap.capability.js';
 
+// outside: the rendered text excludes hidden descendants and includes layout breaks. A DOM without layout can only give the source text.
+function renderedText(): string {
+    const { body } = document;
+    const rendered: unknown = Reflect.get(body, 'innerText');
+    return typeof rendered === 'string' ? rendered : body.textContent;
+}
+
 const PARENT_VERBS: readonly MatrixRow[] = [
     { group: 'Verb', name: 'rerender', probe: '.rerender(' },
     { group: 'Verb', name: 'unmount', probe: '.unmount(' },
@@ -118,16 +125,14 @@ export const render = defineAction<
         const { entries } = recorder;
         return new RenderResult({
             console: consoleOf(entries),
-            // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- RENDERED text is the subject: `textContent` carries a `<style>` body and every node the page does not display, and the website twin reads `innerText` for the same reason
-            content: document.body.innerText,
+            content: renderedText(),
             errors: errorsOf(entries),
             html: surface.container.innerHTML,
             tree: await page.ariaTree(),
             visibleContent: visibleTextOf({
                 elements: [...document.body.querySelectorAll<HTMLElement>('*')],
                 opacityOf: (element) => Number(getComputedStyle(element).opacity),
-                // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- RENDERED text is the subject, as for `content`
-                text: () => document.body.innerText,
+                text: renderedText,
             }),
         });
     },

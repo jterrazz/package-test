@@ -68,7 +68,10 @@ export class Orchestrator {
     private containers: ContainerPort[] = [];
     private started = false;
 
-    constructor(options: OrchestratorOptions) {
+    private readonly output: Pick<Console, 'error' | 'log'>;
+
+    constructor(options: OrchestratorOptions, output: Pick<Console, 'error' | 'log'> = console) {
+        this.output = output;
         this.services = options.services;
         this.root = options.root;
         this.subject = options.subject ?? { type: 'in-process' };
@@ -108,15 +111,13 @@ export class Orchestrator {
                 reports.push(
                     await abandoned({ container, error, handle, logsSince: startedAt, since }),
                 );
-                // oxlint-disable-next-line eslint/no-console -- vitest attributes console output to the file that printed it, which is where a failed start is read
-                console.error(formatStartupReport(reports, this.subject));
+                this.output.error(formatStartupReport(reports, this.subject));
                 throw error;
             }
         }
 
         this.started = true;
-        // oxlint-disable-next-line eslint/no-console -- vitest attributes console output to the file that printed it, which is where the started services are read
-        console.log(formatStartupReport(reports, this.subject));
+        this.output.log(formatStartupReport(reports, this.subject));
     }
 
     private async connect(

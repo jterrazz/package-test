@@ -34,9 +34,6 @@ function inUpdateMode(block: () => void): void {
 }
 
 /* invariant: the accessors and matchers are the subject here; the fixture CLI's output is the vehicle. */
-/* oxlint-disable jterrazz/no-raw-bypass -- The raw `.raw` accessor IS the subject
-   under test here (see the note above): every `.raw` assertion proves what the
-   comparison strips. Whole-output goldens are the toMatch(file(...)) cases in this file. */
 
 describe('ansi', () => {
     test('transform strips ANSI from stdout before toMatch comparison', async () => {
@@ -49,8 +46,7 @@ describe('ansi', () => {
             const result = await transformCli.exec('ansi');
 
             // Then - .raw still contains the original ANSI escapes
-            expect(result.stdout.raw).toContain('\u001B[31m');
-            expect(result.stdout.raw).toContain('\u001B[0m');
+            expect(result.stdout.raw).toBe('\u001B[31mred\u001B[0m plain \u001B[1mbold\u001B[0m\n');
 
             // Then - comparison passes because the transform stripped ANSI from the actual
             expect(result.stdout).toMatch(file(`./__expected__/${fixtureName}`));

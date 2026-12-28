@@ -1,12 +1,12 @@
 import { readSettings, readSettingsSync, refusalBlock } from '@jterrazz/typescript/rules';
 
 import { isRecord } from './json-shape.js';
-import type { TestSettings } from './settings.js';
+import type { TestSection } from './settings.js';
 
 export const TEST_SECTION = 'test';
 
-export type ReadTestSettings = Pick<TestSettings, 'basePath' | 'routes'> &
-    Required<Pick<TestSettings, 'collections' | 'production'>> & {
+export type ReadTestSettings = Pick<TestSection, 'basePath' | 'routes'> &
+    Required<Pick<TestSection, 'collections' | 'production'>> & {
         /** The paths of the routes taken on any method; their reasons are the settings file's. */
         methodless: readonly string[];
     };

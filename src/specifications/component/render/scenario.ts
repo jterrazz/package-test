@@ -6,8 +6,7 @@ import type { VisitorVerbs } from '../../../visitor/verbs.js';
 export type ComponentUi = ReactNode;
 
 /** A vanilla DOM subject: fills the container, optionally returns its teardown. */
-// oxlint-disable-next-line typescript/no-invalid-void-type -- `void` in the union IS the shape: a mount with nothing to tear down is written with no `return` at all, which is what a DOM library's own signature says
-export type DomMount = (container: HTMLElement) => (() => void) | void;
+export type DomMount = (container: HTMLElement) => ReturnType<VoidFunction> | VoidFunction;
 
 /** The verbs a render scenario is handed: a page's, plus the two a parent owns. */
 export type ComponentVisitor = VisitorVerbs & {

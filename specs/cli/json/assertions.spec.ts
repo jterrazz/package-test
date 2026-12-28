@@ -98,17 +98,22 @@ describe('assertions', () => {
         }
     });
 
-    test('toMatch requires the extension in the name', async () => {
-        // Given - a fixture name without extension
-        const result = await cli.fixture(directory('../__fixtures__/specimen-cli/')).exec('json');
+    test.each(['no-extension', 'nested/no-extension'])(
+        'toMatch requires the extension in the name — %s',
+        async (name) => {
+            // Given - a fixture name without extension
+            const result = await cli
+                .fixture(directory('../__fixtures__/specimen-cli/'))
+                .exec('json');
 
-        // Then - the matcher enforces rule `golden-path-has-extension` frozen - a negative assertion; keep it update-safe alongside the rest of the sweep
-        expect(() => {
-            // checker-disable-next-line named-path-exists -- negative spec: the golden with no extension exists nowhere, and that IS the behaviour under test
-            // oxlint-disable-next-line jterrazz/golden-path-has-extension -- negative spec: the missing extension IS the behaviour under test
-            expect(result.stdout).toMatch(file('./__expected__/no-extension'), { frozen: true });
-        }).toThrow(/a golden path with no extension/u);
-    });
+            // Then - the matcher enforces rule `golden-path-has-extension` frozen - a negative assertion; keep it update-safe alongside the rest of the sweep
+            expect(() => {
+                expect(result.stdout).toMatch(file(`./__expected__/${name}` as const), {
+                    frozen: true,
+                });
+            }).toThrow(/a golden path with no extension/u);
+        },
+    );
 
     test('value exposes the parsed JSON', async () => {
         // Given - a run printing JSON

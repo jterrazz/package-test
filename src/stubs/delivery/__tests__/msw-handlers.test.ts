@@ -1,6 +1,3 @@
-import { getResponse, HttpResponse, http as mswHttp, passthrough } from 'msw';
-import type { HttpHandler } from 'msw';
-import { setupServer } from 'msw/node';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { describe, expect, onTestFinished, test } from 'vitest';
@@ -9,10 +6,11 @@ import { clock } from '../../../clock/clock.js';
 import { http } from '../../kinds/http.js';
 import type { Stub } from '../../stub.js';
 import { buildStubHandlers } from '../msw-handlers.js';
+import { loadMsw } from '../same-process/stub-server.js';
 
 const API = 'http://api.test';
 
-const MSW = { http: mswHttp, HttpResponse, passthrough };
+const { msw: MSW, setupServer } = await loadMsw();
 
 function served(stubs: Stub[], bypass?: (url: string) => boolean): () => Error | null {
     const { handlers, violation } = buildStubHandlers(MSW, stubs, bypass);
@@ -36,13 +34,16 @@ async function read(path: string, init?: RequestInit): Promise<(null | number | 
 }
 
 // outside: resolved by msw's own handler lookup, not over a socket: msw's Node interceptor parses the request off the wire, and a lower-case `patch` there never reaches a handler.
-async function echo(handlers: HttpHandler[], body?: string): Promise<unknown> {
+async function echo(
+    handlers: ReturnType<typeof buildStubHandlers>['handlers'],
+    body?: string,
+): Promise<unknown> {
     const request = new Request(`${API}/echo`, {
         body: body ?? null,
         headers: { 'X-Token': 't' },
         method: 'patch',
     });
-    const reply = await getResponse(handlers, request);
+    const reply = await MSW.getResponse(handlers, request);
     return await reply?.json();
 }
 

@@ -1,5 +1,7 @@
-// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- the merge below names a module this file must also import: an augmentation alone does not bring its module into a program that imports nothing else of it (TS2664), and there is no name here to import
-import type {} from '@jterrazz/typescript/config';
+import type { JterrazzConfig } from '@jterrazz/typescript/config';
+
+/** How a tool reading the whole configuration sees its test section. */
+export type TestSection = NonNullable<JterrazzConfig['test']>;
 
 /** The `test` section of `studio.config.ts`. */
 export type TestSettings = {

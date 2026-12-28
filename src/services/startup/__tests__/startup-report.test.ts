@@ -1,9 +1,9 @@
+import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, test } from 'vitest';
 
 import { formatStartupReport } from '../startup-report.js';
 
-// oxlint-disable-next-line no-control-regex -- the ANSI escape IS the control character: dropping it is the point
-const plain = (text: string): string[] => text.replaceAll(/\u001B\[[0-9;]*m/gu, '').split('\n');
+const plain = (text: string): string[] => stripVTControlCharacters(text).split('\n');
 
 const HEADER = ['', ' INFRA  Starting infrastructure...', ''];
 

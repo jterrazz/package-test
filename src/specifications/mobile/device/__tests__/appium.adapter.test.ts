@@ -1,7 +1,7 @@
-/* oxlint-disable vitest/no-restricted-vi-methods -- this file tests the ADAPTER's own deadline: `clock` pins the calendar, and what has to move here is the timer queue the adapter waits on, which only vitest's fake timers hold */
 import { readFileSync } from 'node:fs';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
+import { clock } from '../../../../clock/clock.js';
 import { within } from '../../../../visitor/targets/landmarks.js';
 import { button, field, testId } from '../../../../visitor/targets/roles.js';
 import type { Target } from '../../../../visitor/targets/target.js';
@@ -274,31 +274,27 @@ describe('AppiumAdapter', () => {
             // Given - an adapter opened before the fake clock takes over: a faked timer cannot advance a real await
             const adapter = adapterOver(fakeDevice([]).webdriverio, { timeouts: { action } });
             await adapter.open({ bundleId: BUNDLE_ID });
-            vi.useFakeTimers();
-            try {
-                const outcome: Outcome = {};
-                const settled = settleInto(
-                    outcome,
-                    adapter.open({
-                        bundleId: BUNDLE_ID,
-                        scenario: async (visitor) => {
-                            await visitor.tap(button('Absent'));
-                        },
-                    }),
-                );
+            using _ = clock.run();
+            const outcome: Outcome = {};
+            const settled = settleInto(
+                outcome,
+                adapter.open({
+                    bundleId: BUNDLE_ID,
+                    scenario: async (visitor) => {
+                        await visitor.tap(button('Absent'));
+                    },
+                }),
+            );
 
-                // Then - the wait outlives an earlier deadline, and ends at the budget
-                await vi.advanceTimersByTimeAsync(early);
-                const before = outcome.error;
-                await vi.advanceTimersByTimeAsync(16_000);
-                await settled;
-                expect([
-                    before,
-                    outcome.error?.message.includes(`timed out after ${action ?? 30_000}ms`),
-                ]).toStrictEqual([undefined, true]);
-            } finally {
-                vi.useRealTimers();
-            }
+            // Then - the wait outlives an earlier deadline, and ends at the budget
+            await clock.advance(early);
+            const before = outcome.error;
+            await clock.advance(16_000);
+            await settled;
+            expect([
+                before,
+                outcome.error?.message.includes(`timed out after ${action ?? 30_000}ms`),
+            ]).toStrictEqual([undefined, true]);
         },
     );
 });

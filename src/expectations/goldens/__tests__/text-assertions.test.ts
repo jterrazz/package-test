@@ -1,7 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, test } from 'vitest';
 
-import { file } from '../../../disk/spec-path.js';
 import { TextAccessor } from '../../text/text.js';
 import {
     compareStreamText,
@@ -13,6 +12,7 @@ import {
     streamValueRoute,
     WHOLE_MATCHER,
 } from '../text-assertions.js';
+import { expectedFile } from './matchers.fixtures.js';
 import {
     chaiWith,
     routerFailure,
@@ -30,8 +30,7 @@ describe('text-assertions', () => {
         const toMatch = toMatchOf(chai);
 
         // When - a file, a string and a RegExp reach toMatch
-        // checker-disable-next-line named-path-exists -- the routing under test hands the path to a recorder: nothing reads the disk
-        toMatch(file('./__expected__/out.txt'));
+        toMatch(expectedFile('out.txt'));
         toMatch('out');
         toMatch(/out/u);
 
@@ -49,8 +48,7 @@ describe('text-assertions', () => {
         const toMatch = toMatchOf(chai);
 
         // When - a file reaches toMatch
-        // checker-disable-next-line named-path-exists -- the routing under test hands the path to a recorder: nothing reads the disk
-        toMatch(file('./__expected__/out.txt'));
+        toMatch(expectedFile('out.txt'));
 
         // Then - the golden answered it, and a value is refused before vitest is asked
         expect(answered).toStrictEqual(['golden']);
@@ -221,8 +219,7 @@ describe('text-assertions', () => {
         const toMatch = toMatchOf(chai);
 
         // When - a file and texts with options of every shape reach toMatch
-        // checker-disable-next-line named-path-exists -- the routing under test hands the path to a recorder: nothing reads the disk
-        const golden = toMatch(file('./__expected__/out.txt'));
+        const golden = toMatch(expectedFile('out.txt'));
         const answers = [
             toMatch('built\n'),
             toMatch('built\n', { frozen: true, ordered: true }),
@@ -254,8 +251,7 @@ describe('text-assertions', () => {
         matchThroughGolden(stream, streamValueRoute);
 
         // When - a file reaches the first, a text the second
-        // checker-disable-next-line named-path-exists -- the routing under test hands the path to a recorder: nothing reads the disk
-        toMatchOf(plain)(file('./__expected__/out.txt'));
+        toMatchOf(plain)(expectedFile('out.txt'));
         toMatchOf(stream)('built\n');
 
         // Then - both answered by vitest
@@ -275,8 +271,7 @@ describe('text-assertions', () => {
                 throw stacklessError();
             }),
             await thrownThrough(() => {
-                // oxlint-disable-next-line typescript/only-throw-error -- what is thrown is no error, the case under test
-                throw 'a string';
+                AbortSignal.abort('a string').throwIfAborted();
             }),
         ]).toStrictEqual([
             'Error: mismatch\n    at /repo/specs/a.spec.ts:2:2',

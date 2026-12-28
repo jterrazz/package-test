@@ -1,7 +1,9 @@
+import { mockOf } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { navigation } from '../../../../visitor/targets/landmarks.js';
 import { button, content, field, testId } from '../../../../visitor/targets/roles.js';
+import type { Driver } from '../../session/driver-session.js';
 import {
     captureMatches,
     compilePredicate,
@@ -10,14 +12,6 @@ import {
 } from '../xcui-query.js';
 import { element } from './appium.adapter.fixtures.js';
 import type { DeviceLog } from './appium.adapter.fixtures.js';
-
-// outside: cast at the seam: a fake implements the calls a query makes, never webdriverio's whole types.
-function asList(elements: unknown): never {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake list implements the reads a capture makes
-    return elements as never;
-}
-
-const asDriver = asList;
 
 async function scrolled(found: string[], refusing = false): Promise<DeviceLog> {
     const log: DeviceLog = [];
@@ -28,7 +22,8 @@ async function scrolled(found: string[], refusing = false): Promise<DeviceLog> {
             await (refusing ? Promise.reject(new Error('not scrollable')) : Promise.resolve());
         },
     };
-    await scrollToOffscreen(asDriver(screen), asDriver(screen), button('Pay'));
+    const driver = Object.assign(mockOf<Driver>({ deep: false }), screen);
+    await scrollToOffscreen(driver, driver, button('Pay'));
     return log;
 }
 
@@ -136,7 +131,7 @@ describe('xcui-query', () => {
         ];
 
         // When - they are captured
-        const captured = await captureMatches(asList(listed));
+        const captured = await captureMatches(listed);
 
         // Then - ten reports, each as it reads
         expect(captured).toStrictEqual([

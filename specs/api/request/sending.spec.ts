@@ -91,7 +91,6 @@ describe('sending', () => {
     test('refuses a directory as a body, naming the one-file form', async () => {
         // Given - a body named by directory()
         // Then - the chain rejects before a request is sent: a body is one file
-        // checker-disable-next-line named-path-exists -- negative spec: the refusal fires before the disk is read
         await expect(api.post('/users', directory('./__requests__/'))).rejects.toThrow(
             [
                 'found: .post("/users", directory("./__requests__/")), a directory where the body is one file',
@@ -102,12 +101,14 @@ describe('sending', () => {
         );
     });
 
-    test('throws on nonexistent request file', async () => {
-        // Given - reference to a nonexistent .http file
-        // Then - the chain rejects with ENOENT
-        // checker-disable-next-line named-path-exists -- negative spec: the missing file IS the behaviour under test
-        await expect(api.request(file('./__requests__/nonexistent.http'))).rejects.toThrow(
-            'ENOENT',
-        );
-    });
+    test.each(['nonexistent', 'nested/nonexistent'])(
+        'throws on nonexistent request file — %s',
+        async (name) => {
+            // Given - reference to a nonexistent .http file
+            // Then - the chain rejects with ENOENT
+            await expect(api.request(file(`./__requests__/${name}.http` as const))).rejects.toThrow(
+                'ENOENT',
+            );
+        },
+    );
 });

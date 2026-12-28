@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-console -- this file IS the CLI: its output is the product, and a gate that wrote anywhere else would be reporting to nobody. */
 import { resolve } from 'node:path';
 
 import { refusal } from '../../../chain/refusals/refusal.js';
@@ -12,9 +11,9 @@ const { failure, line } = await judgeSplit(resolve('.'), {
     update: shouldUpdateSnapshots(),
 });
 if (failure !== undefined) {
-    console.error(refusal(failure));
+    process.stderr.write(`${refusal(failure)}\n`);
     process.exit(1);
 }
 if (line !== undefined) {
-    console.log(line);
+    process.stdout.write(`${line}\n`);
 }

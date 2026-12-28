@@ -1,6 +1,5 @@
-/* oxlint-disable typescript/no-empty-object-type -- the chain is an empty interface over its computed type: the compiler prints an interface by its name, where an alias of a computed type may print expanded */
 import type { MatrixRow } from '../../chain/capability.js';
-import type { ChainOf } from '../../chain/chain.js';
+import type { ActionsOf, SetupsOf } from '../../chain/chain.js';
 import type { Started } from '../../chain/config.js';
 import { headers } from '../../chain/context/headers.capability.js';
 import { sharing } from '../../chain/context/with.capability.js';
@@ -30,11 +29,8 @@ const composition = {
 } as const;
 
 /** The chain `specification.website()` hands out; the site runs in its own process, its stubs served by the stub backend. */
-export interface WebsiteSpecification extends ChainOf<
-    typeof composition,
-    { databaseKey: string; services: Record<string, unknown> },
-    WebsiteSpecification
-> {}
+export interface WebsiteSpecification
+    extends ActionsOf<typeof composition>, SetupsOf<typeof composition, WebsiteSpecification> {}
 
 export const websiteDefinition = defineSpecification<
     WebsiteSpecification,

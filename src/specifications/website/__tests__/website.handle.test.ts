@@ -21,6 +21,14 @@ function refusalOf(options: WebsiteSpecificationOptions): string {
 }
 
 describe('website.handle', () => {
+    test('website.handle — refuses a blank target before returning a handle', async () => {
+        // Given - a deployed subject with no address
+        const options = { url: '  ' };
+
+        // Then - starting the subject reports the invalid option itself
+        await expect(startWebsite(options)).rejects.toThrow('no site to specify');
+    });
+
     test('website.handle — the site a specification drives — a url or a server is a site, a backend needs the server, and no site or a backend beside a url is refused', () => {
         // Given - a url, a server with a backend, a blank url, an absent one, and a backend with no server
         const noSite = (url?: string): string =>

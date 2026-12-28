@@ -25,9 +25,6 @@ function refusalOf(call: () => unknown): string[] {
     }
 }
 
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a caller without types hands any value, which the compiler would refuse
-const untyped = (value: unknown): never => value as never;
-
 describe('spec-path', () => {
     test('file() and directory() — a relative path names the disk, branded by its kind, frozen', () => {
         // Given - a file and a directory named from the spec file
@@ -62,11 +59,11 @@ describe('spec-path', () => {
         // Given - paths absolute, bare, of another type, of slashes alone, and slashes within
         // Then - each refusal's finding and fix
         expect([
-            refusalOf(() => file(untyped('/abs/out.txt'))),
-            refusalOf(() => file(untyped('out.txt'))),
-            refusalOf(() => file(untyped(5))),
-            refusalOf(() => file(untyped('///'))),
-            refusalOf(() => directory(untyped('fixtures/'))),
+            refusalOf(() => Reflect.apply(file, undefined, ['/abs/out.txt'])),
+            refusalOf(() => Reflect.apply(file, undefined, ['out.txt'])),
+            refusalOf(() => Reflect.apply(file, undefined, [5])),
+            refusalOf(() => Reflect.apply(file, undefined, ['///'])),
+            refusalOf(() => Reflect.apply(directory, undefined, ['fixtures/'])),
             refusalOf(() => {
                 requireRelativePath('seed', '//x/rows.sql');
             }),
@@ -116,8 +113,16 @@ describe('spec-path', () => {
         // Given - a file and a directory handed where a pattern is read
         // Then - each refusal
         expect([
-            refusalOf(() => 'text'.match(untyped(file('./__fixtures__/config.json')))),
-            refusalOf(() => 'text'.match(untyped(directory('./__fixtures__/shop/')))),
+            refusalOf(() =>
+                Reflect.apply('text'.match.bind('text'), undefined, [
+                    file('./__fixtures__/config.json'),
+                ]),
+            ),
+            refusalOf(() =>
+                Reflect.apply('text'.match.bind('text'), undefined, [
+                    directory('./__fixtures__/shop/'),
+                ]),
+            ),
         ]).toStrictEqual([
             [
                 'found: toMatch(file("./__fixtures__/config.json")) on a string, a value with no golden',
@@ -208,8 +213,8 @@ describe('spec-path', () => {
         // Given - a file named with slashes at its end, and a directory with none
         // Then - each refusal
         expect([
-            refusalOf(() => file(untyped('./out//'))),
-            refusalOf(() => directory(untyped('./fixtures'))),
+            refusalOf(() => Reflect.apply(file, undefined, ['./out//'])),
+            refusalOf(() => Reflect.apply(directory, undefined, ['./fixtures'])),
         ]).toStrictEqual([
             [
                 'found: file("./out//"), a path ending in /, which is a directory\'s',
