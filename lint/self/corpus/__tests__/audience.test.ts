@@ -7,14 +7,13 @@ import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { REFUSAL_WHY, RUNTIME_RULES } from '../../../../src/chain/refusals/rows.js';
+import { extractTarball, packedFilenames } from '../../../__tests__/tarball.fixtures.js';
 import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { recordAt, stringsAt } from '../../../kit/project/json-shape.js';
 import { allRows, SELF_CHECKER_PASSES, selfRows } from '../../catalogue/manifest.js';
 import {
     danglingImports,
-    extractTarball,
     MODULE_FILE,
-    packedFilenames,
     selfExposures,
     selfMentions,
     strandedBundles,

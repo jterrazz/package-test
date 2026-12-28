@@ -380,7 +380,7 @@ That is the rule for a new one too (`discovery-grows-a-guard`). When you find a 
 | `lint/self/corpus/__tests__/catalogue-rows.test.ts`       | catalogue-rows       | 12    |
 | `lint/self/corpus/__tests__/compositions.test.ts`         | compositions         | 4     |
 | `lint/self/corpus/__tests__/coordinates.test.ts`          | coordinates          | 3     |
-| `lint/self/corpus/__tests__/docs-typecheck.test.ts`       | docs-typecheck       | 8     |
+| `lint/self/corpus/__tests__/docs-typecheck.test.ts`       | docs-typecheck       | 9     |
 | `lint/self/corpus/__tests__/env-allowlist.test.ts`        | env-allowlist        | 4     |
 | `lint/self/corpus/__tests__/makefile.test.ts`             | makefile             | 4     |
 | `lint/self/corpus/__tests__/matrix-layers.test.ts`        | matrix-layers        | 3     |

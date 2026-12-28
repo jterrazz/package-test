@@ -1,13 +1,21 @@
 import { originalOf } from '@jterrazz/typescript/rules';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempDisposableSync,
+    readdirSync,
+    readFileSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test } from 'vitest';
 
+import { extractTarball } from '../../../__tests__/tarball.fixtures.js';
 import type { DocBlock } from '../docs-typecheck.js';
 import {
     extractTypescriptBlocks,
     isFrameworkBlock,
-    rewriteFrameworkImports,
     typecheckDocBlocks,
 } from '../docs-typecheck.js';
 
@@ -15,7 +23,6 @@ const ROOT = originalOf(resolve(import.meta.dirname, '../../../..'));
 const DOCS = resolve(ROOT, 'docs');
 const README = resolve(ROOT, 'README.md');
 const SKILL = resolve(ROOT, 'skills/studio-test/SKILL.md');
-const INDEX_MODULE = resolve(ROOT, 'src/index.js');
 const TSC_BIN = resolve(ROOT, 'node_modules/tsrs/bin/tsrs');
 const CACHE = resolve(ROOT, 'node_modules/.cache');
 
@@ -36,6 +43,13 @@ function frameworkBlocks(): DocBlock[] {
 // outside: awaiting a non-promise is legal for `tsc`, but the toolchain's `await-thenable` refuses it in every consumer. A component's accessors are absent: their capture crosses the browser seam.
 const SYNC_SUBJECTS = ['error', 'json', 'response', 'stderr', 'stdout', 'value'];
 describe('docs-typecheck', () => {
+    const scratch = mkdtempDisposableSync(resolve(tmpdir(), 'docs-tarball-'));
+    const packageDir = extractTarball(ROOT, scratch.path);
+
+    afterAll(() => {
+        scratch.remove();
+    });
+
     test('docs-typecheck — block selection — keeps a framework block, drops an app-code block', () => {
         // Given - one block importing only the framework, one importing app code
         const framework = { code: "import { specification } from '@jterrazz/test';\n", jsx: false };
@@ -56,32 +70,42 @@ describe('docs-typecheck', () => {
         expect(isFrameworkBlock(unpublished)).toBe(false);
     });
 
-    test('docs-typecheck — block selection — rewrites the framework specifier to the repo entry', () => {
-        // Given - a framework import
-        const rewritten = rewriteFrameworkImports(
+    test('docs-typecheck — the package entry and its subpaths resolve as written', () => {
+        // Given - the package root and two subpaths with different exports
+        const code = [
             "import { specification } from '@jterrazz/test';",
-            '/abs/src/index.js',
-        );
+            "import { postgres } from '@jterrazz/test/services';",
+            'import { http } from "@jterrazz/test/stubs";',
+        ].join('\n');
 
-        // Then - it points at the concrete module
-        expect(rewritten).toContain("'/abs/src/index.js'");
-        expect(rewritten).not.toContain('@jterrazz/test');
-    });
+        // Then - each entry supplies the declaration the example imports
+        mkdirSync(CACHE, { recursive: true });
+        const result = typecheckDocBlocks({
+            blocks: [{ code, jsx: false }],
+            cacheDir: CACHE,
+            packageDir,
+            tscBin: TSC_BIN,
+        });
+        expect(result).toStrictEqual({ blocks: 1, ok: true, output: '' });
+    }, 60_000);
 
-    test('docs-typecheck — block selection — rewrites each subpath to its entry beside the root one', () => {
-        // Given - one import of each subpath
-        const rewritten = rewriteFrameworkImports(
-            "import { postgres } from '@jterrazz/test/services';\nimport { http } from '@jterrazz/test/stubs';",
-            '/abs/src/index.js',
-        );
+    test('docs-typecheck — a private module cannot stand in for a published subpath', () => {
+        // Given - a real file outside the package exports
+        const code = "import { postgres } from '@jterrazz/test/dist/services.js';";
 
-        // Then - each points at its own entry
-        expect(rewritten).toBe(
-            "import { postgres } from '/abs/src/index.services.js';\nimport { http } from '/abs/src/index.stubs.js';",
-        );
-    });
+        // Then - a consumer cannot import it by its path
+        mkdirSync(CACHE, { recursive: true });
+        const result = typecheckDocBlocks({
+            blocks: [{ code, jsx: false }],
+            cacheDir: CACHE,
+            packageDir,
+            tscBin: TSC_BIN,
+        });
+        expect(result.ok).toBe(false);
+        expect(result.output).toContain('@jterrazz/test/dist/services.js');
+    }, 60_000);
 
-    test('docs-typecheck — the published samples typecheck — every framework code block in docs/ compiles against src/', () => {
+    test('docs-typecheck — the published samples typecheck — every framework code block compiles against the packed declarations', () => {
         // Given - the framework-only ```typescript and ```tsx blocks across docs/
         const blocks = frameworkBlocks();
         expect(blocks.length).toBeGreaterThan(0);
@@ -97,11 +121,35 @@ describe('docs-typecheck', () => {
         const result = typecheckDocBlocks({
             blocks,
             cacheDir: CACHE,
-            indexModule: INDEX_MODULE,
+            packageDir,
             tscBin: TSC_BIN,
         });
         expect(result.output).toBe('');
         expect(result.ok).toBe(true);
+    }, 60_000);
+
+    test('docs-typecheck — the published samples typecheck — a broken imported declaration is rejected', () => {
+        // Given - a sound example and an error that lives only in the declaration it loads
+        mkdirSync(CACHE, { recursive: true });
+        using folder = mkdtempDisposableSync(resolve(CACHE, 'broken-declaration-'));
+        writeFileSync(
+            resolve(folder.path, 'index.d.ts'),
+            'export declare const model: UnknownExampleType;\n',
+        );
+
+        // When - the documentation checker compiles the example
+        const result = typecheckDocBlocks({
+            blocks: [
+                { code: "import { model } from '@jterrazz/test';\nvoid model;\n", jsx: false },
+            ],
+            cacheDir: folder.path,
+            packageDir: folder.path,
+            tscBin: TSC_BIN,
+        });
+
+        // Then - it reports the broken type in the declaration
+        expect(result.ok).toBe(false);
+        expect(result.output).toContain('UnknownExampleType');
     }, 60_000);
 
     test('docs-typecheck — the published samples typecheck — a framework block that drifts from the API is rejected', () => {
@@ -116,7 +164,7 @@ describe('docs-typecheck', () => {
         const result = typecheckDocBlocks({
             blocks: [drifted],
             cacheDir: CACHE,
-            indexModule: INDEX_MODULE,
+            packageDir,
             tscBin: TSC_BIN,
         });
         expect(result.ok).toBe(false);

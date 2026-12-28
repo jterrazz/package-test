@@ -14,15 +14,128 @@ export default defineConfig({
     ],
     test: {
         production: {
-            allow: {
-                '@vitest/browser-playwright':
-                    'the component specification runs its pages in a browser through this provider',
-                msw: 'the network stubs the api specification hands a test are msw handlers',
-                playwright: 'the website specification visits its pages through Playwright',
-                vitest: 'the framework builds its projects and assertions on vitest, and ships them',
-                'vitest-browser-react':
-                    'the component specification renders its pages through this renderer',
-                'vitest-mock-extended': 'the mocks a test asks for are built by it',
+            imports: {
+                'src/chain/paths/runner-module.ts': {
+                    'bun:test': 'load the Bun runner only during a Bun test',
+                    vitest: 'load the same Vitest instance as the caller',
+                    'vitest-mock-extended': 'load deep doubles only in the Vitest runner',
+                },
+                'src/chain/paths/scratch.ts': {
+                    vitest: 'type the hooks that release scratch directories',
+                },
+                'src/clock/clock.browser.ts': {
+                    vitest: 'control time in the browser runner',
+                },
+                'src/clock/vitest-time.adapter.ts': {
+                    vitest: 'type the clock adapter against VitestUtils',
+                },
+                'src/expectations/goldens/matchers.ts': {
+                    vitest: 'register the golden matchers with the active runner',
+                },
+                'src/index.vitest.ts': {
+                    'vitest/config': 'merge the project configuration exposed by the Vitest entry',
+                },
+                'src/mocks/mock-of.ts': {
+                    'vitest-mock-extended': 'type the mock factory and its return values',
+                },
+                'src/mocks/mock-of.browser.ts': {
+                    'vitest-mock-extended': 'build browser doubles',
+                },
+                'src/services/containers/service-container.adapter.ts': {
+                    vitest: 'read container endpoints provided by the project',
+                },
+                'src/specifications/api/api.project.ts': {
+                    'vitest/config': 'define the api project for Vitest',
+                },
+                'src/specifications/api/routes/ledger.ts': {
+                    vitest: 'find the route ledger for the current run',
+                },
+                'src/specifications/api/routes/route-coverage.global-setup.ts': {
+                    'vitest/node': 'type the route coverage setup against the running project',
+                },
+                'src/specifications/cli/cli.project.ts': {
+                    'vitest/config': 'define the cli project for Vitest',
+                },
+                'src/specifications/cli/process/exec.adapter.ts': {
+                    vitest: 'release a spawned process at the end of the test',
+                },
+                'src/specifications/component/component.project.ts': {
+                    '@vitest/browser-playwright':
+                        'start component tests with the Playwright provider',
+                    'vitest/config': 'define the component project for Vitest',
+                },
+                'src/specifications/component/golden/commands.ts': {
+                    'vitest/node': 'type the browser commands that handle goldens',
+                },
+                'src/specifications/component/golden/golden.ts': {
+                    vitest: 'register and configure browser matchers',
+                },
+                'src/specifications/component/page/page-runtime.ts': {
+                    vitest: 'manage page setup and cleanup',
+                    'vitest/browser': 'connect the page runtime to the current browser',
+                },
+                'src/specifications/component/page/vitest-browser-dom.ts': {
+                    vitest: 'bind assertions to the active test',
+                    'vitest-browser-react': 'render React in the browser',
+                    'vitest/browser': 'use page locators, events and commands',
+                },
+                'src/specifications/integration/integration.project.ts': {
+                    'vitest/config': 'define the integration project for Vitest',
+                },
+                'src/specifications/job/job.project.ts': {
+                    'vitest/config': 'define the job project for Vitest',
+                },
+                'src/specifications/lint/lint.project.ts': {
+                    'vitest/config': 'define the lint project for Vitest',
+                },
+                'src/specifications/lint/rule-tester.ts': {
+                    vitest: 'type the suites and cases that exercise lint rules',
+                },
+                'src/specifications/mobile/mobile.project.ts': {
+                    'vitest/config': 'define the mobile project for Vitest',
+                },
+                'src/specifications/mobile/server/appium-server.ts': {
+                    vitest: 'read the Appium endpoint for the project',
+                },
+                'src/specifications/mobile/session/mobile-session.global-setup.ts': {
+                    vitest: 'type the context shared with the mobile workers',
+                    'vitest/node': 'type the mobile session setup against the running project',
+                },
+                'src/specifications/mobile/session/session-ledger.ts': {
+                    vitest: 'read the ledger provided by mobile setup',
+                },
+                'src/specifications/website/browser/playwright.adapter.ts': {
+                    playwright: 'launch and manage browser sessions for the website specification',
+                },
+                'src/specifications/website/browser/website-visitor.ts': {
+                    playwright: 'type page and locator operations for website visits',
+                },
+                'src/specifications/website/website.project.ts': {
+                    'vitest/config': 'define the website project for Vitest',
+                },
+                'src/stubs/delivery/browser-page/msw-worker.adapter.ts': {
+                    msw: 'build handlers for the browser',
+                    'msw/browser': 'start the worker that intercepts requests',
+                },
+                'src/stubs/delivery/browser-page/worker-script.ts': {
+                    'msw/mockServiceWorker.js': 'serve the exact worker script installed with MSW',
+                },
+                'src/stubs/delivery/msw-handlers.ts': {
+                    msw: 'type the request handlers shared across runtimes',
+                },
+                'src/stubs/delivery/same-process/stub-server.ts': {
+                    msw: 'build handlers for Node',
+                    'msw/node': 'start the server that intercepts requests',
+                },
+                'src/vitest/preset.ts': {
+                    'vitest/config': 'merge project defaults into the runner preset',
+                },
+                'src/vitest/project.ts': {
+                    'vitest/config': 'construct and merge Vitest projects',
+                },
+                'src/vitest/unit.project.ts': {
+                    'vitest/config': 'type the unit project',
+                },
             },
         },
         projects: {

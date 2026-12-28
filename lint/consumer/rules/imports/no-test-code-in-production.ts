@@ -8,7 +8,7 @@ import { isProductionFile } from '../../../kit/project/linted-file.js';
 import { materialNamed } from '../../../kit/project/material.js';
 import { mergeVisitors, pathReferenceVisitor } from '../../../kit/project/path-references.js';
 import {
-    allowedTestPackagesAt,
+    engineImportsAt,
     lintBegins,
     moduleReferenceVisitor,
     reachOf,
@@ -77,7 +77,7 @@ export const noTestCodeInProduction = defineRule(
                     if (!isProductionFile(context)) {
                         return false;
                     }
-                    allowed = allowedTestPackagesAt(context.physicalFilename);
+                    allowed = engineImportsAt(context.physicalFilename);
                     return true;
                 },
             };

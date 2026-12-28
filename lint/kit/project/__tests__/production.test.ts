@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { packageWith } from '../../../__tests__/package-tree.fixtures.js';
-import { allowedTestPackagesAt, lintBegins, reachOf } from '../production.js';
+import { engineImportsAt, lintBegins, reachOf } from '../production.js';
 
 const ROOT = packageWith({
     'package.json': JSON.stringify({
@@ -22,6 +22,8 @@ const ROOT = packageWith({
     ].join('\n'),
     'tests/read.ts':
         "import { readFileSync } from 'node:fs';\nexport const sql = readFileSync('./specs/__seeds__/a.sql');\n",
+    'tests/runner.ts': "const read = createRequire(import.meta.url); read('vitest');\n",
+    'tests/direct.ts': "createRequire(import.meta.url).resolve('msw/node');\n",
     'tests/typed.ts':
         "import type { Row } from '../specs/__fixtures__/row.js';\nexport type { Row };\n",
     'tests/broken.ts': 'export const = ;\n',
@@ -68,6 +70,18 @@ describe('production', () => {
             expect(reach?.through).toStrictEqual([join(ROOT, 'tests', `${module}.ts`)]);
         },
     );
+
+    test('reachOf — recognizes a loader returned by createRequire inside a relay', () => {
+        // Given - one relay with a named loader, another resolving inline
+        const from = join(ROOT, 'src/order.ts');
+        // Then - their direct dependencies remain visible even for a caller with matching imports
+        expect(
+            ['runner', 'direct'].map(
+                (name) =>
+                    reachOf(from, `../tests/${name}.js`, new Set(['vitest', 'msw/node']))?.what,
+            ),
+        ).toStrictEqual(['vitest', 'msw']);
+    });
 
     test('reachOf — reads no reference in a comment or a string', () => {
         // Given - a module that only mentions a specifier, in prose and in a value
@@ -127,12 +141,47 @@ describe('production', () => {
         ]).toStrictEqual(['a test package', undefined]);
     });
 
-    test('allowedTestPackagesAt — names none for a file in no package, or in one that allows none', () => {
+    test('engineImportsAt — resolves only exact importers relative to their package', () => {
+        // Given - a product that runs a browser from one file, with an old global permission and a pattern beside it
+        const root = packageWith({
+            'package.json': '{}',
+            'studio.config.ts':
+                "export default { test: { production: { allow: { vitest: 'legacy' }, imports: { 'src/gate.ts': { playwright: 'drives a browser', 'msw/node': 'serves the page' }, 'src/*': { vitest: 'a glob' } } } } };\n",
+            'src/other/package.json': '{}',
+        });
+
+        // Then - a sibling, a namesake and a nested package have no rights of their own
+        expect(
+            ['src/gate.ts', 'src/other.ts', 'other/gate.ts', 'src/other/src/gate.ts'].map((file) =>
+                engineImportsAt(join(root, file)),
+            ),
+        ).toStrictEqual([new Set(['playwright', 'msw/node']), new Set(), new Set(), new Set()]);
+    });
+
+    test('reachOf — an engine cannot grant its subpaths, a relay or a fixture', () => {
+        // Given - one direct import and two paths that could hide test material
+        const root = packageWith({
+            'package.json': '{}',
+            'tests/relay.ts': "export * from 'playwright';\n",
+            'src/rows.fixtures.ts': 'export const rows = [];\n',
+        });
+        const from = join(root, 'src/gate.ts');
+        const imports = new Set(['playwright', './rows.fixtures.js', '../tests/relay.js']);
+
+        // Then - only the direct import can pass, in any order
+        expect(
+            ['playwright/test', 'playwright', '../tests/relay.js', './rows.fixtures.js'].map(
+                (source) => reachOf(from, source, imports)?.kind,
+            ),
+        ).toStrictEqual(['a test package', undefined, 'a test package', 'a test file']);
+    });
+
+    test('engineImportsAt — names none for a file in no package, or in one that allows none', () => {
         // Given - a path outside every package, and a package with no settings
         // Then - nothing allowed
         expect([
-            allowedTestPackagesAt('/nowhere/x.ts'),
-            allowedTestPackagesAt(join(ROOT, 'src/x.ts')),
+            engineImportsAt('/nowhere/x.ts'),
+            engineImportsAt(join(ROOT, 'src/x.ts')),
         ]).toStrictEqual([new Set(), new Set()]);
     });
 

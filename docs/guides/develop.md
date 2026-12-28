@@ -52,6 +52,10 @@ This package lints itself with its own plugin, loaded from `dist/oxlint.js`, and
 
 `npm run build` is `typescript build`. It builds what `package.json` publishes, and each `*.global-setup.ts` under its own name, since vitest loads those by path. The programs only this repository runs go to `.artifacts/dev/` and never ship: each `*.cli.ts` (`schema`, `route-split`, `self`), and `preset` and `plugin` from `lint/self/`.
 
+**Checking examples.** The documentation test installs the built tarball in a temporary project and compiles the examples against its public exports. It checks the imported declarations too.
+
+**Installing from Git.** The npm `prepare` script builds the shipped entries from source. Pin the full commit when testing a rule before its npm release. A package from the registry already contains its build.
+
 **The first build has no preset to read.** `studio.config.ts` lists `test()` and `self()` through `ownPresets`, which lets a new clone build before they exist ([how](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/configuration.md#a-repository-held-to-its-own-presets)).
 
 ### This repository's own settings
@@ -61,7 +65,19 @@ This package lints itself with its own plugin, loaded from `dist/oxlint.js`, and
 - its layers, in `lint/self/checks/architecture.ts` and `lint/self/checks/layers.ts`: they enforce [the architecture](../concepts/architecture.md);
 - its own lint plugin, and one rule on names ([its rules](test.md#the-packages-own-rules)).
 
-The rest of the file is exceptions, each with its reason. Two laws are set aside under `optOuts`. One of them is the ban on `msw` in tests, since the module that wraps `msw` has to test it. `self()` restates that ban for every other test.
+This framework runs test engines as part of its product. Each direct import belongs to one source file under `test.production.imports`. Give the exact module specifier, including its subpath, and a reason. The [import rule](../reference/linting.md#no-test-code-in-production) checks the other files independently.
+
+To migrate from `test.production.allow`, remove the package-wide list and run the lint check. Review each reported use. Move test code into tests and declare only the imports the product actually runs.
+
+```ts
+test: {
+    production: {
+        imports: {
+            'src/gate.ts': { playwright: 'captures the product page' },
+        },
+    },
+},
+```
 
 ## Which file a change opens
 

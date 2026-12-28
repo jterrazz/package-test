@@ -18,7 +18,7 @@ function unit(config?: string): string {
     return root;
 }
 
-const DEFAULTS = { collections: [], methodless: [], production: { allow: {} } };
+const DEFAULTS = { collections: [], methodless: [], production: { imports: {} } };
 
 describe('test-section', () => {
     test('the test section of studio.config.ts, as the checker reads it — the collections a unit declares are read, types stripped', () => {
@@ -31,7 +31,7 @@ describe('test-section', () => {
         expect(testSettingsAtSync(root)).toStrictEqual({
             collections: ['data', 'people'],
             methodless: [],
-            production: { allow: {} },
+            production: { imports: {} },
         });
     });
 
@@ -45,28 +45,32 @@ describe('test-section', () => {
         expect(testSettingsAtSync(root)).toStrictEqual({
             collections: [],
             methodless: ['/mcp'],
-            production: { allow: {} },
+            production: { imports: {} },
         });
     });
 
     test('the test section of studio.config.ts, as the checker reads it — the test packages production runs are read with their reasons', () => {
         // Given - a unit whose service drives a browser
         const root = unit(
-            "export default { test: { production: { allow: { playwright: 'the gate drives a browser in production' } } } };\n",
+            "export default { test: { production: { imports: { 'src/gate.ts': { playwright: 'the gate drives a browser in production' } } } } };\n",
         );
 
-        // Then - the allow list, reasons and all
+        // Then - the exact importer and specifier reach the checker with their reason
         expect(testSettingsAtSync(root)).toStrictEqual({
             collections: [],
             methodless: [],
-            production: { allow: { playwright: 'the gate drives a browser in production' } },
+            production: {
+                imports: {
+                    'src/gate.ts': { playwright: 'the gate drives a browser in production' },
+                },
+            },
         });
     });
 
     test('the test section of studio.config.ts, as the checker reads it — an allowed package with no reason leaves the whole list unread', () => {
         // Given - one package stated without the sentence that says why
         const root = unit(
-            "export default { test: { production: { allow: { playwright: 'drives a browser', vitest: '' } } } };\n",
+            "export default { test: { production: { imports: { 'src/gate.ts': { playwright: 'drives a browser' }, 'src/server.ts': { vitest: '' } } } } };\n",
         );
 
         // Then - nothing is allowed
@@ -101,7 +105,7 @@ describe('test-section', () => {
         await expect(testSettingsAt(root)).resolves.toStrictEqual({
             collections: [],
             methodless: ['/mcp'],
-            production: { allow: {} },
+            production: { imports: {} },
             routes: './openapi.yaml',
         });
     });
@@ -122,7 +126,7 @@ describe('test-section', () => {
         const preset = {
             name: 'test',
             package: '@jterrazz/test',
-            settings: { collections: ['data'], methodless: {}, production: { allow: {} } },
+            settings: { collections: ['data'], methodless: {}, production: { imports: {} } },
         };
         const root = unit(
             `export default { presets: [${JSON.stringify(preset)}], test: { collections: ['people'] } };\n`,
@@ -132,7 +136,7 @@ describe('test-section', () => {
         expect(testSettingsAtSync(root)).toStrictEqual({
             collections: ['data', 'people'],
             methodless: [],
-            production: { allow: {} },
+            production: { imports: {} },
         });
     });
 
@@ -141,9 +145,11 @@ describe('test-section', () => {
         const sections = [
             { collections: ['data', 1], methodless: ['/mcp'] },
             { methodless: { '/mcp': ' ' } },
-            { production: { allow: 'playwright' } },
-            { production: { allow: { playwright: '   ' } } },
-            { production: { allow: { playwright: true } } },
+            { production: { allow: { playwright: 'previously applied to every file' } } },
+            { production: { imports: 'playwright' } },
+            { production: { imports: { 'src/app.ts': 'playwright' } } },
+            { production: { imports: { 'src/app.ts': { playwright: '   ' } } } },
+            { production: { imports: { 'src/app.ts': { playwright: true } } } },
             { production: null },
             { basePath: ['/api'] },
             { basePath: 42 },

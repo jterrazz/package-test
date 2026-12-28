@@ -1,7 +1,7 @@
 import type { DeepMockProxy, mock, mockDeep, MockProxy } from 'vitest-mock-extended';
 
 import { carriesFunctions } from '../chain/paths/loaded-module.js';
-import { esModule, testRunner, underVitest } from '../chain/paths/runner-module.js';
+import { mockModule, testRunner, underVitest } from '../chain/paths/runner-module.js';
 import { invariant, refusal } from '../chain/refusals/refusal.js';
 
 /** How much of the port the double answers for. */
@@ -20,7 +20,7 @@ function doublesOf(loaded: unknown): Doubles {
 }
 
 // invariant: vitest-mock-extended imports `vitest`, so `bun test` never loads it: there its deep double fails at the first stub of a nested member (Bun 1.4.5).
-const extended = underVitest(testRunner, () => doublesOf(esModule('vitest-mock-extended')));
+const extended = underVitest(testRunner, () => doublesOf(mockModule()));
 
 /** A typed double for an injected port, the doubles ladder's fourth rung (docs/concepts/conventions.md). */
 export function mockOf<T extends object>(options: { deep: false }): MockProxy<T>;

@@ -28,6 +28,10 @@ export function bunTestModule(): unknown {
 }
 
 // invariant: required at the file its import resolves to, never awaited: the same instance, and no top-level `await` to refuse a `require()` of this package.
-export function esModule(specifier: string): unknown {
-    return load(fileURLToPath(import.meta.resolve(specifier)));
+export function vitestModule(): unknown {
+    return load(fileURLToPath(import.meta.resolve('vitest')));
+}
+
+export function mockModule(): unknown {
+    return load(fileURLToPath(import.meta.resolve('vitest-mock-extended')));
 }

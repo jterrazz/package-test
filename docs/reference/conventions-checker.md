@@ -152,11 +152,11 @@ Three limits come with these tools:
 
 Four rules stay custom, because neither tool can say them:
 
-| Rule                             | Why it stays                                                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-snapshot-folder`             | It refuses a list of names (`__snapshots__`, `golden`, `goldens`, `snapshots`), which ls-lint cannot write, and reads what a folder holds                                       |
-| `reserved-folder-in-closed-list` | It depends on what the folder holds: `fixtures/` with no spec, `__setup__/` with data                                                                                           |
-| `file-suffix-matches-place`      | It judges a file at the root, and whether a test uses a runner                                                                                                                  |
-| `no-test-code-in-production`     | Test material is not a path: a `stubs/` folder counts only with a `*.stubs.ts`, and a file that is read is not imported. The allowed packages come from `test.production.allow` |
+| Rule                             | Why it stays                                                                                                                                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-snapshot-folder`             | It refuses a list of names (`__snapshots__`, `golden`, `goldens`, `snapshots`), which ls-lint cannot write, and reads what a folder holds                                                                   |
+| `reserved-folder-in-closed-list` | It depends on what the folder holds: `fixtures/` with no spec, `__setup__/` with data                                                                                                                       |
+| `file-suffix-matches-place`      | It judges a file at the root, and whether a test uses a runner                                                                                                                                              |
+| `no-test-code-in-production`     | Test material is not a path: a `stubs/` folder counts only with a `*.stubs.ts`, and a file that is read is not imported. `test.production.imports` names exact file and specifier pairs for runtime engines |
 
 For the packed file, the last rule is applied by the toolchain's Publish pass, with the two readers above.
