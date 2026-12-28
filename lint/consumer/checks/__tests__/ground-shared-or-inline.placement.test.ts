@@ -137,6 +137,9 @@ describe('ground-shared-or-inline.placement', () => {
             moved,
             read('specs/api/boot.spec.ts'),
             read('specs/cli/a/x.spec.ts'),
+            read('specs/cli/b/y.spec.ts'),
+            read('specs/cli/__fixtures__/users.json'),
+            read('specs/cli/__fixtures__/kept.txt'),
             existsSync(join(root, 'specs/cli/__fixtures__/users.json')),
             existsSync(join(root, 'specs/__fixtures__')),
         ]).toStrictEqual([
@@ -146,6 +149,9 @@ describe('ground-shared-or-inline.placement', () => {
             ],
             "api.fixture(directory('./__fixtures__/app/'));\n",
             "cli.fixture(file('../__fixtures__/users.json'));\n",
+            "cli.fixture(file('../__fixtures__/users.json'));\n",
+            '[]\n',
+            '',
             true,
             false,
         ]);

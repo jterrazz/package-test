@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
@@ -129,10 +129,18 @@ describe('file-suffix-matches-place', () => {
             done,
             existsSync(join(specsRoot, 'api/users/list.spec.ts')),
             existsSync(join(specsRoot, 'api/users/show.test.ts')),
+            existsSync(join(specsRoot, 'api/users/list.test.ts')),
+            readFileSync(join(specsRoot, 'api/users/list.spec.ts'), 'utf8'),
+            readFileSync(join(specsRoot, 'api/users/show.test.ts'), 'utf8'),
+            readFileSync(join(specsRoot, 'api/users/show.spec.ts'), 'utf8'),
         ]).toStrictEqual([
             ['renamed api/users/list.test.ts → api/users/list.spec.ts (file-suffix-matches-place)'],
             true,
             true,
+            false,
+            SPECIFIES,
+            SPECIFIES,
+            'kept\n',
         ]);
     });
 });
