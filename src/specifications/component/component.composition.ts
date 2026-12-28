@@ -8,7 +8,7 @@ import { intercept } from '../../stubs/intercept/intercept.capability.js';
 import type { ComponentOptions } from './component.project.js';
 import { pageClock } from './page/page-clock.adapter.js';
 import { afterThisTest, pageDirectory } from './page/page-runtime.js';
-import { vitestBrowserPage } from './page/vitest-browser-page.adapter.js';
+import type { PagePort } from './render/page.port.js';
 import { render } from './render/render.action.js';
 import { wrap } from './render/wrap.capability.js';
 import { pageViewport } from './viewport/page-viewport.adapter.js';
@@ -32,12 +32,17 @@ const composition = {
 export interface ComponentChain
     extends ActionsOf<typeof composition>, SetupsOf<typeof composition, ComponentChain> {}
 
-export const componentDefinition = defineSpecification<ComponentChain>()({
+// invariant: the browser entry supplies the page before interception begins. The Node catalogue only reads the composition.
+interface ComponentConfig extends ChainConfig {
+    readonly page: PagePort;
+}
+
+export const componentDefinition = defineSpecification<ComponentChain, ComponentConfig>()({
     ...composition,
-    adapters: (_config: ChainConfig) => ({
+    adapters: (config: ComponentConfig) => ({
         clock: pageClock,
         network: mswWorker(afterThisTest),
-        page: vitestBrowserPage,
+        page: config.page,
         viewport: pageViewport,
     }),
     locate: pageDirectory,

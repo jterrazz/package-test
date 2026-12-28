@@ -37,7 +37,7 @@ const PROD = join(ROOT, 'src/domain/user.ts');
 // invariant: a service whose product IS a browser, and says so in its config.
 const GATE = packageWith({
     'studio.config.ts':
-        "export default { test: { production: { allow: { playwright: 'the gate drives a browser in production' } } } };\n",
+        "export default { test: { production: { imports: { 'src/browser/service.ts': { playwright: 'the gate drives a browser in production' }, 'src/browser/network.ts': { 'msw/node': 'the server handles requests' } } } } };\n",
     'package.json': JSON.stringify({ name: 'gate' }),
     'tests/browser.ts': "export { chromium } from 'playwright';\n",
     'tests/server.ts': "export { setupServer } from 'msw/node';\n",
@@ -99,12 +99,66 @@ ruleTester().run('no-test-code-in-production', noTestCodeInProduction, {
         },
         // invariant: an allowed package is the only one: the unit's other test packages stay refused.
         refused('import { expect } from "vitest";', 'reach', [1, 23], GATE_SERVICE),
-        // invariant: through a relay that is not production, the other packages stay refused too.
+        refused('import { chromium } from "playwright/test";', 'reach', [1, 25], GATE_SERVICE),
+        refused('import { setupServer } from "msw/node";', 'reach', [1, 28], GATE_SERVICE),
+        refused(
+            'import { chromium } from "playwright";',
+            'reach',
+            [1, 25],
+            join(GATE, 'src/browser/network.ts'),
+        ),
+        refused(
+            'import type { Page } from "playwright";',
+            'reach',
+            [1, 26],
+            join(GATE, 'src/other/service.ts'),
+        ),
+        refused(
+            'const data = await import("playwright");',
+            'reach',
+            [1, 26],
+            join(GATE, 'src/browser/other.ts'),
+        ),
+        refused(
+            'const data = require("msw");',
+            'reach',
+            [1, 21],
+            join(GATE, 'src/browser/network.ts'),
+        ),
+        // invariant: the declared file cannot pass its right to a relay.
+        refused(
+            'export { chromium } from "../../tests/browser.js";',
+            'reachThrough',
+            [1, 25],
+            GATE_SERVICE,
+        ),
         refused(
             'export { setupServer } from "../../tests/server.js";',
             'reachThrough',
             [1, 28],
             GATE_SERVICE,
+        ),
+        // invariant: a require made by the Node API still imports a module.
+        refused(
+            'import { createRequire } from "node:module";\nconst load = createRequire(import.meta.url);\nload("playwright");',
+            'reach',
+            [3, 5],
+            join(GATE, 'src/browser/other.ts'),
+        ),
+        refused(
+            'import { createRequire } from "node:module";\nconst load = createRequire(import.meta.url);\nload.resolve("vitest/config");',
+            'reach',
+            [3, 13],
+        ),
+        refused(
+            'import { createRequire } from "node:module";\ncreateRequire(import.meta.url)("vitest");',
+            'reach',
+            [2, 31],
+        ),
+        refused(
+            'import { createRequire } from "node:module";\ncreateRequire(import.meta.url).resolve("msw/mockServiceWorker.js");',
+            'reach',
+            [2, 39],
         ),
         // invariant: the test packages.
         refused('import { expect } from "vitest";', 'reach', [1, 23]),
@@ -200,14 +254,24 @@ ruleTester().run('no-test-code-in-production', noTestCodeInProduction, {
     ],
     valid: [
         {
-            name: "A test package the unit's `test.production.allow` names, with its reason.",
+            name: 'An unrelated call with a package name is no import.',
+            code: 'const load = String; load("vitest");',
+            filename: PROD,
+        },
+        {
+            name: 'The exact engine is also available through a local require.',
+            code: 'import { createRequire } from "node:module";\nconst load = createRequire(import.meta.url);\nload("playwright");',
+            filename: GATE_SERVICE,
+        },
+        {
+            name: 'The exact file imports the engine it runs.',
             code: 'import { chromium } from "playwright";',
             filename: GATE_SERVICE,
         },
         {
-            name: 'An allowed package reaches nothing through a relay that is not production either.',
-            code: 'export { chromium } from "../../tests/browser.js";',
-            filename: GATE_SERVICE,
+            name: 'A different file names an exact package subpath.',
+            code: 'import { setupServer } from "msw/node";',
+            filename: join(GATE, 'src/browser/network.ts'),
         },
         {
             name: 'Prod importing prod — a name that merely contains a ground word included.',

@@ -14,7 +14,7 @@ export type ReadTestSettings = Pick<TestSection, 'basePath' | 'routes'> &
 const UNREAD: Readonly<Omit<ReadTestSettings, 'basePath' | 'routes'>> = Object.freeze({
     collections: [],
     methodless: [],
-    production: { allow: {} },
+    production: { imports: {} },
 });
 
 function wordsOf(value: unknown): string[] | undefined {
@@ -35,6 +35,21 @@ function reasonsOf(value: unknown): Record<string, string> | undefined {
         reasons[name] = reason;
     }
     return reasons;
+}
+
+function enginesOf(value: unknown): ReadTestSettings['production'] {
+    if (!isRecord(value) || !isRecord(value.imports)) {
+        return UNREAD.production;
+    }
+    const imports: Record<string, Record<string, string>> = {};
+    for (const [file, declarations] of Object.entries(value.imports)) {
+        const reasons = reasonsOf(declarations);
+        if (reasons === undefined) {
+            return UNREAD.production;
+        }
+        imports[file] = reasons;
+    }
+    return { imports };
 }
 
 const BASE_PATH = /^(?:\/[a-z0-9][\w.~-]*)+$/u;
@@ -62,12 +77,11 @@ function basePathOf(value: unknown): `/${string}` | undefined {
 /** A key of the wrong shape is read as its default, never half-used: the type check refuses it first; a base path the type lets through and no route can carry is refused here. */
 export function testSettingsOf(test: unknown): ReadTestSettings {
     const section = isRecord(test) ? test : {};
-    const allow = isRecord(section.production) ? reasonsOf(section.production.allow) : undefined;
     const basePath = basePathOf(section.basePath);
     return {
         collections: wordsOf(section.collections) ?? UNREAD.collections,
         methodless: Object.keys(reasonsOf(section.methodless) ?? {}),
-        production: allow === undefined ? UNREAD.production : { allow },
+        production: enginesOf(section.production),
         ...(typeof section.routes === 'string' ? { routes: section.routes } : {}),
         ...(basePath === undefined ? {} : { basePath }),
     };

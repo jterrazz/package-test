@@ -1,21 +1,28 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // invariant: only blocks importing the framework plus resolvable neighbours are checked: a block importing app code illustrates the consumer's code and cannot resolve.
 
-const ALLOWED_NEIGHBOURS = new Set(['react', 'vitest', 'vitest/config']);
+const ALLOWED_NEIGHBOURS = new Set([
+    '@jterrazz/typescript/config',
+    'react',
+    'vitest',
+    'vitest/config',
+]);
 
 const FRAMEWORK_SPECIFIER = '@jterrazz/test';
 
-// invariant: each published subpath a sample may import, and the entry module it is checked against, beside the root's.
-const FRAMEWORK_SUBPATHS: Readonly<Record<string, string>> = {
-    '@jterrazz/test/services': 'index.services.js',
-    '@jterrazz/test/stubs': 'index.stubs.js',
-};
+const FRAMEWORK_ENTRIES = new Set([
+    FRAMEWORK_SPECIFIER,
+    '@jterrazz/test/config',
+    '@jterrazz/test/oxlint',
+    '@jterrazz/test/services',
+    '@jterrazz/test/stubs',
+    '@jterrazz/test/vitest',
+]);
 
-const isFramework = (source: string): boolean =>
-    source === FRAMEWORK_SPECIFIER || source in FRAMEWORK_SUBPATHS;
+const isFramework = (source: string): boolean => FRAMEWORK_ENTRIES.has(source);
 const TYPESCRIPT_BLOCK = /```(?<language>typescript|tsx)\n(?<code>[\s\S]*?)```/gu;
 const IMPORT_SOURCE = /(?:import|export)[^\n]*?\bfrom\s+['"](?<source>[^'"]+)['"]/gu;
 const TEST_GLOBAL = /\b(?:expect|describe|test|it|beforeAll|afterAll|beforeEach|afterEach)\s*\(/u;
@@ -48,38 +55,28 @@ export function isFrameworkBlock(block: DocBlock): boolean {
     return importsResolve && selfContained;
 }
 
-/** `indexModule` is the root's entry; each subpath's entry is read beside it. */
-export function rewriteFrameworkImports(code: string, indexModule: string): string {
-    let rewritten = code;
-    for (const [specifier, entry] of Object.entries(FRAMEWORK_SUBPATHS)) {
-        rewritten = rewritten.replaceAll(
-            `'${specifier}'`,
-            `'${join(dirname(indexModule), entry)}'`,
-        );
-    }
-    return rewritten.replaceAll(`'${FRAMEWORK_SPECIFIER}'`, `'${indexModule}'`);
-}
-
 export type DocTypecheckResult = { blocks: number; ok: boolean; output: string };
 
 /** The scratch project lives under `cacheDir`, inside the repository, so type resolution walks up to its `node_modules`. */
 export function typecheckDocBlocks(options: {
     blocks: DocBlock[];
     cacheDir: string;
-    indexModule: string;
+    packageDir: string;
     tscBin: string;
 }): DocTypecheckResult {
-    const { blocks, cacheDir, indexModule, tscBin } = options;
+    const { blocks, cacheDir, packageDir, tscBin } = options;
     if (blocks.length === 0) {
         return { blocks: 0, ok: true, output: '' };
     }
     const dir = mkdtempSync(join(cacheDir, 'docs-typecheck-'));
     try {
+        // invariant: resolve the original imports through the installed package's exports, including its type declarations.
+        writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
+        const modules = join(dir, 'node_modules');
+        mkdirSync(join(modules, '@jterrazz'), { recursive: true });
+        symlinkSync(packageDir, join(modules, FRAMEWORK_SPECIFIER), 'dir');
         for (const [index, block] of blocks.entries()) {
-            writeFileSync(
-                join(dir, `block-${index}.${block.jsx ? 'tsx' : 'ts'}`),
-                rewriteFrameworkImports(block.code, indexModule),
-            );
+            writeFileSync(join(dir, `block-${index}.${block.jsx ? 'tsx' : 'ts'}`), block.code);
         }
         writeFileSync(
             join(dir, 'tsconfig.json'),
@@ -91,7 +88,6 @@ export function typecheckDocBlocks(options: {
                     moduleResolution: 'Bundler',
                     noEmit: true,
                     resolveJsonModule: true,
-                    skipLibCheck: true,
                     strict: true,
                     target: 'ESNext',
                     types: ['node'],

@@ -1,11 +1,17 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { bunTestModule, esModule, runnerOf, testRunner, underVitest } from '../runner-module.js';
+import {
+    bunTestModule,
+    runnerOf,
+    testRunner,
+    underVitest,
+    vitestModule,
+} from '../runner-module.js';
 
 describe('runner-module', () => {
     test('runner module — under Node — names Vitest, and loads the very vitest an import yields, never bun:test', () => {
         // Given - this process, run by Vitest on Node
-        const loaded = esModule('vitest');
+        const loaded = vitestModule();
 
         // Then - the runner is named, the instance is the imported one, and bun:test is not there to load
         expect(testRunner).toBe('vitest');

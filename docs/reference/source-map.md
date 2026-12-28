@@ -156,7 +156,7 @@ Imports then go one way:
 | `self/catalogue/`                         | `kit/` and the consumer catalogue it extends |
 | An entry                                  | Any of them                                  |
 
-A catalogue's own tests may read the declarations they audit. The toolchain's base preset carries this law for every repository with a `lint/` tree. This one sets a single difference aside, under `optOuts` in `studio.config.ts` with its reason: the self folders other than the catalogue read each other, because the meta-tests import what they audit.
+A catalogue's own tests may read the declarations they audit. The toolchain's base preset carries this law for every repository with a `lint/` tree. The self preset composes the checks in `lint/self/preset.ts`.
 
 ### Between `lint/` and `src/`
 

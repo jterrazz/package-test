@@ -1,5 +1,5 @@
 import { folderChanged, isFile, readFileCached } from '@jterrazz/typescript/rules';
-import { dirname } from 'node:path';
+import { dirname, relative, sep } from 'node:path';
 
 import {
     child,
@@ -56,11 +56,7 @@ function namedIn(module: string, text: string): Named {
     return named;
 }
 
-function reachThrough(
-    module: string,
-    seen: Set<string>,
-    allowed: ReadonlySet<string>,
-): Reach | undefined {
+function reachThrough(module: string, seen: Set<string>): Reach | undefined {
     if (seen.has(module)) {
         return undefined;
     }
@@ -78,7 +74,7 @@ function reachThrough(
         }
     }
     for (const specifier of specifiers) {
-        const reach = reachFrom(module, specifier, seen, allowed);
+        const reach = reachFrom(module, specifier, seen);
         if (reach !== undefined) {
             return { ...reach, through: [module, ...reach.through] };
         }
@@ -86,16 +82,10 @@ function reachThrough(
     return undefined;
 }
 
-// invariant: a test package in `allowed` is one the unit's production runs by design.
-function reachFrom(
-    from: string,
-    specifier: string,
-    seen: Set<string>,
-    allowed: ReadonlySet<string>,
-): Reach | undefined {
+function reachFrom(from: string, specifier: string, seen: Set<string>): Reach | undefined {
     const name = testPackageOf(specifier);
     if (name !== undefined) {
-        return allowed.has(name) ? undefined : { kind: 'a test package', through: [], what: name };
+        return { kind: 'a test package', through: [], what: name };
     }
     for (const target of resolveSpecifier(from, specifier)) {
         const kind = materialAt(target);
@@ -106,7 +96,7 @@ function reachFrom(
     for (const target of resolveSpecifier(from, specifier)) {
         // Stryker disable next-line ConditionalExpression,LogicalOperator: a target that is no module source, or no file, names nothing when walked
         if (SOURCE.test(target) && isFile(target) && !isProductionModule(target)) {
-            const reach = reachThrough(target, seen, allowed);
+            const reach = reachThrough(target, seen);
             if (reach !== undefined) {
                 return reach;
             }
@@ -115,10 +105,14 @@ function reachFrom(
     return undefined;
 }
 
-export function allowedTestPackagesAt(filename: string): ReadonlySet<string> {
+export function engineImportsAt(filename: string): ReadonlySet<string> {
     const root = packageRootOf(dirname(filename));
-    const allow = root === undefined ? undefined : testSettingsAtSync(root).production.allow;
-    return new Set(Object.keys(allow ?? {}));
+    if (root === undefined) {
+        return new Set();
+    }
+    const file = relative(root, filename).split(sep).join('/');
+    const { imports } = testSettingsAtSync(root).production;
+    return new Set(Object.keys(imports[file] ?? {}));
 }
 
 // outside: per folder: a production module on the way ends the walk, so any module of one folder gets the same answer. A run ends when a file is linted again, a walked module is linted, or a folder's tree listing changes: that is how the editor's host is seen.
@@ -144,14 +138,17 @@ export function reachOf(
     specifier: string,
     allowed: ReadonlySet<string> = new Set(),
 ): Reach | undefined {
-    // Stryker disable next-line StringLiteral: no folder, specifier or package name spells another's join
-    const key = [dirname(from), specifier, ...[...allowed].toSorted()].join('\0');
+    // invariant: check the exact edge before the shared cache. A relay or a fixture can never inherit a direct engine import.
+    if (allowed.has(specifier) && testPackageOf(specifier) !== undefined) {
+        return undefined;
+    }
+    const key = JSON.stringify([dirname(from), specifier]);
     if (reaches.has(key)) {
         return reaches.get(key);
     }
     // Stryker disable next-line ArrayDeclaration: the linted file is production, which no walk enters
     const seen = new Set([from]);
-    const reach = reachFrom(from, specifier, seen, allowed);
+    const reach = reachFrom(from, specifier, seen);
     // Stryker disable next-line CallExpression: the linted file counted as walked only ends its run's memo early
     seen.delete(from);
     for (const module of seen) {
@@ -174,22 +171,38 @@ function sourceAt(node: AstNode | undefined): ImportSource | undefined {
     return { json: false, node, source };
 }
 
-function isRequireLike(callee: AstNode | undefined): boolean {
-    if (identifierName(callee) === 'require') {
+function makesLoader(node: AstNode | undefined): boolean {
+    return identifierName(child(node, 'callee')) === 'createRequire';
+}
+
+function loadersOf(program: AstNode): Set<string> {
+    const names = new Set(['require']);
+    for (const statement of childList(program, 'body')) {
+        for (const declaration of childList(statement, 'declarations')) {
+            const name = identifierName(child(declaration, 'id'));
+            if (name !== undefined && makesLoader(child(declaration, 'init'))) {
+                names.add(name);
+            }
+        }
+    }
+    return names;
+}
+
+function isRequireLike(callee: AstNode | undefined, names: ReadonlySet<string>): boolean {
+    const resolves = memberPropertyName(callee) === 'resolve';
+    const target = resolves ? child(callee, 'object') : callee;
+    if (resolves && target?.type === 'MetaProperty') {
         return true;
     }
-    if (memberPropertyName(callee) !== 'resolve') {
-        return false;
-    }
-    const object = child(callee, 'object');
-    // Stryker disable next-line OptionalChaining: a member always has an object
-    return identifierName(object) === 'require' || object?.type === 'MetaProperty';
+    const name = identifierName(target);
+    return name === undefined ? makesLoader(target) : names.has(name);
 }
 
 /** `import type`, `export *`, a type's `import('...')`, `import x = require('...')`, `require.resolve()` and `import.meta.resolve()` included. */
 export function moduleReferenceVisitor(
     onReference: (entry: ImportSource) => void,
 ): Record<string, (node: AstNode) => void> {
+    let names = new Set<string>();
     const report = (reference: ImportSource | undefined): void => {
         if (reference !== undefined) {
             onReference(reference);
@@ -199,7 +212,10 @@ export function moduleReferenceVisitor(
         ...importSourceVisitor(onReference),
         CallExpression(node: AstNode) {
             const [first] = childList(node, 'arguments');
-            report(isRequireLike(child(node, 'callee')) ? sourceAt(first) : undefined);
+            report(isRequireLike(child(node, 'callee'), names) ? sourceAt(first) : undefined);
+        },
+        Program(node: AstNode) {
+            names = loadersOf(node);
         },
         TSExternalModuleReference(node: AstNode) {
             report(sourceAt(child(node, 'expression')));
