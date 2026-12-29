@@ -289,12 +289,12 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "No sampled value under an oracle: `new Date()` (no argument), `Date.now()`, `performance.now()`, `Math.random()` and `randomUUID()` are an error as a direct argument of `expect` or of its matcher, and anywhere inside a structural matcher's expected shape. A test that pins the clock (`clock.at`, `clock.advance`) is out of reach (the reading is then the constant it chose) and so is a `*.specification.ts(x)`, where a runner legitimately samples at startup.",
+            "sentence": "An expectation needs a repeatable value. The rule checks direct arguments to `expect` and its matchers, including values within a structural comparison. A scoped `using _ = clock.at(iso)` or `clock.run(iso)` fixes `new Date()` and `Date.now()` after the declaration until the block ends. `performance.now()`, `Math.random()` and `randomUUID()` still vary. Startup code in `*.specification.ts(x)` is outside the rule.",
             "specification": "model",
             "family": "expectations",
-            "fix": "Pin it with `clock.at()`, or match it with `{{iso8601}}`/`match.uuid`.",
+            "fix": "Use a fixed expectation, a scoped clock for dates or a token such as `match.uuid` for a generated identifier.",
             "name": "no-sampled-value-in-expectation",
-            "rationale": "An assertion that reads the machine twice holds whatever the subject does, and the day it fails it fails for the clock.",
+            "rationale": "Sampling the clock or a random value twice can make the same result pass on one run and fail on another.",
             "reach": "tests"
         },
         {

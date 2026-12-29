@@ -12,16 +12,22 @@ describe('no-sampled-value-in-expectation', () => {
         expect(result.report).toMatch('');
     });
 
-    test('rejects an oracle that samples the clock', async () => {
+    test('rejects a second date reading and a random identifier under a fixed clock', async () => {
         // Given - the violation tree
         const result = await lint.fixture(directory('./__fixtures__/violation/')).run();
 
         // Then - each finding at its line and column, with its lesson
         expect(result.report).toMatch(`
-            __tests__/scenario.test.ts:10:24  jterrazz(no-sampled-value-in-expectation)
+            __tests__/scenario.test.ts:11:24  jterrazz(no-sampled-value-in-expectation)
                 found: a sampled value under \`expect\`
-                why: No sampled value under an oracle: \`new Date()\` (no argument), \`Date.now()\`, \`performance.now()\`, \`Math.random()\` and \`randomUUID()\` are an error as a direct argument of \`expect\` or of its matcher, and anywhere inside a structural matcher's expected shape.
-                fix: pin it with \`clock.at('2026-01-01T00:00:00Z')\`, or match it with an \`iso8601\` token or \`match.uuid\`
+                why: An expectation needs a repeatable value.
+                fix: use a fixed expectation, a scoped \`using _ = clock.at(iso)\` for the date or a token such as \`match.uuid\` for a generated identifier
+                read: docs/reference/linting.md#no-sampled-value-in-expectation
+
+            __tests__/scenario.test.ts:18:24  jterrazz(no-sampled-value-in-expectation)
+                found: a sampled value under \`expect\`
+                why: An expectation needs a repeatable value.
+                fix: use a fixed expectation, a scoped \`using _ = clock.at(iso)\` for the date or a token such as \`match.uuid\` for a generated identifier
                 read: docs/reference/linting.md#no-sampled-value-in-expectation
         `);
     });

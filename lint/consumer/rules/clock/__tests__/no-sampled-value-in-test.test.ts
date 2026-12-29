@@ -7,6 +7,16 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-sampled-value-in-test', noSampledValueInTest, {
     invalid: [
         {
+            name: 'Passing undefined to the scheduler is the same as omitting its start.',
+            code: `test('runs', () => {
+                using _ = clock.run(undefined);
+                const started = new Date();
+                expect(stamp(started)).toBe(true);
+            });`,
+            errors: [{ column: 32, line: 3, messageId: 'ambientValue' }],
+            filename: TEST_FILE,
+        },
+        {
             name: 'Sampled into the Given, read back through the subject.',
             code: `test('stamps', () => {
                 const started = Date.now();

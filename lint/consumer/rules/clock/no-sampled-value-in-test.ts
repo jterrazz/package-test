@@ -3,17 +3,10 @@ import type { Context } from '@oxlint/plugins';
 
 import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { assertionOf, isExpectCall } from '../../../kit/project/assertions.js';
-import {
-    child,
-    childList,
-    isSampledValue,
-    memberPath,
-    nodeEnd,
-    nodeStart,
-    walk,
-} from '../../../kit/project/ast.js';
+import { child, childList, isSampledValue, nodeStart, walk } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
 import { identityOf } from '../../../kit/project/linted-file.js';
+import { pinnedDatesIn } from '../../../kit/project/pinned-dates.js';
 import { isTestRole } from '../../../kit/project/role.js';
 import { findTestCallback, isTestCallee } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
@@ -31,52 +24,6 @@ function sampledOffsets(node: AstNode | undefined, into: Set<number>): void {
             into.add(nodeStart(inner));
         }
     });
-}
-
-const PINNING_CALLS = new Set(['clock.at', 'clock.run']);
-
-type Span = readonly [number, number];
-
-function isDateReading(node: AstNode): boolean {
-    return node.type === 'NewExpression' || memberPath(child(node, 'callee')) === 'Date.now';
-}
-
-function isPinning(statement: AstNode): boolean {
-    // Stryker disable ConditionalExpression,LogicalOperator: only a declaration has a `kind`, and it is text
-    return (
-        statement.type === 'VariableDeclaration' &&
-        typeof statement.kind === 'string' &&
-        // Stryker restore ConditionalExpression,LogicalOperator
-        statement.kind.endsWith('using') &&
-        childList(statement, 'declarations').some((declarator) => {
-            const init = child(declarator, 'init');
-            // Stryker disable next-line OptionalChaining: a `using` always has a value
-            const call = init?.type === 'AwaitExpression' ? child(init, 'argument') : init;
-
-            return (
-                // Stryker disable next-line ConditionalExpression,OptionalChaining: only a call has a callee to read
-                call?.type === 'CallExpression' &&
-                PINNING_CALLS.has(memberPath(child(call, 'callee')) ?? '') &&
-                childList(call, 'arguments').length > 0
-            );
-        })
-    );
-}
-
-function pinnedSpans(body: AstNode): Span[] {
-    // Stryker disable next-line ArrayDeclaration: an entry that is no span holds no offset
-    const spans: Span[] = [];
-    walk(body, (inner) => {
-        // Stryker disable next-line ConditionalExpression,BlockStatement: only a block lists statements under `body`
-        if (inner.type !== 'BlockStatement') {
-            return;
-        }
-        for (const statement of childList(inner, 'body').filter((one) => isPinning(one))) {
-            spans.push([nodeEnd(statement), nodeEnd(inner)]);
-        }
-    });
-
-    return spans;
 }
 
 const row = rowNamed(consumerRows, 'no-sampled-value-in-test');
@@ -134,15 +81,12 @@ export const noSampledValueInTest = defineRule(
                             }
                         }
                     });
-                    const pinned = pinnedSpans(callback);
-                    const isPinned = (at: number): boolean =>
-                        // Stryker disable next-line EqualityOperator: a reading never starts where a statement or a block ends
-                        pinned.some(([start, end]) => at >= start && at < end);
+                    const isPinned = pinnedDatesIn(callback);
                     walk(callback, (inner) => {
                         if (
                             isSampledValue(inner) &&
                             !covered.has(nodeStart(inner)) &&
-                            !(isDateReading(inner) && isPinned(nodeStart(inner)))
+                            !isPinned(inner)
                         ) {
                             context.report({ messageId: 'ambientValue', node: inner });
                         }

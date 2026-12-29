@@ -1,3 +1,4 @@
+import { clock } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { scenario } from '../scenario.js';
@@ -8,5 +9,12 @@ test('compares the subject with a second reading of the clock', () => {
     const value = scenario();
     // Then - the oracle samples the machine
     expect(value).toBe(Date.now());
+});
+test('uses a fresh identifier while the date is fixed', () => {
+    // Given - only the calendar is fixed
+    using _ = clock.at('2026-03-04T09:30:00Z');
+    const value = scenario();
+    // Then - the identifier is sampled on the spot
+    expect(value).toBe(crypto.randomUUID());
 });
 });
