@@ -2,7 +2,7 @@ import { isNode, LineCounter, parseDocument, Scalar, visit } from 'yaml';
 import type { CollectionTag, Document, Node, Pair, Range, ScalarTag, YAMLMap, YAMLSeq } from 'yaml';
 
 export { isMap, isNode, isPair, isScalar, isSeq, Scalar } from 'yaml';
-export type { Document, Node, Pair, YAMLMap, YAMLSeq } from 'yaml';
+export type { Node, Pair, YAMLMap, YAMLSeq } from 'yaml';
 
 export function nodePairs(map: YAMLMap): Pair<Node, Node>[] {
     return map.items.filter(

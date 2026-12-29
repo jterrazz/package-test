@@ -25,7 +25,7 @@ const WRITTEN_IN_CODE = new Set<Capability['group']>([
     'Verb',
 ]);
 
-export function carries(source: Source, matcher: RegExp, inCode: boolean): boolean {
+function carries(source: Source, matcher: RegExp, inCode: boolean): boolean {
     if (!inCode) {
         return matcher.test(source.text);
     }

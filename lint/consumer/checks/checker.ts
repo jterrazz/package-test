@@ -112,7 +112,7 @@ export const CHECKER_PASS_IDS: string[] = [
     ...new Set<string>([...TREE_PASS_IDS, ...MEMBER_PASS_IDS, ...ROOT_PASS_IDS]),
 ];
 
-export type CheckerPassId =
+type CheckerPassId =
     | (typeof MEMBER_PASS_IDS)[number]
     | (typeof ROOT_PASS_IDS)[number]
     | (typeof TREE_PASS_IDS)[number];

@@ -42,7 +42,7 @@ export function testCallCount(text: string): number {
 
 const TITLE = /^\s*(?<quote>['"`])(?<title>(?:[^\\]|\\.)*?)\k<quote>/u;
 
-export function lineStart(text: string, index: number): number {
+function lineStart(text: string, index: number): number {
     return text.lastIndexOf('\n', index - 1) + 1;
 }
 

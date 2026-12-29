@@ -63,6 +63,19 @@ describe('caller', () => {
         expect(dir).toBe(import.meta.dirname);
     });
 
+    test('caller detection — falls back to the working directory when only framework frames fit', () => {
+        // Given - V8 records only callerFrames and getCallerDir
+        const limit = Error.stackTraceLimit;
+        try {
+            Error.stackTraceLimit = 2;
+
+            // Then - neither frame identifies the caller
+            expect(getCallerDir()).toBe(process.cwd());
+        } finally {
+            Error.stackTraceLimit = limit;
+        }
+    });
+
     test('framework frames are recognised by identity — a module inside the framework directory is a framework frame', () => {
         // Given - the framework's own bundle
         // Then - its frames are skipped when looking for the caller

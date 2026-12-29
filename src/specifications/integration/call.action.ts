@@ -7,8 +7,8 @@ type Needs = { services: Readonly<Record<string, unknown>> };
 
 type Subject = (services: Needs['services']) => unknown;
 
-export type CallChain<P extends SpecificationParams> = {
-    /** Call the module with the started services and resolve with what it produced. */
+type CallChain<P extends SpecificationParams> = {
+    /** invariant: The module receives the started services and its result is the value of the call. */
     call: <T>(subject: (services: P['services']) => Promise<T> | T) => Promise<CallResult<T>>;
 };
 

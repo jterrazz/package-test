@@ -54,8 +54,8 @@ function locateSearch(scope: LocatorSelectors, target: Target, exact: boolean): 
     );
 }
 
-/** No `.first()`: taking the first match is the silent wrong-element bug `target-matches-one-element` prevents. */
-export function locate(root: LocatorSelectors, target: Target): Locator {
+/** hazard: Selecting `.first()` could silently target the wrong element and defeat `target-matches-one-element`. */
+function locate(root: LocatorSelectors, target: Target): Locator {
     const scope: LocatorSelectors = target.scope ? locate(root, target.scope) : root;
     // invariant: an absent `exact` is the default, not a choice.
     const exact = target.exact ?? true;
@@ -92,8 +92,8 @@ function ambiguousLevel(target: Target): Target {
     return target;
 }
 
-/** The ambiguous level is found first: a scope matching several landmarks is the real fault. */
-export async function act<T>(target: Target, action: (locator: Locator) => Promise<T>): Promise<T> {
+/** invariant: Check each scope before its target so an ambiguous landmark is reported at the right level. */
+async function act<T>(target: Target, action: (locator: Locator) => Promise<T>): Promise<T> {
     const locator = locate(page, target);
     try {
         return await action(locator);

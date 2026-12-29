@@ -1,6 +1,6 @@
 import { StaleElementError } from './stale-element-error.js';
 
-export type ElementType = 'Button' | 'Other' | 'SecureTextField' | 'StaticText' | 'TextField';
+type ElementType = 'Button' | 'Other' | 'SecureTextField' | 'StaticText' | 'TextField';
 
 export type ScreenElement = {
     children?: ScreenElement[];

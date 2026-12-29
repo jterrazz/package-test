@@ -3,8 +3,8 @@ import type { ChainSignature } from '../chain/capability.js';
 import { refusal } from '../chain/refusals/refusal.js';
 import type { PreparePort, PrepareStep } from './prepare.port.js';
 
-export type PrepareChain<Self> = {
-    /** Lay in the working directory what no fixture can carry (a `.git`, an empty folder, a file a repository ignores), after every fixture and link, in the order stated. */
+type PrepareChain<Self> = {
+    /** invariant: Preparations run in order after all fixtures and links. They can create a `.git` directory, empty folders and ignored files. */
     prepare: (step: PrepareStep) => Self;
 };
 

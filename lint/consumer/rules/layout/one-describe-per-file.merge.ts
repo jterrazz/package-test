@@ -45,8 +45,8 @@ function literalTitleOf(statement: AstNode): AstNode | undefined {
     return isTestCallee(calleeOf(statement)) && written ? its : undefined;
 }
 
-/** The tests of a group, `undefined` when it holds anything but tests titled by a literal: a merge keeps each test's own title and moves nothing else. */
-export function flattenedGroup(source: string, group: AstNode): string | undefined {
+/** hazard: Merging would move other statements or change dynamic titles. Only groups of tests with literal titles can be flattened. */
+function flattenedGroup(source: string, group: AstNode): string | undefined {
     const body = groupBodyOf(group);
     if (body === undefined) {
         return undefined;

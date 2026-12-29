@@ -156,7 +156,7 @@ export const citingSources = (): string[] => {
     return found;
 };
 
-export const NAME = String.raw`[a-z][a-z0-9]*(?:-[a-z0-9]+)*`;
+const NAME = String.raw`[a-z][a-z0-9]*(?:-[a-z0-9]+)*`;
 
 const TICK = '`';
 

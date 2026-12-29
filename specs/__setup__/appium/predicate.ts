@@ -9,7 +9,7 @@
 
 import { InvalidSelectorError } from './invalid-selector-error.js';
 
-export type Attributes = Record<string, string | undefined>;
+type Attributes = Record<string, string | undefined>;
 
 export type Predicate = (attributes: Attributes) => boolean;
 

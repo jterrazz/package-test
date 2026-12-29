@@ -69,8 +69,8 @@ export function tableOf(rows: unknown[][]): TableAccessor {
     return new TableAccessor('orders', database);
 }
 
-/** `passed`, or the message of the error an awaited assertion rejects with. */
-export async function settled(assertion: Promise<unknown>): Promise<string> {
+/** invariant: An awaited assertion returns `passed` or the rejection message. */
+async function settled(assertion: Promise<unknown>): Promise<string> {
     try {
         await assertion;
         return 'passed';

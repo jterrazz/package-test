@@ -7,8 +7,8 @@ import type { CliEnv } from './cli.port.js';
 
 export type EnvMethod<Self> = (env: CliEnv) => Self;
 
-export type EnvChain<Self> = {
-    /** Set environment variables on the child process. `$WORKDIR` expands; `null` unsets. */
+type EnvChain<Self> = {
+    /** invariant: Child environment values expand `$WORKDIR`. Set a variable to `null` to unset it. */
     env: EnvMethod<Self>;
 };
 

@@ -27,8 +27,8 @@ import { StaleElementError } from './stale-element-error.js';
 const PIXEL =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-/** `windows` counts the sessions that asked for no headless simulator: the XCUITest driver opens the simulator's window for each. */
-export type SessionCount = { created: number; deleted: number; windows: number };
+/** outside: The XCUITest driver opens a simulator window for each session that runs without headless mode. */
+type SessionCount = { created: number; deleted: number; windows: number };
 
 export type AppiumDouble = { sessions: SessionCount; stop: () => Promise<void>; url: string };
 

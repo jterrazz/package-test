@@ -27,7 +27,7 @@ function* walk(dir: string): Generator<string> {
     }
 }
 
-export type PlacementMove = { from: string; to: string };
+type PlacementMove = { from: string; to: string };
 
 /** ls-lint never judges a file at the root it runs from, so a project's own root stays this rule's: every folder below it is `spec-file-in-a-specs-tree`'s. */
 export function checkFileSuffixMatchesPlaceInMember(memberDir: string): Spotted[] {

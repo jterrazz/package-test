@@ -31,11 +31,11 @@ export type LiterateServeRegistration = {
     url: (port: number) => string;
 };
 
-/** The stub backend: started before the first run, its URL handed to the binary under `env`. */
-export type CliBackendOptions = {
-    /** Env var receiving the stub's URL in the child (e.g. `'INGEST_URL'`). */
+/** invariant: Start the stub before the first run and pass its URL to the binary under `env`. */
+type CliBackendOptions = {
+    /** invariant: This environment variable receives the stub URL in the child process. */
     env: string;
-    /** Fixed port; pins a stable stub URL across runs. Default: a free OS-assigned port. */
+    /** value: A fixed port keeps the URL stable across runs. By default the OS chooses a free port. */
     port?: number;
 };
 

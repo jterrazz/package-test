@@ -1,21 +1,21 @@
 import { defineCapability } from '../../../chain/capability.js';
 import type { ChainSignature } from '../../../chain/capability.js';
 
-/** What a page finds in its web storage when its first script runs: each store's entries by key. */
-export type StorageSeed = {
-    /** `localStorage` entries. */
+/** invariant: The page sees these entries when its first script runs. */
+type StorageSeed = {
+    /** outside: Entries for `localStorage`. */
     local?: Readonly<Record<string, string>>;
-    /** `sessionStorage` entries. */
+    /** outside: Entries for `sessionStorage`. */
     session?: Readonly<Record<string, string>>;
 };
 
 /** A seed, or `'throws'`: the browser refuses every read of web storage with a `SecurityError`, as a browser blocking site data does. */
 export type StorageState = 'throws' | StorageSeed;
 
-export type StorageMethod<Self> = (state: StorageState) => Self;
+type StorageMethod<Self> = (state: StorageState) => Self;
 
-export type StorageChain<Self> = {
-    /** Seed `localStorage` and `sessionStorage` before the page's first script, or block them with `'throws'`; a later call replaces the earlier. */
+type StorageChain<Self> = {
+    /** invariant: Seed both stores or block access with `"throws"` before the page's first script. The last call replaces the previous state. */
     storage: StorageMethod<Self>;
 };
 
