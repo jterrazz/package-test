@@ -323,7 +323,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 | ------------- | --- | --- | --- | ---- | ----------- | ------- | ------ | --------- | ------ |
 | `clock()`     | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 22     |
 | `intercept()` | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 1      |
-| `mockOf()`    | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 4      |
+| `mockOf()`    | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 5      |
 | `match.*`     | n/a | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | 8      |
 
 ### Token

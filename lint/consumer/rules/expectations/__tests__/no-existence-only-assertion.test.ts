@@ -62,6 +62,13 @@ ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
     ],
     valid: [
         {
+            name: 'A compile-time contract makes no existence check.',
+            code: `test('returns a title', () => {
+                expectTypeOf(title).returns.toEqualTypeOf<string>();
+            });`,
+            filename: TEST_FILE,
+        },
+        {
             name: 'An exact absence or value describes the outcome regardless of assertion order.',
             code: `test('no account', () => {
                 expect(account).toBeNull();
