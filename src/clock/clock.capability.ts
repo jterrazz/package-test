@@ -3,10 +3,10 @@ import type { ChainSignature } from '../chain/capability.js';
 import type { ClockPort } from './clock.port.js';
 import { instantOf } from './instant.js';
 
-export type ClockMethod<Self> = (iso: string) => Self;
+type ClockMethod<Self> = (iso: string) => Self;
 
-export type ClockChain<Self> = {
-    /** Pin `Date` at `iso` for this chain: this process's for an app, job or module, the page's for a visit or a render. */
+type ClockChain<Self> = {
+    /** invariant: Pin `Date` at `iso` for this chain. The clock belongs to the process for an app, job or module and to the page for a visit or render. */
     clock: ClockMethod<Self>;
 };
 

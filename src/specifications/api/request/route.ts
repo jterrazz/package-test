@@ -9,7 +9,7 @@ export const params: ActionOption<'params'> = {
     row: { group: 'Route option', member: 'params', name: '{ params }', probe: 'params:' },
 };
 
-export type RouteParamNames<Path extends string> = Path extends `${infer Route}?${string}`
+type RouteParamNames<Path extends string> = Path extends `${infer Route}?${string}`
     ? RouteParamNames<Route>
     : Path extends `${string}/:${infer Rest}`
       ? Rest extends `${infer Name}/${infer Tail}`
@@ -17,7 +17,7 @@ export type RouteParamNames<Path extends string> = Path extends `${infer Route}?
           : Rest
       : never;
 
-export type RouteOptions<Path extends string> = [RouteParamNames<Path>] extends [never]
+type RouteOptions<Path extends string> = [RouteParamNames<Path>] extends [never]
     ? { params?: Record<never, never> }
     : { params: Record<RouteParamNames<Path>, number | string> };
 

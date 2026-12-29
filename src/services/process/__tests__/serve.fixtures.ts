@@ -82,7 +82,7 @@ export function refused(found: string, why: string, fix: string): string {
     return `found: specification.api(): ${found}\nwhy: ${why}\nfix: ${fix}\nread: ${READ}`;
 }
 
-export const SILENT = `node -e "setInterval(() => {}, 1000)"`;
+const SILENT = `node -e "setInterval(() => {}, 1000)"`;
 
 /** Node under another executable's path, `name` below a fresh folder: a process whose program is that path, and whose script is its `-e` argument. */
 export function programNamed(name: string): string {

@@ -11,8 +11,8 @@ export const SIGNALS_GROUPS = process.platform !== 'win32';
 const GROUP_POLL_MS = 1000;
 const GROUP_SETTLE_MS = 50;
 
-/** A process the served one spawned outside its group: its executable, as `ps` names it or as its command line's first word invokes it, is `program` or a path ending in it, and its command line holds every word of `holds`. */
-export type Stray = { holds: readonly string[]; program: string };
+/** invariant: A child outside the server's group must match `program` by executable or first argument, with or without a path. Its command must contain every word in `holds`. */
+type Stray = { holds: readonly string[]; program: string };
 
 export type Strays = readonly Stray[];
 

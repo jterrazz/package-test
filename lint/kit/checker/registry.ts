@@ -13,11 +13,11 @@ export type Spotted<Rule extends string = string> = Teaching & {
 
 export type GroundEntry = { name: string; path: string; rel: string };
 
-export type GroundFile = GroundEntry & { atTop: boolean; text: string };
+type GroundFile = GroundEntry & { atTop: boolean; text: string };
 
-export type FoundDocument = { name: string; rel: string; text: null | string };
+type FoundDocument = { name: string; rel: string; text: null | string };
 
-export type ReadDocument = {
+type ReadDocument = {
     dir: string;
     file: SpecFile;
     rel: string;

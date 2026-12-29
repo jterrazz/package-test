@@ -30,10 +30,10 @@ export function stackFrames(stack: string): StackFrame[] {
     return frames;
 }
 
-export function callerFrames(): StackFrame[] {
+function callerFrames(): StackFrame[] {
     // Stryker disable next-line StringLiteral: the message heads the stack on a line no frame pattern reads
     const { stack } = new Error('@jterrazz/test: reading the call site');
-    return stackFrames(stack ?? '').filter(({ file }) => file !== import.meta.filename);
+    return stackFrames(stack ?? '');
 }
 
 const SOURCE_LOCATION = join('chain', 'paths');
@@ -74,6 +74,5 @@ export function getCallerDir(): string {
         ({ file }) => !file.includes('node_modules') && !isFrameworkFrame(file),
     );
     /* invariant: every frame internal: the chain was started from node_modules (a rule pack declaring tests), so the working directory stands in. */
-    // Stryker disable next-line ConditionalExpression: a module test is always a caller frame of its own, so only a chain started from node_modules takes the fallback
     return caller === undefined ? process.cwd() : dirname(caller.file);
 }

@@ -1,8 +1,8 @@
 import type { RuleDocs } from '@jterrazz/typescript/rules';
 
-/** `audience`: `consumer` ships and is in the public catalogue; `self` is this package's own discipline, run only here. A rule that is both is two rules. */
-export type RowDocs<Family extends string = string> = Omit<RuleDocs, 'family' | 'name'> & {
-    /** One per row: a convention enforced two ways is two rows, so a reader knows which pass a finding comes from. */
+/** invariant: Consumer rules ship in the public catalogue. Self rules run here only. A rule for both audiences needs two rows. */
+type RowDocs<Family extends string = string> = Omit<RuleDocs, 'family' | 'name'> & {
+    /** invariant: Each enforcement pass gets its own row so findings identify their source. */
     channel:
         | 'checker'
         | 'meta'
@@ -12,7 +12,7 @@ export type RowDocs<Family extends string = string> = Omit<RuleDocs, 'family' | 
         | 'toolchain'
         | 'type'
         | 'upstream';
-    /** Required: `model` is a statement (this reaches every specification), never a default. */
+    /** invariant: Authors must explicitly choose `model` when a convention reaches every specification. */
     specification:
         | 'api'
         | 'cli'
@@ -25,9 +25,9 @@ export type RowDocs<Family extends string = string> = Omit<RuleDocs, 'family' | 
         | 'website';
     family: Family;
     rationale: string;
-    /** An `upstream` row names the rule whose option carries it; the completeness meta-test reads it. */
+    /** invariant: The completeness test reads the rule that carries an `upstream` convention in its options. */
     upstream?: string;
-    /** `module` is the unit test in its module's `__tests__/`; a module-role file under `specs/` is a repository suite. */
+    /** invariant: Only a test in its module's `__tests__` counts as `module`. Files in `specs/` belong to the repository suite. */
     reach:
         | 'all'
         | 'component'
