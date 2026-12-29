@@ -154,6 +154,12 @@ const pages = {
     <dialog open><button type="button">Delete post</button></dialog>
     <footer><a href="/articles">Articles</a></footer>
     </body></html>`,
+    '/orders': `<!doctype html><html lang="en"><head>${head('Fixture — Orders', '/orders')}
+    </head><body><main>
+        ${Array.from({ length: 11 }, (_, index) =>
+            `<button aria-label="Inspect">Order ${index + 1}</button>`
+        ).join('')}
+    </main></body></html>`,
     // Every landmark and container the element vocabulary names, and the
     // controls the four remaining verbs drive: a checkbox, a field answered
     // by a key, a button that explains itself on hover.

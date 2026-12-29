@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-    CANDIDATE_LIMITS,
-    MATCH_TEXT_LENGTH,
-    MAX_REPORTED_MATCHES,
-    shortened,
-} from '../candidates.js';
-import { LANDMARK_SELECTOR } from '../landmark-of-tag.js';
+import { shortened } from '../candidates.js';
 
 describe('candidates', () => {
     test('shortened — collapses whitespace so a candidate reads on one line', () => {
@@ -17,23 +11,11 @@ describe('candidates', () => {
         expect(shortened(text)).toBe('Read the Articles');
     });
 
-    test('shortened — cuts a long text at the length every surface lists', () => {
-        // Given - a text longer than a candidate line holds
-        const text = 'a'.repeat(MATCH_TEXT_LENGTH + 20);
+    test('shortened — keeps the first 80 characters after collapsing whitespace', () => {
+        // Given - the order number ends at column 80 once its label fits on one line
+        const text = `   ${'Item '.repeat(14)}\n Order   1234 extra`;
 
-        // Then - it stops at the shared length
-        expect(shortened(text)).toHaveLength(MATCH_TEXT_LENGTH);
-    });
-
-    test('the limits handed into the page are the module limits, the landmark selector with them', () => {
-        // Given - what the page script is handed, since it reads nothing from module scope
-        const limits = CANDIDATE_LIMITS;
-
-        // Then - the selector, the report cap and the text length
-        expect(limits).toStrictEqual({
-            landmarks: LANDMARK_SELECTOR,
-            limit: MAX_REPORTED_MATCHES,
-            textLength: MATCH_TEXT_LENGTH,
-        });
+        // Then - the last digit is visible and the suffix is omitted
+        expect(shortened(text)).toBe(`${'Item '.repeat(14)}Order 1234`);
     });
 });

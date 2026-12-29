@@ -16,9 +16,12 @@ const OTHER =
     '  • other element  a heading(), button() or field() may name one thing where this does not';
 
 function fixesOf(target: Target, matches: ElementMatch[]): string[] {
-    const lines = ambiguousTargetError({ matches, target, url: 'http://site.test/' }).message.split(
-        '\n',
-    );
+    const lines = ambiguousTargetError({
+        matches,
+        target,
+        total: matches.length,
+        url: 'http://site.test/',
+    }).message.split('\n');
     return lines.slice(lines.indexOf('fix: designate one of them:') + 1, -1);
 }
 
@@ -41,6 +44,7 @@ describe('ambiguous', () => {
                 match({ accessibleName: '', text: 'Read Articles' }),
             ],
             target: link('Articles'),
+            total: 4,
             url: 'http://site.test/',
         });
 

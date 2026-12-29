@@ -102,9 +102,9 @@ async function act<T>(target: Target, action: (locator: Locator) => Promise<T>):
             throw error;
         }
         const culprit = ambiguousLevel(target);
-        const matches = candidatesOf(locate(page, culprit).elements(), CANDIDATE_LIMITS);
+        const { matches, total } = candidatesOf(locate(page, culprit).elements(), CANDIDATE_LIMITS);
         const url = globalThis.location.href;
-        throw ambiguousTargetError({ target: culprit, matches, url });
+        throw ambiguousTargetError({ target: culprit, matches, total, url });
     }
 }
 

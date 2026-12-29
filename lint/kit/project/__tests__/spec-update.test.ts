@@ -40,7 +40,7 @@ describe('updateSpecFile', () => {
         ].join('\n');
         const file = readSpecFile(source, 'case.spec.yaml');
 
-        // Given - one update carrying the truth
+        // When - the command succeeds and prints two lines
         const written = updateSpecFile(file, [
             { exitCode: 0, stderr: '', stdout: 'fresh\nlines\n' },
         ]);
@@ -70,7 +70,7 @@ describe('updateSpecFile', () => {
             'case.spec.yaml',
         );
 
-        // Given - an update with output that ends mid-line and no stderr at all
+        // When - the command prints a partial line and no longer writes to stderr
         const written = updateSpecFile(file, [{ exitCode: 0, stderr: '', stdout: 'no newline' }]);
 
         // Then - `|-` states the missing newline; the empty stream drops its key
@@ -85,12 +85,23 @@ describe('updateSpecFile', () => {
             'case.spec.yaml',
         );
 
-        // Given - an update that has stdout to write
+        // When - the command prints a line
         const written = updateSpecFile(file, [{ exitCode: 0, stderr: '', stdout: 'hello\n' }]);
 
-        // Then - stdout sits between exit and files, where the canonical order puts it
-        expect(written.indexOf('stdout')).toBeGreaterThan(written.indexOf('exit'));
-        expect(written.indexOf('stdout')).toBeLessThan(written.indexOf('files'));
+        // Then - the new line sits between the exit code and the original file check
+        expect(written).toBe(
+            [
+                'description: x',
+                'runs:',
+                '  - command: a',
+                '    exit: 0',
+                '    stdout: |',
+                '      hello',
+                '    files:',
+                '      out.txt: exists',
+                '',
+            ].join('\n'),
+        );
     });
 
     test('each run takes its own update in canonical key order; a key it already has stays where it was written', () => {
@@ -227,7 +238,7 @@ describe('updateSpecFile', () => {
         ].join('\n');
         const file = readSpecFile(source, 'case.spec.yaml');
 
-        // Given - an update that touches the streams only
+        // When - an update touches the streams only
         const written = updateSpecFile(file, [{ exitCode: 0, stderr: '', stdout: 'done\n' }]);
 
         // Then - the two blocks the writer never wrote still read as their own bytes

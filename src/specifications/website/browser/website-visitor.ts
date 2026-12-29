@@ -72,8 +72,11 @@ async function act<T>(
             throw error;
         }
         const culprit = await findAmbiguousLevel(page, target);
-        const matches = await locate(page, culprit).evaluateAll(candidatesOf, CANDIDATE_LIMITS);
-        throw ambiguousTargetError({ target: culprit, matches, url: page.url() });
+        const { matches, total } = await locate(page, culprit).evaluateAll(
+            candidatesOf,
+            CANDIDATE_LIMITS,
+        );
+        throw ambiguousTargetError({ target: culprit, matches, total, url: page.url() });
     }
 }
 

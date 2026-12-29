@@ -18,7 +18,7 @@ const OTHER_ELEMENT =
 const SCOPE_BOOKMARK = `  • scope it       within(testId('...'), button("Bookmark")): a screen has no landmarks, and any target works as the scope`;
 
 function fixesOf(target: Target, matches: MobileElementMatch[]): string[] {
-    const { message } = ambiguousScreenElementError({ matches, target });
+    const { message } = ambiguousScreenElementError({ matches, target, total: matches.length });
     const lines = message.split('\n');
     return lines.slice(lines.indexOf('fix: designate one of them:') + 1, -1);
 }
@@ -35,6 +35,7 @@ describe('ambiguousScreenElementError', () => {
                 { type: 'Other' },
             ],
             target: button('Bookmark'),
+            total: 4,
         });
 
         // Then - the whole refusal, readable without opening the simulator

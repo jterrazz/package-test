@@ -108,7 +108,12 @@ describe('call-shapes', () => {
 
     test('the matrix reads a call probe as a shape of the syntax tree — every call of the program is read, nested ones too', () => {
         // Given - two calls, one inside the other, and a member read
-        // Then - both calls, nothing else
-        expect(callsOf('a.ts', 'f(g()); x.y;')).toHaveLength(2);
+        const source = 'f(g()); x.y;';
+
+        // Then - each function is counted once and the member is never called
+        expect(callsOf('a.ts', source)).toMatchObject([
+            { callee: { name: 'f' } },
+            { callee: { name: 'g' } },
+        ]);
     });
 });

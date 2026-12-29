@@ -80,15 +80,19 @@ export function ambiguityError(options: {
     target: Target;
     fixes: string[];
     lines: string[];
+    total: number;
     where: string;
 }): Error {
-    const { target, fixes, lines, where } = options;
+    const { target, fixes, lines, total, where } = options;
     return new Error(
         refusal('target-matches-one-element', {
             fix: ['designate one of them:', ...fixes.map((fix) => `  • ${fix}`)].join('\n'),
             found: [
-                `Ambiguous element: ${asWritten(target)} matched ${lines.length} elements on ${where}:`,
+                `Ambiguous element: ${asWritten(target)} matched ${total} elements on ${where}:`,
                 ...lines,
+                ...(total === lines.length
+                    ? []
+                    : [`Showing the first ${lines.length} matches. Suggestions use this sample.`]),
             ].join('\n'),
         }),
     );
@@ -97,13 +101,15 @@ export function ambiguityError(options: {
 export function ambiguousTargetError(options: {
     target: Target;
     matches: ElementMatch[];
+    total: number;
     url: string;
 }): Error {
-    const { target, matches, url } = options;
+    const { target, matches, total, url } = options;
     return ambiguityError({
         target,
         fixes: formatFixes(target, matches),
         lines: matches.map((match, index) => formatMatch(match, index)),
+        total,
         where: url,
     });
 }
