@@ -87,7 +87,7 @@
     "dependencies": {
         "@oxlint/plugins": "^1.99.0",
         "msw": "^3.0.13",
-        "oxc-parser": "^0.164.0",
+        "oxc-parser": "^0.165.1",
         "vitest-mock-extended": "^6.0.1",
         "yaml": "^2.9.1"
     },
@@ -97,22 +97,22 @@
         "@types/better-sqlite3": "^9.6.0",
         "@types/node": "^24.19.5",
         "@types/pg": "^8.23.1",
-        "@types/react": "^19.3.3",
+        "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@vitest/browser-playwright": "5.1.2",
         "@vitest/coverage-v8": "^5.1.2",
-        "ajv": "^8.20.0",
+        "ajv": "^8.21.0",
         "better-sqlite3": "^13.2.0",
-        "hono": "^5.0.1",
+        "hono": "^5.0.6",
         "oxlint": "1.99.0",
         "pg": "^8.23.1",
-        "playwright": "1.63.0",
+        "playwright": "1.66.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "react-router": "^8.5.4",
+        "react-router": "^8.5.5",
         "redis": "^6.4.0",
-        "testcontainers": "^12.2.3",
-        "vite": "^8.4.2",
+        "testcontainers": "^12.2.4",
+        "vite": "^8.4.6",
         "vitest": "5.1.2",
         "vitest-browser-react": "^2.3.0",
         "webdriverio": "^10.2.0"
@@ -124,7 +124,7 @@
         "better-sqlite3": "^12.11.1 || ^13",
         "oxlint": "^1.85.0",
         "pg": "^8.22.0",
-        "playwright": "1.63.0",
+        "playwright": "1.63.0 || 1.66.1",
         "react": "^18 || ^19",
         "react-dom": "^18 || ^19",
         "redis": "^6.1.0",
@@ -173,6 +173,15 @@
         },
         "webdriverio": {
             "optional": true
+        }
+    },
+    "overrides": {
+        "css-what@6": "^8.1.0",
+        "domutils@3": "^4.1.2",
+        "minimatch@10": "^11.0.30",
+        "parse5@7": "^8.1.1",
+        "typed-rest-client": {
+            "qs": "^6.17.2"
         }
     },
     "engines": {
