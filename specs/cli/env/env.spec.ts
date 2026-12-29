@@ -81,18 +81,16 @@ describe('env', () => {
     });
 
     test('expands $WORKDIR token to the actual cwd', async () => {
-        // Given - $WORKDIR placeholder for HOME (the typical isolation pattern)
+        // Given - the child should use its whole working directory as HOME
         const result = await cli
             .fixture(directory('../__fixtures__/specimen-cli/'))
             .env({ HOME: '$WORKDIR' })
             .exec('env');
 
-        // Then - HOME points to a real (non-default) path
+        // Then - HOME is the resolved working directory, including its exact last segment
+        const home = result.stdout.text.split('\n').find((line) => line.startsWith('HOME='));
         expect(result.exitCode).toBe(0);
-        const homeLine = result.stdout.text.split('\n').find((l: string) => l.startsWith('HOME='));
-        expect(homeLine).toBeDefined();
-        expect(homeLine).not.toBe('HOME=unset');
-        expect(homeLine).toContain('/spec-command-');
+        expect(home).toBe(`HOME=${realpathSync(result.filesystem.cwd)}`);
     });
 
     test('$WORKDIR in a document env: expands to that same path', async () => {
@@ -127,12 +125,16 @@ describe('env', () => {
     });
 
     test('env without .env() keeps process.env intact', async () => {
-        // Given - no .env(); host PATH should still be available so the script runs
+        // Given - the parent has a known home and the command supplies no overrides
+        const home = resolve(tmpdir(), 'parent-home');
+        vi.stubEnv('HOME', home);
+
+        // When - the child prints its environment
         const result = await cli.fixture(directory('../__fixtures__/specimen-cli/')).exec('env');
 
-        // Then - HOME should be the host's HOME, not "unset"
+        // Then - the child sees the parent's exact home
         expect(result.exitCode).toBe(0);
-        expect(result.stdout.text).not.toContain('HOME=unset');
+        expect(result.stdout.text.split('\n')).toContain(`HOME=${home}`);
     });
 
     test('injects <KEY>_URL for every declared service', async () => {
