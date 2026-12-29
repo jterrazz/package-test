@@ -5,7 +5,13 @@ import { packageWith } from '../../../../__tests__/package-tree.fixtures.js';
 import { stubIndependentOfProduction } from '../stub-independent-of-production.js';
 
 const root = packageWith({
-    'package.json': JSON.stringify({ name: 'site', imports: { '#event': './src/event.js' } }),
+    'package.json': JSON.stringify({
+        name: 'site',
+        imports: {
+            '#event': './src/event.js',
+            '#conditional': { test: './src/event.fixtures.js', default: './src/event.js' },
+        },
+    }),
     'tsconfig.json': JSON.stringify({
         compilerOptions: {
             paths: { '@app/*': ['./src/*'], '@jterrazz/test/stubs': ['./src/index.stubs.ts'] },
@@ -23,6 +29,11 @@ const facade = join(root, 'specs/api/__setup__/stubs/news.stubs.ts');
 
 ruleTester().run('stub-independent-of-production', stubIndependentOfProduction, {
     invalid: [
+        {
+            filename,
+            code: "export * from '#conditional';",
+            errors: [{ line: 1, column: 14, messageId: 'coupled' }],
+        },
         {
             filename,
             code: "import { headline } from '../../../../../src/event.js';",
