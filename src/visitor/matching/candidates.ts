@@ -44,7 +44,7 @@ export function candidatesOf(
     const landmarkOf = (node: Element): Pick<ElementMatch, 'context' | 'contextName'> => {
         const landmark = node.parentElement?.closest(landmarks);
         if (landmark === null || landmark === undefined) {
-            return { context: undefined, contextName: undefined };
+            return {};
         }
         const labelledBy = (landmark.getAttribute('aria-labelledby') ?? '')
             .split(/\s+/u)
@@ -65,8 +65,7 @@ export function candidatesOf(
         const label = node.getAttribute('aria-label')?.trim();
         const { context, contextName } = landmarkOf(node);
         return {
-            accessibleName:
-                label === undefined || label === '' || label === text ? undefined : label,
+            accessibleName: label === '' || label === text ? undefined : label,
             context,
             contextName,
             detail: detail ?? undefined,

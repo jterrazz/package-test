@@ -3,12 +3,21 @@ import { describe, expect, test } from 'vitest';
 
 import { candidatesOf, shortened } from '../candidates.js';
 
+function control(
+    tagName: string,
+    textContent: string,
+    attributes: Record<string, string>,
+): Element {
+    const node = mockOf<Element>({ deep: false });
+    Object.assign(node, { parentElement: null, tagName, textContent });
+    node.getAttribute.mockImplementation((name) => attributes[name] ?? null);
+    return node;
+}
+
 describe('candidates', () => {
     test('candidatesOf — counts the whole list without reading beyond the requested sample', () => {
         // Given - the second control is counted but its attributes cannot be read
-        const first = mockOf<Element>({ deep: false });
-        Object.assign(first, { parentElement: null, tagName: 'BUTTON', textContent: 'Book' });
-        first.getAttribute.mockReturnValue(null);
+        const first = control('BUTTON', 'Book', { 'aria-label': '   ' });
         const next = mockOf<Element>({ deep: false });
         next.getAttribute.mockImplementation(() => {
             throw new Error('Read beyond the sample');
@@ -31,6 +40,42 @@ describe('candidates', () => {
                 },
             ],
         });
+    });
+
+    test('candidatesOf — distinguishes a link from a button with the same sample text', () => {
+        // Given - the link also has an anchor name and its text runs past the sample
+        const link = control('A', '  Read\n  issue 42', {
+            'aria-label': '  Read issue 42  ',
+            href: '/issues/42',
+            name: 'latest',
+        });
+        const button = control('BUTTON', 'Read issue', {
+            'aria-label': ' Read issue ',
+            name: 'query',
+        });
+
+        // When - each example has room for ten characters of text
+        const sample = candidatesOf([link, button], { landmarks: 'nav', limit: 2, textLength: 10 });
+
+        // Then - the URL takes precedence and only the distinct label adds information
+        expect(sample.matches).toStrictEqual([
+            {
+                accessibleName: 'Read issue 42',
+                context: undefined,
+                contextName: undefined,
+                detail: '/issues/42',
+                tag: 'a',
+                text: 'Read issue',
+            },
+            {
+                accessibleName: undefined,
+                context: undefined,
+                contextName: undefined,
+                detail: 'query',
+                tag: 'button',
+                text: 'Read issue',
+            },
+        ]);
     });
 
     test('shortened — collapses whitespace so a candidate reads on one line', () => {
