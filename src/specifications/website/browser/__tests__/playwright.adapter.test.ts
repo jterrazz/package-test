@@ -127,7 +127,7 @@ describe('PlaywrightAdapter', () => {
         ]);
     });
 
-    test('the PlaywrightAdapter — a visit — the storage a chain states is seeded into the context before the page loads, and a visit stating none adds no script', async () => {
+    test('the PlaywrightAdapter — a visit — the browser keeps only its storage refusal after the first page loads', async () => {
         // Given - a visit seeding local storage, a visit blocking storage, and one stating none
         const chromium = stubChromium();
         const adapter = new PlaywrightAdapter({ launch: chromium.launch });
@@ -140,10 +140,11 @@ describe('PlaywrightAdapter', () => {
         await adapter.open('http://site.test/', { ...VISIT, storage: 'throws' });
         await adapter.open('http://site.test/', VISIT);
 
-        // Then - the script is added right after the context opens and before the page goes, once per stated visit
+        // Then - the browser drops the seed after load, keeps the refusal and receives no default script
         expect(chromium.log.filter((line) => !line.startsWith('newContext'))).toStrictEqual([
             'init seedStorage {"local":{"theme":"dark"}}',
             'goto http://site.test/ {"waitUntil":"load"}',
+            'remove seedStorage',
             'init seedStorage "throws"',
             'goto http://site.test/ {"waitUntil":"load"}',
             'goto http://site.test/ {"waitUntil":"load"}',
