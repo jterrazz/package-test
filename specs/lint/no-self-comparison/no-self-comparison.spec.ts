@@ -11,7 +11,7 @@ describe('no-self-comparison', () => {
         // Then - the report identifies the comparison that survives a wrong title
         expect(result.report).toMatch(`
             __tests__/title.test.ts:10:9  jterrazz(no-self-comparison)
-                found: the assertion compares \`post.title\` with itself
+                found: the assertion compares \`posts[0]?.title\` with itself
                 why: An equality assertion needs an independent expectation.
                 fix: give the expected value independently, or save the earlier observation before changing it
                 read: docs/reference/linting.md#no-self-comparison

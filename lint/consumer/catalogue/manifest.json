@@ -454,7 +454,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "An equality assertion needs an independent expectation. Comparing a name or a static property path with itself can pass for every answer. Calls and computed keys have no single known reading.",
+            "sentence": "An equality assertion needs an independent expectation. Comparing a value with itself can pass for every answer. The rule follows fixed fields and indices through type annotations and optional access. Calls and dynamic keys can give different readings.",
             "specification": "model",
             "family": "expectations",
             "fix": "Write the expected value or take an independent reading before the action.",

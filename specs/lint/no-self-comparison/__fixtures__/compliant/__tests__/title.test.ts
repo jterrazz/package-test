@@ -5,8 +5,8 @@ import { openPost } from '../title.js';
 describe('title', () => {
     test('reopens the saved title', () => {
         // Given - one saved post
-        const post = openPost();
+        const posts = [openPost()];
         // Then - the title is the one the editor saved
-        expect(post.title).toBe('Launch day');
+        expect(posts[0]?.title).toBe('Launch day');
     });
 });
