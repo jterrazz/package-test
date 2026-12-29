@@ -10,12 +10,25 @@ import {
 } from './ast.js';
 import type { AstNode } from './ast.js';
 
-const PINNING_CALLS = new Set(['clock.at', 'clock.run']);
-
 type Span = readonly [number, number];
 
 function isDateReading(node: AstNode): boolean {
     return node.type === 'NewExpression' || memberPath(child(node, 'callee')) === 'Date.now';
+}
+
+// invariant: a spread can be empty. Only a written first element supplies a start.
+function hasStart(argument: AstNode | undefined): boolean {
+    const instant = unwrapped(argument);
+    if (instant?.type === 'SpreadElement') {
+        const tuple = unwrapped(child(instant, 'argument'));
+        return hasStart(childList(tuple, 'elements')[0]);
+    }
+
+    return (
+        instant !== undefined &&
+        identifierName(instant) !== 'undefined' &&
+        instant.operator !== 'void'
+    );
 }
 
 function isPinning(statement: AstNode): boolean {
@@ -26,18 +39,16 @@ function isPinning(statement: AstNode): boolean {
         // Stryker restore ConditionalExpression,LogicalOperator
         statement.kind.endsWith('using') &&
         childList(statement, 'declarations').some((declarator) => {
-            const init = child(declarator, 'init');
+            const init = unwrapped(child(declarator, 'init'));
             // Stryker disable next-line OptionalChaining: a `using` always has a value
-            const call = init?.type === 'AwaitExpression' ? child(init, 'argument') : init;
-
-            const instant = unwrapped(childList(call, 'arguments')[0]);
+            const value = init?.type === 'AwaitExpression' ? child(init, 'argument') : init;
+            const call = unwrapped(value);
+            const factory = memberPath(child(call, 'callee'));
             return (
-                // Stryker disable next-line ConditionalExpression,OptionalChaining: only a call has a callee to read
+                // Stryker disable next-line OptionalChaining: a `using` always has a value
                 call?.type === 'CallExpression' &&
-                PINNING_CALLS.has(memberPath(child(call, 'callee')) ?? '') &&
-                instant !== undefined &&
-                identifierName(instant) !== 'undefined' &&
-                instant.operator !== 'void'
+                (factory === 'clock.at' || factory === 'clock.run') &&
+                hasStart(childList(call, 'arguments')[0])
             );
         })
     );

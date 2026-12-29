@@ -300,7 +300,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A sampled value anywhere in a test callback is an error. It is the wider net around `no-sampled-value-in-expectation`, silent where that rule already refuses, on a name built in a template literal, and on a `new Date()` or `Date.now()` after a `using _ = clock.at(<instant>)` or `clock.run(<instant>)` in the same block, where the reading is the pinned instant. A pin fakes `Date` alone, so `Math.random()`, `randomUUID()` and `performance.now()` stay samples under it, and an argument-less `clock.run()` pins no instant. A `*.specification.ts(x)` is out of reach.",
+            "sentence": "A sampled value anywhere in a test callback is an error. It is the wider net around `no-sampled-value-in-expectation`, silent where that rule already refuses, on a name built in a template literal, and on a `new Date()` or `Date.now()` after a `using _ = clock.at(<instant>)` or `clock.run(<instant>)` in the same block, where the reading is the pinned instant. A pin fakes `Date` alone, so `Math.random()`, `randomUUID()` and `performance.now()` stay samples under it, and `clock.run()` pins no instant. A spread needs an explicit first element in a literal array to establish a start. Type annotations leave the clock and its arguments unchanged. A `*.specification.ts(x)` is out of reach.",
             "specification": "model",
             "family": "clock",
             "fix": "Reach for `clock.at()`, `clock.advance()`, or a token in the golden.",

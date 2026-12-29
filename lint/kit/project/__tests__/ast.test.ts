@@ -178,11 +178,11 @@ describe('ast', () => {
 
     test('isReference — a read of names and written members, through casts', () => {
         // Given - reads and what is none
-        const codes = ['a', 'a.b', "a['b']", 'a[b]', 'f().b', '(a as X).b'];
+        const codes = ['a', 'a.b', "a['b']", 'a[b]', 'f().b', '(a as X).b', 'a!.b', '(<X>a).b'];
 
         // Then - names and written members alone
         expect([read(codes, isReference), isReference(NOTHING)]).toStrictEqual([
-            [true, true, true, false, false, true],
+            [true, true, true, false, false, true, true, true],
             false,
         ]);
     });

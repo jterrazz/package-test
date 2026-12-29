@@ -17,4 +17,11 @@ test('uses a fresh identifier while the date is fixed', () => {
     // Then - the identifier is sampled on the spot
     expect(value).toBe(crypto.randomUUID());
 });
+test('compares against the machine date after passing an empty argument list', () => {
+    // Given - the scheduler has no calendar start
+    using _ = clock.run(...[]);
+    const value = scenario();
+    // Then - the date still comes from the machine
+    expect(value).toBe(Date.now());
+});
 });

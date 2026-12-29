@@ -52,4 +52,29 @@ describe('pinned dates', () => {
         // Then - both calendar readings still depend on the machine
         expect(uncontrolledReadings(source)).toStrictEqual(['Date.now()', 'new Date()']);
     });
+
+    test.each([
+        ['clock.run(undefined!)', ['Date.now()']],
+        ['clock.run(...[])', ['Date.now()']],
+        ['clock.run(...[undefined])', ['Date.now()']],
+        ['clock.run(...schedule)', ['Date.now()']],
+        ['tools[chosen](start)', ['Date.now()']],
+        ['resource', ['Date.now()']],
+        ['new clock.at(start)', ['Date.now()']],
+        ['clock.run((undefined))', ['Date.now()']],
+        ['clock.at(start) as Disposable', []],
+        ['clock.at(start)!', []],
+        ['<Disposable>clock.at(start)', []],
+        ['clock.run(start) satisfies Disposable', []],
+        ['clock.run(...[start] as const)', []],
+    ] as const)(
+        'pinnedDatesIn — reads the clock and its first argument through types in %s',
+        (resource, expected) => {
+            // Given - the same date read after acquiring a resource
+            const source = `{ using fixed = ${resource}; collect(Date.now()); }`;
+
+            // Then - only a clock with an explicit start controls the reading
+            expect(uncontrolledReadings(source)).toStrictEqual(expected);
+        },
+    );
 });
