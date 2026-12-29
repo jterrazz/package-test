@@ -8,4 +8,12 @@ test('rejects an invalid payload', () => {
     // Then - the test's only assertion is a lone status probe (`no-status-only-test` warn)
     expect(result.status).toBe(422);
 });
+
+test('accepts any error message', () => {
+    // Given - an invalid request
+    const result = call();
+    // Then - even an unrelated error would pass
+    expect.soft(result.status).toStrictEqual(422);
+    expect(result.body).toBeDefined();
+});
 });

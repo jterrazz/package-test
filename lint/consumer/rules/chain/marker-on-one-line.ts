@@ -11,6 +11,7 @@ import {
     isTestCallee,
     markerComments,
     markerOf,
+    narrationScope,
 } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
@@ -62,7 +63,7 @@ export const markerOnOneLine = defineRule(
                     }
                     const { text } = context.sourceCode;
                     const comments = context.sourceCode
-                        .getCommentsInside(callback)
+                        .getCommentsInside(narrationScope(node, callback))
                         .filter((comment) => comment.type === 'Line');
                     for (const found of markerComments(comments)) {
                         const { start } = found;

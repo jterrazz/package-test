@@ -6,21 +6,24 @@ import { child, childList } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
 import {
     findTestCallback,
-    firstMarkerAt,
     hasMarker,
+    hasMarkerAfter,
     isTestCallee,
     markerComments,
-    testCalleeHasModifier,
+    narrationScope,
 } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
 const row = rowNamed(consumerRows, 'given-and-then-markers-present');
 
-/** Order is judged on first occurrences; an expect before the Then is allowed (preconditions, update-mode writes). A `test.each` table is judged once, on the table, where its narration interpolates `$label`. */
 export const givenAndThenMarkersPresent = defineRule(
     {
         docs: row,
         messages: {
+            empty: {
+                found: 'the `// {{marker}} -` marker has no description',
+                fix: 'name the condition, action or outcome a reader should understand',
+            },
             givenAfterThen: {
                 found: '`// Given -` written after `// Then -`',
                 fix: 'move the Given marker above the setup it narrates, before the Then',
@@ -44,21 +47,20 @@ export const givenAndThenMarkersPresent = defineRule(
                     if (callback === undefined) {
                         return;
                     }
-                    // invariant: a table's narration sits in the argument list, before the title.
-                    const scope = testCalleeHasModifier(child(node, 'callee'), 'each')
-                        ? node
-                        : callback;
+                    const scope = narrationScope(node, callback);
                     const markers = markerComments(context.sourceCode.getCommentsInside(scope));
+                    for (const { comment, marker } of markers) {
+                        if (comment.value.trim() === `${marker} -`) {
+                            context.report({ data: { marker }, messageId: 'empty', node: comment });
+                        }
+                    }
                     if (!hasMarker(markers, 'Given')) {
                         context.report({ data: { marker: 'Given' }, messageId: 'missing', node });
                     }
                     if (!hasMarker(markers, 'Then')) {
                         context.report({ data: { marker: 'Then' }, messageId: 'missing', node });
                     }
-                    const givenOffset = firstMarkerAt(markers, 'Given');
-                    const thenOffset = firstMarkerAt(markers, 'Then');
-                    // Stryker disable next-line ConditionalExpression,EqualityOperator: a missing marker is -1, and no two markers share an offset
-                    if (givenOffset >= 0 && thenOffset >= 0 && givenOffset > thenOffset) {
+                    if (hasMarkerAfter(markers, 'Given', 'Then')) {
                         context.report({ messageId: 'givenAfterThen', node });
                     }
                 },

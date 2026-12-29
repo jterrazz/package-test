@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { assertionOf, isExpectCall } from '../assertions.js';
+import { assertionOf, isExistenceCheck, isExpectCall } from '../assertions.js';
 import { child, childList, isNode, nodeStart } from '../ast.js';
 import type { AstNode } from '../ast.js';
 import { parseProgram } from '../module-parser.js';
@@ -39,6 +39,33 @@ describe('assertions', () => {
             false,
             false,
         ]);
+    });
+
+    test('distinguishes a presence check from a precise absence or a value', () => {
+        // Given - the positive and negative forms, including a soft assertion
+        const calls = expressionsOf(
+            'expect(row).toBeDefined();',
+            'expect.soft(row).not.toBeUndefined();',
+            'expect(row).not.toBeNull();',
+            'expect(send).toHaveBeenCalled();',
+            'expect(row).toBeNull();',
+            'expect(row).toBeUndefined();',
+            'expect(row).not.toBeDefined();',
+            'expect(send).not.toHaveBeenCalled();',
+            'expect(send).toHaveBeenCalledWith(17);',
+            'expect(row).toBe(17);',
+        );
+
+        // Then - the first four would accept a wrong row or a wrong message
+        expect(
+            calls.map((call) => {
+                const assertion = assertionOf(call);
+                if (assertion === undefined) {
+                    throw new Error('Expected a complete assertion');
+                }
+                return isExistenceCheck(assertion, call);
+            }),
+        ).toStrictEqual([true, true, true, true, false, false, false, false, false, false]);
     });
 
     test('assertionOf — the matcher, its modifiers outermost last, and the subject of a whole assertion', () => {

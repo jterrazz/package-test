@@ -91,7 +91,7 @@ describe('on-bun', () => {
                 Use of \`toMatchSnapshot\` is disallowed
             src/__tests__/widget.test.ts:27:9  jterrazz(given-and-then-markers-present)
                 found: the test has no \`// Then -\` marker
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: write \`// Then - <a sentence about the subject>\`; every test carries a Given, then a Then
                 read: docs/reference/linting.md#given-and-then-markers-present
             src/__tests__/widget.test.ts:27:9  vitest(expect-expect)

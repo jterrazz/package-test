@@ -8,11 +8,11 @@ import { identityOf } from '../../../kit/project/linted-file.js';
 import { isTestRole } from '../../../kit/project/role.js';
 import {
     findTestCallback,
-    hasMarker,
+    hasMarkerAfter,
     isTestCallee,
     markerComments,
+    narrationScope,
 } from '../../../kit/project/test-calls.js';
-import type { Marker } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
 const row = rowNamed(consumerRows, 'when-between-given-and-then');
@@ -46,18 +46,13 @@ export const whenBetweenGivenAndThen = defineRule(
                     if (callback === undefined) {
                         return;
                     }
-                    const markers = markerComments(context.sourceCode.getCommentsInside(callback));
-                    if (!hasMarker(markers, 'When')) {
-                        return;
-                    }
-                    const firstOf = (one: Marker, other: Marker): Marker | undefined =>
-                        // Stryker disable next-line OptionalChaining: asked of When, which is there
-                        markers.find(({ marker }) => marker === one || marker === other)?.marker;
-                    if (hasMarker(markers, 'Given') && firstOf('When', 'Given') === 'When') {
+                    const scope = narrationScope(node, callback);
+                    const markers = markerComments(context.sourceCode.getCommentsInside(scope));
+                    if (hasMarkerAfter(markers, 'Given', 'When')) {
                         context.report({ messageId: 'beforeGiven', node });
                         return;
                     }
-                    if (hasMarker(markers, 'Then') && firstOf('When', 'Then') === 'Then') {
+                    if (hasMarkerAfter(markers, 'When', 'Then')) {
                         context.report({ messageId: 'afterThen', node });
                     }
                 },

@@ -28,6 +28,11 @@ export function testCalleeHasModifier(callee: AstNode | undefined, modifier: str
     );
 }
 
+/** A table can introduce the case before its title. Other tests narrate only the callback. */
+export function narrationScope(test: AstNode, callback: AstNode): AstNode {
+    return testCalleeHasModifier(child(test, 'callee'), 'each') ? test : callback;
+}
+
 export function findTestCallback(args: AstNode[]): AstNode | undefined {
     return args.find(
         (arg) => arg.type === 'ArrowFunctionExpression' || arg.type === 'FunctionExpression',
@@ -69,6 +74,13 @@ export function hasMarker(markers: MarkerComment[], marker: Marker): boolean {
 export function firstMarkerAt(markers: MarkerComment[], marker: Marker): number {
     const found = markers.find((entry) => entry.marker === marker && entry.start >= 0);
     return found?.start ?? -1;
+}
+
+export function hasMarkerAfter(markers: MarkerComment[], marker: Marker, earlier: Marker): boolean {
+    const boundary = firstMarkerAt(markers, earlier);
+    return (
+        boundary >= 0 && markers.some((entry) => entry.marker === marker && entry.start > boundary)
+    );
 }
 
 export function isDescribeCallee(callee: AstNode | undefined): boolean {

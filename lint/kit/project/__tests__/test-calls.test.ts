@@ -12,9 +12,11 @@ import {
     firstMarkerAt,
     groupBodyOf,
     hasMarker,
+    hasMarkerAfter,
     isGroup,
     isTest,
     markerComments,
+    narrationScope,
     testCalleeHasModifier,
     testName,
 } from '../test-calls.js';
@@ -81,6 +83,41 @@ describe('test-calls', () => {
             [false, false],
             [false, false],
         ]);
+    });
+
+    test('only a table shares its narration with the arguments before the title', () => {
+        // Given - the same title on a single case and a table
+        const subjects = statementsOf("test('item', () => {}); it.each([1])('item', () => {});");
+        const scopes = subjects.map((statement) => {
+            const call = child(statement, 'expression');
+            const callback = findTestCallback(childList(call, 'arguments'));
+            if (call === undefined || callback === undefined) {
+                throw new Error('Expected an inline test callback');
+            }
+            return narrationScope(call, callback).type;
+        });
+
+        // Then - only the table includes the call itself
+        expect(scopes).toStrictEqual(['ArrowFunctionExpression', 'CallExpression']);
+    });
+
+    test('checks every marker against the first placed boundary', () => {
+        // Given - a second action after the outcome, and a setup with no location
+        const markers = markerComments([
+            comment(' Given - unplaced', -1),
+            comment(' When - submit', 0),
+            comment(' Then - saved', 20),
+            comment(' When - retry', 40),
+        ]);
+
+        // Then - a late action is visible even though the first one was in order
+        expect([
+            hasMarkerAfter(markers, 'When', 'Then'),
+            hasMarkerAfter(markers, 'Then', 'When'),
+            hasMarkerAfter(markers, 'When', 'Given'),
+            hasMarkerAfter(markers, 'Given', 'Then'),
+            hasMarkerAfter(markers, 'Then', 'Then'),
+        ]).toStrictEqual([true, true, false, false, false]);
     });
 
     test('testCalleeHasModifier — a modifier anywhere along the callee chain', () => {

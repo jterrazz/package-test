@@ -19,8 +19,8 @@ describe('no-dom-in-module-test', () => {
         // Then - each finding at its line and column, with its lesson
         expect(result.report).toMatch(`
             src/__tests__/widget.test.ts:4:1  jterrazz(no-existence-only-assertion)
-                found: \`toBeDefined()\` is this test's only oracle, and passes for almost anything
-                why: A test whose ONE assertion is an existence check (\`toBeDefined\`, \`not.toBeNull\`, \`not.toBeUndefined\` or a bare \`toHaveBeenCalled\`) is an error.
+                found: the test checks only that a value exists or a call happened
+                why: A test needs more than existence checks (\`toBeDefined\`, \`not.toBeNull\`, \`not.toBeUndefined\` or a bare \`toHaveBeenCalled\`).
                 fix: assert the value itself: \`toBe\`/\`toStrictEqual\`, the whole result with \`toMatch\`, or the rows
                 read: docs/reference/linting.md#no-existence-only-assertion
             src/__tests__/widget.test.ts:6:18  jterrazz(no-dom-in-module-test)

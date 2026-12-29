@@ -78,8 +78,8 @@ describe('no-module-mock', () => {
                 fix: double the port instead (\`mockOf<Port>()\`, \`vi.fn()\`, \`vi.spyOn\`), or put a native module no consumer can inject on the \`modules\` allow-list: \`{ module, reason }\`
                 read: docs/reference/linting.md#no-module-mock
             src/__tests__/util.test.ts:8:1  jterrazz(no-existence-only-assertion)
-                found: \`toBeDefined()\` is this test's only oracle, and passes for almost anything
-                why: A test whose ONE assertion is an existence check (\`toBeDefined\`, \`not.toBeNull\`, \`not.toBeUndefined\` or a bare \`toHaveBeenCalled\`) is an error.
+                found: the test checks only that a value exists or a call happened
+                why: A test needs more than existence checks (\`toBeDefined\`, \`not.toBeNull\`, \`not.toBeUndefined\` or a bare \`toHaveBeenCalled\`).
                 fix: assert the value itself: \`toBe\`/\`toStrictEqual\`, the whole result with \`toMatch\`, or the rows
                 read: docs/reference/linting.md#no-existence-only-assertion
         `);

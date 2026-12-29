@@ -58,7 +58,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A `// When -` marker is optional; written, it sits after `// Given -` and before `// Then -`.",
+            "sentence": "Every optional `// When -` belongs after the setup and before the first `// Then -`. A `test.each` table shares one narration with its callback.",
             "specification": "model",
             "family": "chain",
             "fix": "Move it to the action it narrates, or drop it when the chain is the action.",
@@ -91,7 +91,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "Every test carries `// Given -` then `// Then -` (both, in that order); a Given declared after a Then is an error. A `test.each` table is judged ONCE, on the table, not once per row. A `<case>.spec.yaml` document has no comments: its narration is its `description:`.",
+            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A `test.each` table shares one narration with its callback. A `<case>.spec.yaml` document uses its `description`.",
             "specification": "model",
             "family": "chain",
             "fix": "Write the two markers, in order, as sentences about the subject, not about the code (Conventions § The narration).",
@@ -333,7 +333,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test whose ONE assertion is an existence check (`toBeDefined`, `not.toBeNull`, `not.toBeUndefined` or a bare `toHaveBeenCalled`) is an error. Beside a real assertion the same check is a precondition and stays silent, `expect.soft` counts as an assertion, and a NEGATED bare matcher (`not.toHaveBeenCalled`) is a precise proof rather than a loose one. `toBeTruthy` and a bare `toThrow` are refused wherever they stand, by `vitest/prefer-strict-boolean-matchers` and `vitest/require-to-throw-message`.",
+            "sentence": "A test needs more than existence checks (`toBeDefined`, `not.toBeNull`, `not.toBeUndefined` or a bare `toHaveBeenCalled`). Stacking them still leaves the value unspecified. They may accompany a value assertion, including `expect.soft`. A negative `not.toHaveBeenCalled` states a precise absence. The Vitest rules reject `toBeTruthy` and a bare `toThrow` independently.",
             "specification": "model",
             "family": "expectations",
             "fix": "Assert the value, a golden, or a row.",
@@ -443,7 +443,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test whose ONLY assertions are HTTP status probes (`expect(X.status).toBe(N)` / `.toEqual(N)`, N a numeric literal from 100 to 599) is an error: this case wants a full golden (`expect(result.response).toMatch(file('./__expected__/case.http'))`). A status probe BESIDE a real assertion (a whole-result `toMatch`, a table's rows, `toContain`...) stays silent (a legitimate scalpel).",
+            "sentence": "A test that checks an HTTP status must also check a value or an effect. Comparing `.status` with an integer from 100 to 599 using `toBe`, `toEqual` or `toStrictEqual` still leaves the body unspecified, even beside existence checks. Compare the full response or the resulting rows.",
             "specification": "api",
             "family": "expectations",
             "fix": "Assert what the response carries, not only the code it came back with.",

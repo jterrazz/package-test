@@ -9,6 +9,32 @@ const lines = (...text: string[]): string => text.join('\n');
 ruleTester().run('when-between-given-and-then', whenBetweenGivenAndThen, {
     invalid: [
         {
+            name: 'A second action after the first outcome belongs in its own case.',
+            code: lines(
+                "test('a', () => {",
+                '    // Given - a',
+                '    // When - b',
+                '    // Then - c',
+                '    // When - d',
+                '});',
+            ),
+            errors: [{ column: 0, line: 1, messageId: 'afterThen' }],
+            filename: SPEC,
+        },
+        {
+            name: 'The table and its callback share one narrative.',
+            code: lines(
+                'test.each([1])(',
+                '    // Given - a',
+                '    // Then - c',
+                "    'a', () => {",
+                '        // When - b',
+                '    });',
+            ),
+            errors: [{ column: 0, line: 1, messageId: 'afterThen' }],
+            filename: SPEC,
+        },
+        {
             name: 'A When written before the Given narrates nothing the setup has done yet.',
             code: lines(
                 "test('a', async () => {",

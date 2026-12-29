@@ -53,6 +53,10 @@ So every test file gets one verdict:
 | delete      | It repeats the code or another test, tests a private helper, or cannot fail | Delete it                                                 |
 | strengthen  | It earns its place, but checks a fragment                                   | Compare the whole outcome                                 |
 
+For a retained unit test, name the algorithm and the boundary case, or the failure that the public path cannot provoke. Put the reason beside the case or group related exceptions in the project’s test guide. A list of file names alone does not explain the choice.
+
+For a journey, start at the entry the user controls and finish with the result they rely on. For example, save a draft, reopen it and read the saved title. Observing a save call, an HTTP status and a defined response would still pass if the wrong draft was saved. For a refusal, compare the reason and any state that must stay unchanged.
+
 ### A published package is tested from its tarball
 
 A file missing from `files`, or an import the manifest does not declare, passes every test that reads your checkout and fails every user. So what a package publishes is tested from what `npm pack` writes, installed the way a user installs it: every subpath of `exports` under each condition, the declarations, every command. `.link('<name>', packed())` does it ([CLI specs](../guides/cli-specs.md#a-package-specified-from-its-artefact)).

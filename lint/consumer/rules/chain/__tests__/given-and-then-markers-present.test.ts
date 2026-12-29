@@ -5,6 +5,28 @@ import { givenAndThenMarkersPresent } from '../given-and-then-markers-present.js
 ruleTester().run('given-and-then-markers-present', givenAndThenMarkersPresent, {
     invalid: [
         {
+            name: 'An empty marker describes neither the starting condition nor the outcome.',
+            code: `test("x", () => {
+                // Given -
+                // When -
+                // Then -
+            });`,
+            errors: [
+                { column: 16, line: 2, messageId: 'empty' },
+                { column: 16, line: 3, messageId: 'empty' },
+                { column: 16, line: 4, messageId: 'empty' },
+            ],
+        },
+        {
+            name: 'A new setup after an outcome starts a different scenario.',
+            code: `test("x", () => {
+                // Given - one account
+                // Then - one owner
+                // Given - another account
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'givenAfterThen' }],
+        },
+        {
             name: 'Missing Given.',
             code: `test("x", () => {
                 // Then - it works

@@ -14,4 +14,11 @@ test('is missing its Then marker', () => {
 test('is missing both markers', () => {
     build();
 });
+
+test('leaves the expected outcome blank', () => {
+    // Given - a widget
+    const result = build();
+    // Then -
+    expect(result).toBe(true);
+});
 });

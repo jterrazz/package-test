@@ -20,18 +20,18 @@ describe('given-and-then-markers-present', () => {
         expect(result.report).toMatch(`
             __tests__/scenario.test.ts:4:1  jterrazz(given-and-then-markers-present)
                 found: \`// Given -\` written after \`// Then -\`
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: move the Given marker above the setup it narrates, before the Then
                 read: docs/reference/linting.md#given-and-then-markers-present
             __tests__/scenario.test.ts:10:1  jterrazz(given-and-then-markers-present)
                 found: \`// Given -\` written after \`// Then -\`
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: move the Given marker above the setup it narrates, before the Then
                 read: docs/reference/linting.md#given-and-then-markers-present
         `);
     });
 
-    test('rejects tests missing Given or Then markers', async () => {
+    test('rejects missing markers and empty descriptions', async () => {
         // Given - the violation tree
         const result = await lint.fixture(directory('./__fixtures__/violation/')).run();
 
@@ -39,23 +39,28 @@ describe('given-and-then-markers-present', () => {
         expect(result.report).toMatch(`
             __tests__/scenario.test.ts:4:1  jterrazz(given-and-then-markers-present)
                 found: the test has no \`// Given -\` marker
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: write \`// Given - <a sentence about the subject>\`; every test carries a Given, then a Then
                 read: docs/reference/linting.md#given-and-then-markers-present
             __tests__/scenario.test.ts:9:1  jterrazz(given-and-then-markers-present)
                 found: the test has no \`// Then -\` marker
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: write \`// Then - <a sentence about the subject>\`; every test carries a Given, then a Then
                 read: docs/reference/linting.md#given-and-then-markers-present
             __tests__/scenario.test.ts:14:1  jterrazz(given-and-then-markers-present)
                 found: the test has no \`// Given -\` marker
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: write \`// Given - <a sentence about the subject>\`; every test carries a Given, then a Then
                 read: docs/reference/linting.md#given-and-then-markers-present
             __tests__/scenario.test.ts:14:1  jterrazz(given-and-then-markers-present)
                 found: the test has no \`// Then -\` marker
-                why: Every test carries \`// Given -\` then \`// Then -\` (both, in that order); a Given declared after a Then is an error.
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: write \`// Then - <a sentence about the subject>\`; every test carries a Given, then a Then
+                read: docs/reference/linting.md#given-and-then-markers-present
+            __tests__/scenario.test.ts:21:5  jterrazz(given-and-then-markers-present)
+                found: the \`// Then -\` marker has no description
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
+                fix: name the condition, action or outcome a reader should understand
                 read: docs/reference/linting.md#given-and-then-markers-present
         `);
     });

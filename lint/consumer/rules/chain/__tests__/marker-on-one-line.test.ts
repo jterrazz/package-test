@@ -7,6 +7,17 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('marker-on-one-line', markerOnOneLine, {
     invalid: [
         {
+            name: 'A table follows the same one-line rule as its callback.',
+            code: `test.each([1])(
+    // Given - a paid order
+    // with an address
+    // Then - it leaves
+    'ships', (order) => expect(ship(order)).toBe(true),
+);`,
+            errors: [{ column: 4, line: 2, messageId: 'wrapped' }],
+            filename: TEST_FILE,
+        },
+        {
             name: 'The sentence wrapped onto a second comment line.',
             code: `test('ships', () => {
     // Given - a paid order, placed by a customer whose address
