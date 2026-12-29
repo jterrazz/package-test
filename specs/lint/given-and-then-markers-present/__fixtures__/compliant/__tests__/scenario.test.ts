@@ -1,6 +1,18 @@
 import { describe, expect, test } from 'vitest';
 
+import { scenario } from '../scenario.js';
+
+function readTitle() {
+    // Given - the archived scenario
+    const title = scenario();
+
+    // Then - the supplied title survives
+    expect(title).toBe('scenario');
+}
+
 describe('scenario', () => {
+test('reads the archived title', readTitle);
+
 test('carries both markers', () => {
     // Given - a widget
     // Then - it works

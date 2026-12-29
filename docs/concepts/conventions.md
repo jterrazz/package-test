@@ -25,7 +25,7 @@ A finding names the rule when you break one.
 
 - **A test sits where its subject is.** A module's test goes in `__tests__/`, in the module's own folder. A test of the assembled product goes in `specs/<kind>/<subject>/<aspect>.spec.ts`. The runner sits at the root of `specs/<kind>/`.
 - **One file, one subject, one `describe`.** The folder names the subject, the file names the question.
-- **Given, then Then.** Each test carries a `// Given -` line and a `// Then -` line. A `// When -` line is optional and sits between the two. A setup check may guard the action. Put the checks that prove the outcome after `// Then -`. The chain has exactly one action.
+- **Given, then Then.** Each test carries a `// Given -` line and a `// Then -` line. A `// When -` line is optional and sits between the two. A setup check may guard the action. Put the checks that prove the outcome after `// Then -`. The chain has exactly one action. If you pass a local function by name, put the markers in that function. An inline table may carry the setup for its inline callback.
 - **What a test stands on sits in a marked folder**: `__seeds__/` for SQL, `__requests__/` for what is sent, `__fixtures__/` for files the program reads, `__expected__/` for what is compared, `__setup__/` for helper code. The list is closed.
 - **Write a value in the test until two tests need it.** Then it moves to a file. Long values also move: past 30 lines for a request, 150 for an expectation. A seed is always a `.sql` file.
 - **A shared file sits in the lowest folder its readers share.** Its place then tells you who depends on it.

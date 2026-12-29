@@ -86,7 +86,7 @@ export const noDoubleOnlyAssertion = defineRule(
                         ) {
                             return;
                         }
-                        const callback = findTestCallback(childList(node, 'arguments'));
+                        const callback = findTestCallback(childList(node, 'arguments'), context);
                         if (callback === undefined) {
                             return;
                         }

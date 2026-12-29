@@ -7,6 +7,13 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
     invalid: [
         {
+            name: 'A const arrow as the body of test.each cannot stop at presence.',
+            code: `const saves = title => { expect(load(title)).toBeDefined(); };
+                test.each(['March'])('saves %s', saves);`,
+            errors: [{ column: 16, line: 2, messageId: 'existenceOnly' }],
+            filename: TEST_FILE,
+        },
+        {
             name: 'Several existence checks still accept the wrong item and the wrong notification.',
             code: `test.each([1])('builds', async () => {
                 expect.soft(build()).toBeDefined();

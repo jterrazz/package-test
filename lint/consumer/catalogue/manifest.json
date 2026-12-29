@@ -58,7 +58,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "Every optional `// When -` belongs after the setup and before the first `// Then -`. A `test.each` table shares one narration with its callback.",
+            "sentence": "Every optional `// When -` belongs after the setup and before the first `// Then -`. A `test.each` table shares one narration with its inline callback. A locally declared function passed by name holds its own markers. The rules follow local function declarations and `const` functions through the binding at the call site.",
             "specification": "model",
             "family": "chain",
             "fix": "Move it to the action it narrates, or drop it when the chain is the action.",
@@ -91,7 +91,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A precondition may be asserted earlier, provided at least one assertion follows the outcome marker. A `test.each` table shares one narration with its callback. A `<case>.spec.yaml` document uses its `description`.",
+            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A precondition may be asserted earlier, provided at least one assertion follows the outcome marker. A `test.each` table shares one narration with its inline callback. A locally declared function passed by name holds its own markers. The rules follow local function declarations and `const` functions through the binding at the call site. A `<case>.spec.yaml` document uses its `description`.",
             "specification": "model",
             "family": "chain",
             "fix": "Write the two markers, in order, as sentences about the subject, not about the code (Conventions § The narration).",

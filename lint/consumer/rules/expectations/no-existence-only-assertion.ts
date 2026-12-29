@@ -33,7 +33,7 @@ export const noExistenceOnlyAssertion = defineRule(
                     if (!isTestCallee(child(node, 'callee'))) {
                         return;
                     }
-                    const callback = findTestCallback(childList(node, 'arguments'));
+                    const callback = findTestCallback(childList(node, 'arguments'), context);
                     if (callback === undefined) {
                         return;
                     }

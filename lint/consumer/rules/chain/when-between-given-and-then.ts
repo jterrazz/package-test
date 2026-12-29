@@ -41,7 +41,7 @@ export const whenBetweenGivenAndThen = defineRule(
                     if (!isTestCallee(child(node, 'callee'))) {
                         return;
                     }
-                    const callback = findTestCallback(childList(node, 'arguments'));
+                    const callback = findTestCallback(childList(node, 'arguments'), context);
                     // Stryker disable next-line ConditionalExpression,BlockStatement: a test with no callback holds no comment to read
                     if (callback === undefined) {
                         return;

@@ -7,6 +7,13 @@ const SPEC = '/repo/specs/api/events/create-event.test.ts';
 ruleTester().run('no-status-only-test', noStatusOnlyTest, {
     invalid: [
         {
+            name: 'A status in a named callback still needs a body or an effect.',
+            code: `function saved() { expect(reply.status).toBe(201); }
+                test('creates', saved);`,
+            errors: [{ column: 16, line: 2, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
             name: 'A partial status object and a status property leave the body unspecified.',
             code: `test('retry', async () => {
                 await expect(retry()).resolves.toMatchObject({ status: 503 });

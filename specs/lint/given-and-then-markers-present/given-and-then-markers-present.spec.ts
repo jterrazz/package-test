@@ -18,17 +18,22 @@ describe('given-and-then-markers-present', () => {
 
         // Then - each finding at its line and column, with its lesson
         expect(result.report).toMatch(`
-            __tests__/scenario.test.ts:4:1  jterrazz(given-and-then-markers-present)
+            __tests__/scenario.test.ts:13:1  jterrazz(given-and-then-markers-present)
+                found: the test has no \`// Then -\` marker
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
+                fix: write \`// Then - <a sentence about the subject>\`; every test carries a Given, then a Then
+                read: docs/reference/linting.md#given-and-then-markers-present
+            __tests__/scenario.test.ts:15:1  jterrazz(given-and-then-markers-present)
                 found: \`// Given -\` written after \`// Then -\`
                 why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: move the Given marker above the setup it narrates, before the Then
                 read: docs/reference/linting.md#given-and-then-markers-present
-            __tests__/scenario.test.ts:10:1  jterrazz(given-and-then-markers-present)
+            __tests__/scenario.test.ts:21:1  jterrazz(given-and-then-markers-present)
                 found: \`// Given -\` written after \`// Then -\`
                 why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: move the Given marker above the setup it narrates, before the Then
                 read: docs/reference/linting.md#given-and-then-markers-present
-            __tests__/scenario.test.ts:16:1  jterrazz(given-and-then-markers-present)
+            __tests__/scenario.test.ts:27:1  jterrazz(given-and-then-markers-present)
                 found: all assertions precede the \`// Then -\` marker
                 why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: keep setup preconditions with Given and put the outcome marker above the checks that prove it
