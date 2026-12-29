@@ -11,15 +11,15 @@ import { copyFileSync, existsSync, mkdirSync, openSync, writeFileSync } from 'no
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 
-const APPIUM = 'appium@3.7.0';
-const XCUITEST = 'xcuitest@12.13.2';
+const APPIUM = 'appium@4.2.0';
+const XCUITEST = 'xcuitest@13.17.2';
 /** WebDriverAgent is built on a simulator's first session: minutes, once. */
 const FIRST_SESSION_MS = 600_000;
 
 const here = import.meta.dirname;
 const root = resolve(here, '../../..');
 const out = join(root, '.artifacts/mobile');
-const appiumDir = join(out, 'appium');
+const appiumDir = join(out, 'appium', APPIUM, XCUITEST);
 const appiumHome = join(appiumDir, 'home');
 
 const { simulator, specimen } = await import('./specimen.ts');
@@ -78,7 +78,7 @@ function bootSimulator() {
     return udid;
 }
 
-/** The pinned Appium and XCUITest driver, installed once. */
+/** Cache each Appium and XCUITest pair separately so an upgrade cannot reuse either old binary. */
 function installAppium() {
     const bin = join(appiumDir, 'node_modules/.bin/appium');
     if (!existsSync(bin)) {
@@ -109,7 +109,7 @@ async function freePort() {
 async function startAppium(bin) {
     const port = await freePort();
     const log = openSync(join(out, 'appium.log'), 'w');
-    const child = spawn(bin, ['--port', String(port)], {
+    const child = spawn(bin, ['--address', '127.0.0.1', '--port', String(port)], {
         env: { ...process.env, APPIUM_HOME: appiumHome },
         stdio: ['ignore', log, log],
     });

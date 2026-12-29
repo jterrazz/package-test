@@ -78,7 +78,7 @@ Each layer judges something the one below cannot see:
 | ----------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----- |
 | Module tests            | `src/**/__tests__/*.test.ts`, in the folder of the module                          | one module, through its own exports, with nothing started                | 176   |
 | Rule tests              | `lint/consumer/rules/<family>/__tests__/<rule>.test.ts`, in the folder of the rule | one rule: what it flags, what it leaves alone, and the message it prints | 59    |
-| The package's own specs | `specs/<specification>/`                                                           | the framework's own specifications, each met through its constructor     | 224   |
+| The package's own specs | `specs/<specification>/`                                                           | the framework's own specifications, each met through its constructor     | 225   |
 | The lint specs          | `specs/lint/<rule>/`, on the lint specification                                    | the built plugins, checkers and preset end to end, over fixture trees    | 118   |
 | Meta-tests              | `lint/self/catalogue/__tests__/*.test.ts`, `lint/self/corpus/__tests__/*.test.ts`  | the corpus itself: the catalogue, the matrix, the skill, the floor       | 26    |
 
@@ -183,8 +183,8 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.with()`      | 5   | 1   | 2   | n/a  | 1           | 1       | n/a    | n/a       | n/a    |
 | `.connect()`   | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.env()`       | n/a | n/a | 7   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.fixture()`   | n/a | n/a | 50  | 116  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.link()`      | n/a | n/a | 13  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.fixture()`   | n/a | n/a | 51  | 116  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.link()`      | n/a | n/a | 14  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.prepare()`   | n/a | n/a | 2   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.rules()`     | n/a | n/a | n/a | 3    | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.storage()`   | n/a | n/a | n/a | n/a  | n/a         | 1       | n/a    | n/a       | n/a    |
@@ -201,7 +201,7 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.put()`     | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.delete()`  | 1   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.trigger()` | n/a | 7   | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.exec()`    | n/a | n/a | 66  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.exec()`    | n/a | n/a | 67  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.run()`     | n/a | n/a | 5   | 117  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.call()`    | n/a | n/a | n/a | n/a  | 11          | n/a     | n/a    | n/a       | n/a    |
 | `.visit()`   | n/a | n/a | n/a | n/a  | n/a         | 24      | n/a    | n/a       | n/a    |
@@ -274,9 +274,9 @@ What the framework can do, and how many of this package's own test FILES exercis
 | `.file()`         | 1   | n/a | 18  | 9    | 4           | n/a     | n/a    | n/a       | n/a    |
 | `.directory()`    | 1   | n/a | 4   | 6    | 1           | n/a     | n/a    | n/a       | n/a    |
 | `.tls`            | 6   | n/a | n/a | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.stdout`         | n/a | n/a | 44  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.stdout`         | n/a | n/a | 45  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.stderr`         | n/a | n/a | 15  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
-| `.exitCode`       | n/a | n/a | 50  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
+| `.exitCode`       | n/a | n/a | 51  | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.json`           | n/a | n/a | 6   | n/a  | n/a         | 2       | n/a    | n/a       | n/a    |
 | `.filesystem`     | n/a | n/a | 2   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
 | `.container()`    | n/a | n/a | 3   | n/a  | n/a         | n/a     | n/a    | n/a       | n/a    |
