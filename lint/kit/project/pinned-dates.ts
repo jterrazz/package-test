@@ -2,6 +2,7 @@ import {
     child,
     childList,
     identifierName,
+    isNode,
     memberPath,
     nodeEnd,
     nodeStart,
@@ -21,7 +22,10 @@ function hasStart(argument: AstNode | undefined): boolean {
     const instant = unwrapped(argument);
     if (instant?.type === 'SpreadElement') {
         const tuple = unwrapped(child(instant, 'argument'));
-        return hasStart(childList(tuple, 'elements')[0]);
+        // invariant: filtering the nodes first would move a later value into an empty slot.
+        const slots = tuple?.elements;
+        const first: unknown = Array.isArray(slots) && slots[0];
+        return isNode(first) && hasStart(first);
     }
 
     return (

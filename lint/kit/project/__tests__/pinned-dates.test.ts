@@ -57,6 +57,7 @@ describe('pinned dates', () => {
         ['clock.run(undefined!)', ['Date.now()']],
         ['clock.run(...[])', ['Date.now()']],
         ['clock.run(...[undefined])', ['Date.now()']],
+        ['clock.run(...[, start])', ['Date.now()']],
         ['clock.run(...schedule)', ['Date.now()']],
         ['tools[chosen](start)', ['Date.now()']],
         ['resource', ['Date.now()']],
