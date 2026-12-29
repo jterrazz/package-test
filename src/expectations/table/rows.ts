@@ -6,7 +6,7 @@ import { structuralEquals } from '../tokens/structural.js';
 
 export type Rows = readonly (readonly unknown[])[];
 
-export type RowPair = {
+type RowPair = {
     actual?: undefined | unknown[];
     expected?: readonly unknown[] | undefined;
     matched: boolean;

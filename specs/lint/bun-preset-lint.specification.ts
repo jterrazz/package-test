@@ -18,8 +18,8 @@ const ARMED_BY_THE_TOOLCHAIN = {
     'vitest/no-identical-title': 'error',
 } as const;
 
-/** The `test()` preset as a project run by `bun test` lists it, its laws and its oxlint overrides: `npm run build` first. */
-export const { cleanup, lint } = await specification.lint({
+/** invariant: Run `npm run build` first. The Bun project reads the built `test()` preset, its laws and its Oxlint overrides. */
+const { cleanup, lint } = await specification.lint({
     config: {
         categories: { correctness: 'off' },
         overrides: onBun.oxlint?.overrides ?? [],
@@ -30,5 +30,7 @@ export const { cleanup, lint } = await specification.lint({
     plugins: ['../../dist/oxlint.js'],
     presets: [onBun],
 });
+
+export { lint };
 
 afterAll(cleanup);

@@ -7,10 +7,10 @@ import type { PackedPackage } from './packed.js';
 import { isDiskDirectory, isDiskFile } from './spec-path.js';
 import type { DiskDirectory } from './spec-path.js';
 
-export type LinkMethod<Self> = (name: string, source?: DiskDirectory | PackedPackage) => Self;
+type LinkMethod<Self> = (name: string, source?: DiskDirectory | PackedPackage) => Self;
 
-export type LinkChain<Self> = {
-    /** Link a package into the working directory's `node_modules`: the one a `directory()` holds, the tarball `packed()` packs, else the one the spec's own project resolves. */
+type LinkChain<Self> = {
+    /** invariant: Link the package into the working directory's `node_modules` from a `directory()`, a `packed()` tarball or the specification's own project. */
     link: LinkMethod<Self>;
 };
 

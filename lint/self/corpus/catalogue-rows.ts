@@ -8,7 +8,7 @@ import { SELF_CHECKER_PASSES, SELF_STATIC_RULES } from '../catalogue/manifest.js
 import selfPlugin from '../plugin.js';
 import { SELF_CHECKER_PASS_IDS } from '../preset.js';
 
-export const ROOT = resolve(import.meta.dirname, '../../..');
+const ROOT = resolve(import.meta.dirname, '../../..');
 
 export const read = (path: string): string => readFileSync(resolve(ROOT, path), 'utf8');
 

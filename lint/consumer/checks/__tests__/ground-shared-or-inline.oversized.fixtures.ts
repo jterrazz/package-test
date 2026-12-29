@@ -4,8 +4,8 @@ const rows = (count: number): string =>
 /** A template of `count` lines, as a test body at four spaces writes it. */
 export const block = (count: number): string => `\`\n${rows(count)}\n    \``;
 
-/** An object literal on one line that prints as `count + 2` lines of JSON. */
-export const keys = (count: number): string =>
+/** invariant: A single line of source produces `count + 2` lines of formatted JSON. */
+const keys = (count: number): string =>
     `{ ${Array.from({ length: count }, (_, at) => `k${at}: ${at}`).join(', ')} }`;
 
 const keysOnLines = (count: number): string =>

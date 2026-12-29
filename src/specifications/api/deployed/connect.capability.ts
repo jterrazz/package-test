@@ -1,8 +1,8 @@
 import { defineCapability } from '../../../chain/capability.js';
 import type { ChainSignature } from '../../../chain/capability.js';
 
-export type ConnectChain<Self> = {
-    /** Open the socket on this address instead of the URL's host and port, as curl's `--connect-to`: the Host header and the TLS server name stay the URL's; a later call wins. */
+type ConnectChain<Self> = {
+    /** invariant: Like curl's `--connect-to`, this changes only the socket address. The Host header and TLS name follow the URL. The last call wins. */
     connect: (address: string) => Self;
 };
 

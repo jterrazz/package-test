@@ -5,8 +5,7 @@ import { recordAt, stringListAt, stringsAt } from '../../kit/project/json-shape.
 
 export const ROOT = resolve(import.meta.dirname, '../../..');
 
-/** Its subpath dropped. */
-export function packageOf(specifier: string): string {
+function packageOf(specifier: string): string {
     const parts = specifier.split('/');
     return (specifier.startsWith('@') ? parts.slice(0, 2) : parts.slice(0, 1)).join('/');
 }

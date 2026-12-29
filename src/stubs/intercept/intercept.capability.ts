@@ -5,12 +5,11 @@ import type { Stub, StubInput } from '../stub.js';
 import { declared } from './declared.js';
 import type { InterceptPort } from './intercept.port.js';
 
-/** One stub, a list, a composite, or an inline `(request, response)` pair. */
-export type InterceptMethod<Self> = ((stubs: StubInput) => Self) &
+type InterceptMethod<Self> = ((stubs: StubInput) => Self) &
     ((request: StubRequest, response: StubResponder | StubResponse) => Self);
 
-export type InterceptChain<Self> = {
-    /** Declare outgoing calls: a stub, a list, a composite, or an inline request + response pair. */
+type InterceptChain<Self> = {
+    /** invariant: Declare outgoing calls with a single stub, a list, a composite or an inline request and response pair. */
     intercept: InterceptMethod<Self>;
 };
 

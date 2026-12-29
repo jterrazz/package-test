@@ -39,7 +39,7 @@ export function testName(callNode: AstNode): string | undefined {
     return stringValue(args[0]);
 }
 
-export const MARKERS = ['Given', 'When', 'Then'] as const;
+const MARKERS = ['Given', 'When', 'Then'] as const;
 
 export type Marker = (typeof MARKERS)[number];
 

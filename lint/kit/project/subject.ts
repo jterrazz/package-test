@@ -16,7 +16,7 @@ export type SubjectReading = {
 
 export const NO_READING: SubjectReading = Object.freeze({ collections: [], methodless: [] });
 
-export type Method = 'ALL' | 'DELETE' | 'GET' | 'HEAD' | 'OPTIONS' | 'PATCH' | 'POST' | 'PUT';
+type Method = 'ALL' | 'DELETE' | 'GET' | 'HEAD' | 'OPTIONS' | 'PATCH' | 'POST' | 'PUT';
 
 export type Subject =
     | { command: string[]; specification: 'cli' }

@@ -9,15 +9,15 @@ import type { SeedPort } from './seed.port.js';
 /** What `.seed()` takes: a `.sql` file, never the statements themselves: SQL is not written in a test. */
 export type SeedSource = DiskFile<'.sql'>;
 
-export type SeedMethod<Self, DatabaseKey extends string> = (
+type SeedMethod<Self, DatabaseKey extends string> = (
     source: SeedSource,
     options?: { database?: DatabaseKey },
 ) => Self;
 
 type QueuedSeed = { readonly database: string | undefined; readonly path: string };
 
-export type SeedChain<Self, DatabaseKey extends string> = {
-    /** Queue a SQL seed (`file('./__seeds__/<name>.sql')`) to run before the action. */
+type SeedChain<Self, DatabaseKey extends string> = {
+    /** invariant: Run the queued SQL seed (`file('./__seeds__/<name>.sql')`) before the action. */
     seed: SeedMethod<Self, DatabaseKey>;
 };
 

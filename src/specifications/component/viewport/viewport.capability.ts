@@ -4,10 +4,10 @@ import type { ViewportPort } from './viewport.port.js';
 
 type Size = { height: number; width: number };
 
-export type ViewportMethod<Self> = (size: Size) => Self;
+type ViewportMethod<Self> = (size: Size) => Self;
 
-export type ViewportChain<Self> = {
-    /** The page size this render gets; the project's size is restored when the test ends. */
+type ViewportChain<Self> = {
+    /** invariant: The viewport applies to this render. The project size is restored after the test. */
     viewport: ViewportMethod<Self>;
 };
 

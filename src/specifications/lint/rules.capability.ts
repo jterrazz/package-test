@@ -2,8 +2,8 @@ import { defineCapability } from '../../chain/capability.js';
 import type { ChainSignature } from '../../chain/capability.js';
 import type { LintRules } from './lint.port.js';
 
-export type RulesChain<Self> = {
-    /** Rules and their options for this chain, over the specification's `config`; a later call wins. */
+type RulesChain<Self> = {
+    /** invariant: Chain rules override the specification's `config`. The last call wins. */
     rules: (rules: LintRules) => Self;
 };
 

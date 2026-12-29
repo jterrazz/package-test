@@ -4,10 +4,10 @@ import type { FixturePort } from './fixture.port.js';
 import { requireDiskTarget } from './spec-path.js';
 import type { DiskTarget } from './spec-path.js';
 
-export type FixtureMethod<Self> = (source: DiskTarget) => Self;
+type FixtureMethod<Self> = (source: DiskTarget) => Self;
 
-export type FixtureChain<Self> = {
-    /** Lay file state into the working directory: a `directory()`'s contents spread, a `file()` copied by name. */
+type FixtureChain<Self> = {
+    /** invariant: The working directory receives the contents of a `directory()` and each `file()` under its own name. */
     fixture: FixtureMethod<Self>;
 };
 

@@ -1,10 +1,10 @@
 import { defineCapability } from '../capability.js';
 import type { ChainSignature } from '../capability.js';
 
-export type HeadersMethod<Self> = (headers: Record<string, string>) => Self;
+type HeadersMethod<Self> = (headers: Record<string, string>) => Self;
 
-export type HeadersChain<Self> = {
-    /** Set HTTP headers for the exchange. Multiple calls merge. */
+type HeadersChain<Self> = {
+    /** invariant: Multiple calls merge the HTTP headers for this exchange. */
     headers: HeadersMethod<Self>;
 };
 

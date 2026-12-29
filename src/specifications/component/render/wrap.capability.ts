@@ -4,10 +4,10 @@ import type { ComponentUi } from './scenario.js';
 
 type Wrapper = (ui: ComponentUi) => ComponentUi;
 
-export type WrapMethod<Self> = (wrapper: Wrapper) => Self;
+type WrapMethod<Self> = (wrapper: Wrapper) => Self;
 
-export type WrapChain<Self> = {
-    /** Wrap every render of this chain; the project's `wrap` stays outermost. */
+type WrapChain<Self> = {
+    /** invariant: Wrap every render in this chain. The project wrapper stays outermost. */
     wrap: WrapMethod<Self>;
 };
 

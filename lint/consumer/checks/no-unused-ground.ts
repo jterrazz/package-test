@@ -59,8 +59,8 @@ function collectLiterals(file: string, text: string): Set<string> {
     return found;
 }
 
-/** The hole is unreadable but its static ends are not: an entry matching the prefix and suffix could be asked for by the table, which is all `no-unused-ground` needs. */
-export type LiteralPattern = { directory: string; prefix: string; suffix: string };
+/** invariant: A table may request any entry with both static ends of the pattern. The hole cannot narrow the match. */
+type LiteralPattern = { directory: string; prefix: string; suffix: string };
 
 const TEMPLATE_WITH_HOLE = /`(?:[^`\\]|\\.)*\$\{(?:[^`\\]|\\.)*`/gu;
 

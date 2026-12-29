@@ -59,7 +59,7 @@ function block(text: string, indent: string): string {
         : JSON.stringify(text);
 }
 
-export function value(parsed: unknown, indent: string): string {
+function value(parsed: unknown, indent: string): string {
     return (JSON.stringify(parsed, null, 4) ?? 'null').split('\n').join(`\n${indent}`);
 }
 

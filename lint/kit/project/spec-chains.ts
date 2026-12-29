@@ -2,7 +2,7 @@ import { closingOf } from './source-scan.js';
 
 export const SUBJECT_SPECIFICATIONS = ['api', 'cli', 'job', 'mobile', 'website'] as const;
 
-export type ChainCall = { args: string; name: string };
+type ChainCall = { args: string; name: string };
 
 export type Chain = { calls: ChainCall[]; end: number; handle: string; index: number };
 
