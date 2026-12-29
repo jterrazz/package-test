@@ -5,11 +5,11 @@ import type { TestContext } from 'vitest';
 
 import { cli } from '../packed-cli.specification.js';
 
-// invariant: absent, never another version: a bun on PATH is run, and the revision each test states refuses any but 1.4.5. CI provisions no Bun yet (ADR-025, Consequences), so there the proof is skipped, named in the report.
+// invariant: absent, never another version: a bun on PATH is run, and the revision each test states refuses any but 1.5.0. CI provisions no Bun yet (ADR-025, Consequences), so there the proof is skipped, named in the report.
 const BUN_ABSENT = spawnSync('bun', ['--revision']).error !== undefined;
 
 const NOT_PROVED =
-    'SKIPPED, NOT PROVED: no `bun` on PATH, so the Bun mode is unproved on this machine (ADR-025: CI provisions no Bun 1.4.5 yet)';
+    'SKIPPED, NOT PROVED: no `bun` on PATH, so the Bun mode is unproved on this machine (ADR-025: CI provisions no Bun 1.5.0 yet)';
 
 if (BUN_ABSENT) {
     process.stderr.write(`\n${NOT_PROVED}\n\n`);
@@ -34,7 +34,7 @@ describe('bun', () => {
         // Then - the entry loaded, and each helper said why it does not run there and what to use instead
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
-            bun 1.4.5+a7733435c
+            bun 1.5.0+9749a871a
             (pass) the Vitest-only helpers under bun test > mockOf is refused, naming the double this runner offers
             (pass) the Vitest-only helpers under bun test > ruleTester is refused, naming the runner it needs
             (pass) the Vitest-only helpers under bun test > the entry required no vitest and no vitest-mock-extended
@@ -53,7 +53,7 @@ describe('bun', () => {
         // Then - every contract of the Vitest clock holds on bun's own timers
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
-            bun 1.4.5+a7733435c
+            bun 1.5.0+9749a871a
             (pass) clock under bun test > a calendar pinned by at refuses a second clock too
             (pass) clock under bun test > a second clock inside the first is refused, not nested
             (pass) clock under bun test > a wait that a promise starts fires on the next advance
@@ -83,7 +83,7 @@ describe('bun', () => {
         // Then - the runner is read off Vitest's worker and never off the runtime, so nothing is refused
         expect(result.exitCode).toBe(0);
         expect(result.stdout).toMatch(`
-            bun 1.4.5+a7733435c
+            bun 1.5.0+9749a871a
             forks: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
             threads: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
             vmThreads: clock held by Vitest passed, debugger; passed, mockOf doubles a nested member passed, on Bun passed
