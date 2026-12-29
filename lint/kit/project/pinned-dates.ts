@@ -1,4 +1,13 @@
-import { child, childList, identifierName, memberPath, nodeEnd, nodeStart, walk } from './ast.js';
+import {
+    child,
+    childList,
+    identifierName,
+    memberPath,
+    nodeEnd,
+    nodeStart,
+    unwrapped,
+    walk,
+} from './ast.js';
 import type { AstNode } from './ast.js';
 
 const PINNING_CALLS = new Set(['clock.at', 'clock.run']);
@@ -21,13 +30,14 @@ function isPinning(statement: AstNode): boolean {
             // Stryker disable next-line OptionalChaining: a `using` always has a value
             const call = init?.type === 'AwaitExpression' ? child(init, 'argument') : init;
 
-            const [instant] = childList(call, 'arguments');
+            const instant = unwrapped(childList(call, 'arguments')[0]);
             return (
                 // Stryker disable next-line ConditionalExpression,OptionalChaining: only a call has a callee to read
                 call?.type === 'CallExpression' &&
                 PINNING_CALLS.has(memberPath(child(call, 'callee')) ?? '') &&
                 instant !== undefined &&
-                identifierName(instant) !== 'undefined'
+                identifierName(instant) !== 'undefined' &&
+                instant.operator !== 'void'
             );
         })
     );

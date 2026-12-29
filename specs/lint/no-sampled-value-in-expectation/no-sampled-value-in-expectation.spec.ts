@@ -23,7 +23,6 @@ describe('no-sampled-value-in-expectation', () => {
                 why: An expectation needs a repeatable value.
                 fix: use a fixed expectation, a scoped \`using _ = clock.at(iso)\` for the date or a token such as \`match.uuid\` for a generated identifier
                 read: docs/reference/linting.md#no-sampled-value-in-expectation
-
             __tests__/scenario.test.ts:18:24  jterrazz(no-sampled-value-in-expectation)
                 found: a sampled value under \`expect\`
                 why: An expectation needs a repeatable value.
