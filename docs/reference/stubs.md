@@ -396,6 +396,8 @@ export default defineStub({
 
 Three rules hold this shape: [`stubs-root-holds-facades-and-kinds`](linting.md#stubs-root-holds-facades-and-kinds), [`stubs-imported-through-facade`](linting.md#stubs-imported-through-facade) and [`stub-data-has-a-builder`](linting.md#stub-data-has-a-builder).
 
+Keep the service's contract independent of the application. A stub that calls the application's prompt builder will accept a missing input as soon as the builder drops it. Match the task and the facts the service must receive instead. Give distinct facts distinct replies when a reader must tell them apart. The [import rule](linting.md#stub-independent-of-production) allows a type from the product. Runtime values belong in the test's own fixtures.
+
 **The root of `stubs/`** holds only `*.stubs.ts` files, and one folder per kind of stub: `http`, `openai`, `anthropic`. The folder says the kind, so a file name is a business name.
 
 **A `*.stubs.ts` file** exports the world and its scenarios by name. One that exports nothing is refused. It needs no default export. If it has one, that is a `defineStubs(...)`, a scenario of a neighbour (`export default pipeline({ ingestion: 'ai-facts' })`), or a call to a builder it declares to return `Stubs`.

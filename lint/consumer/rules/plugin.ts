@@ -49,6 +49,7 @@ import { noSimulatedDom } from './setup/no-simulated-dom.js';
 import { noUnknownConstructor } from './setup/no-unknown-constructor.js';
 import { runnerInSpecificationFile } from './setup/runner-in-specification-file.js';
 import { stubDataHasABuilder } from './stubs/stub-data-has-a-builder.js';
+import { stubIndependentOfProduction } from './stubs/stub-independent-of-production.js';
 import { stubsImportedThroughFacade } from './stubs/stubs-imported-through-facade.js';
 import { stubsRootHoldsFacadesAndKinds } from './stubs/stubs-root-holds-facades-and-kinds.js';
 import { noExpectInScenario } from './visitor/no-expect-in-scenario.js';
@@ -73,6 +74,7 @@ const plugin: LintPlugin = {
         'cli-runs-the-product-binary': cliRunsTheProductBinary,
         'specs-at-declared-depth': specsAtDeclaredDepth,
         'stubs-imported-through-facade': stubsImportedThroughFacade,
+        'stub-independent-of-production': stubIndependentOfProduction,
         'stub-data-has-a-builder': stubDataHasABuilder,
         'verb-reads-its-ground-folder': verbReadsItsGroundFolder,
         'paths-named-in-the-test': pathsNamedInTheTest,

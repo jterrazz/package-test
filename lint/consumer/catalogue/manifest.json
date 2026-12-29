@@ -157,6 +157,17 @@
         {
             "audience": "consumer",
             "channel": "static",
+            "sentence": "A stub supplies its own requests and replies and may share only types with production code.",
+            "specification": "model",
+            "family": "stubs",
+            "fix": "State the external contract in the stub or its fixtures and import only the type.",
+            "name": "stub-independent-of-production",
+            "rationale": "An application that constructs both sides of a comparison can change the request and its expected value together.",
+            "reach": "tests"
+        },
+        {
+            "audience": "consumer",
+            "channel": "static",
             "sentence": "Inside a kind folder of `__setup__/stubs/`, every `*.request.ts` (the exact request a unit matches) has a `<stem>.ts` sibling, the stem the name up to the FIRST dot (`classify-article.ts` for `classify-article.request.ts`). Orphan data is an error, reported on the orphan itself. A payload a unit serves is data, so it sits in the ground beside the `__setup__/` (`__fixtures__/<name>.json`), which `__setup__/` never holds (`reserved-folder-in-closed-list`).",
             "specification": "model",
             "family": "stubs",
