@@ -8,6 +8,8 @@ import {
     childList,
     identifierName,
     memberPropertyName,
+    nodeEnd,
+    nodeStart,
     stringValue,
     unwrapped,
 } from '../../../kit/project/ast.js';
@@ -70,7 +72,10 @@ export const noSelfComparison = defineRule(
                     const actual = reference(assertion.subject);
                     const [expected] = childList(node, 'arguments');
                     if (actual !== undefined && reference(expected) === actual) {
-                        const path = context.sourceCode.getText(assertion.subject);
+                        const path = context.sourceCode.text.slice(
+                            nodeStart(assertion.subject),
+                            nodeEnd(assertion.subject),
+                        );
                         context.report({ messageId: 'sameValue', data: { path }, node });
                     }
                 },
