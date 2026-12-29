@@ -14,7 +14,7 @@ A spec green on one and red on the other has found a gap between the double and 
 1. **Build** `ios/Specimen.swift` with `swiftc` and the simulator SDK into `.artifacts/mobile/Specimen.app` (no Xcode project) and sign it ad hoc.
 2. **Boot** the simulator `specimen.ts` names (`simulator`) and wait until it is up.
 3. **Install** the app on it.
-4. **Start Appium**, pinned and installed once under `.artifacts/mobile/appium/` with its XCUITest driver, on a free port, logging to `.artifacts/mobile/appium.log`.
+4. **Start Appium** on a free loopback port and log to `.artifacts/mobile/appium.log`. Each pinned pair of Appium and XCUITest versions has its own cache under `.artifacts/mobile/appium/`.
 5. **Run** the `mobile` project with `TEST_MOBILE_APPIUM_URL` set to that server, which is what switches the runner from the double to the device.
 
 It needs, on the machine:
@@ -23,7 +23,7 @@ It needs, on the machine:
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
 | Xcode, its command-line tools selected    | `swiftc`, the simulator SDK, `simctl`, and the build of WebDriverAgent          |
 | exactly one available `iPhone 17` on 26.5 | the device `simulator` names; the run refuses zero or several                   |
-| network access on the first run           | npm installs Appium and the XCUITest driver, once                               |
+| network access on the first run           | npm installs each Appium and XCUITest pair once                                |
 | minutes on a simulator's first session    | WebDriverAgent is built then (about 75 s measured), and cached for later ones |
 
 No CI job runs it, and `make check` never calls it: CI provisions no simulator. Run it before a release, and whenever `src/specifications/mobile/` or the double changes.

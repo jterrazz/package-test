@@ -35,7 +35,7 @@ The subject is the installed app, opened by a deep link and driven through the a
 
 1. **Xcode, opened once, and an iOS simulator.** `xcodebuild -checkFirstLaunchStatus` must exit with 0; if not, run `sudo xcodebuild -runFirstLaunch`. `xcrun simctl list devices` must show the device you name.
 2. **Your app, installed on that simulator.** The framework opens it and never builds it. Install it with your own tooling, for example `xcrun simctl install <udid> <path>.app`.
-3. **The driver, in your project:**
+3. **The driver, in your project.** Use Appium 3.x or 4.1 and later in the 4.x series. Choose an XCUITest driver that supports that major.
 
 ```bash
 npm install -D appium webdriverio && npx appium driver install xcuitest
