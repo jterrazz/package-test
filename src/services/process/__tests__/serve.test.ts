@@ -146,14 +146,14 @@ describe('serve', () => {
             process.cwd(),
         );
 
-        // Then - the path polled is on the port the child was handed
+        // Then - the path polled uses the same usable TCP port the child received
         const failure = await failureOf(adapter.start());
-        const polled = /did not answer on http:\/\/127\.0\.0\.1:(?<port>\d+)\/health /u.exec(
-            failure,
-        );
+        const health = /did not answer on http:\/\/127\.0\.0\.1:(?<port>\d+)\/health /u;
+        const port = health.exec(failure)?.groups?.port;
         const handed = /handed (?<port>\d+)/u.exec(failure);
-        expect(polled?.groups?.port).toBeDefined();
-        expect(handed?.groups?.port).toBe(polled?.groups?.port);
+        expect(Number(port)).toBeGreaterThan(0);
+        expect(Number(port)).toBeLessThanOrEqual(65_535);
+        expect(handed?.groups?.port).toBe(port);
     });
 
     test('a served process — a server that never prints its banner is refused within its timeout, under a pinned calendar too', async () => {

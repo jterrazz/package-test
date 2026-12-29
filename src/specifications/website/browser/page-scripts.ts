@@ -60,7 +60,7 @@ export function seedStorage(state: StorageState): void {
     ] as const) {
         for (const [key, value] of Object.entries(entries ?? {})) {
             try {
-                // invariant: a key the page already holds is kept: the script runs again on each navigation, and a seed is the state a visit starts from, not one it returns to.
+                // invariant: a frame on the same origin may already share a value the page wrote.
                 if (globalThis[store].getItem(key) === null) {
                     globalThis[store].setItem(key, value);
                 }

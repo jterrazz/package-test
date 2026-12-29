@@ -87,6 +87,8 @@ Change a message in the code and regenerate its golden. One edited by hand asser
 
 A process a spec starts receives the active mutant and reports the ones it ran. So a mutant in the built package runs against the specs that reach it, not against all of them. A mutant in a table built at load time runs against the tests of the files that load it, and the suite judges what they let live ([why](https://github.com/jterrazz/package-typescript/blob/main/docs/reference/quality-checks.md#what-a-module-test-cannot-say-of-a-table)).
 
+The [candidate reader](../../src/visitor/matching/__tests__/candidates.test.ts) has one job a browser example cannot prove. Given two controls and a limit of one, the second control throws if anything reads its attributes. The total includes both controls. Only the first supplies a description. A second case gives a button and a link the same ten characters of visible text. The link's URL takes precedence over its anchor name. These custom limits exercise the page function in the process where mutation runs. Playwright copies the function into the page without the surrounding module. The [website case](../../specs/website/within/ambiguity.spec.ts) checks the real refusal for eleven matching controls.
+
 Some code no Node project can reach, so its mutants count as run by no test:
 
 - **The plugin that reads YAML documents** (`src/specifications/cli/documents/literate-plugin.ts`). It runs in vitest's main process, before any test.

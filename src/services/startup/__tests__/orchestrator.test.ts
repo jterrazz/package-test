@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import { clock } from '../../../clock/clock.js';
 import type { DatabasePort } from '../../database.port.js';
@@ -36,13 +36,15 @@ const STARTED = [
 ].join('\n');
 
 describe('Orchestrator', () => {
-    test('the orchestrator measures from the root it is given — requires a root — the caller resolved it, there is no second opinion', () => {
-        // Given - a construction that omits the root
-        // @ts-expect-error - `root` is required; this line is the guard
-        const orchestrator = new Orchestrator({ services: {} });
+    test('starting services requires the root resolved by the caller', () => {
+        // Given - the options accepted at the public constructor
+        type Options = ConstructorParameters<typeof Orchestrator>[0];
+        const services = {};
 
-        // Then - the type refuses it, and the guard fails the typecheck if the option ever becomes optional again
-        expect(orchestrator).toBeInstanceOf(Orchestrator);
+        // Then - a service list alone cannot replace a resolved path
+        expectTypeOf<Options>().toExtend<{ root: string }>();
+        expectTypeOf({ services }).not.toExtend<Options>();
+        expectTypeOf({ root: '/repo', services }).toExtend<Options>();
     });
 
     test('a start — every container started at once, then each connected in turn — health, then init — an embedded service initialized beside them, and the report printed once', async () => {

@@ -7,6 +7,23 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
     invalid: [
         {
+            name: 'A const arrow as the body of test.each cannot stop at presence.',
+            code: `const saves = title => { expect(load(title)).toBeDefined(); };
+                test.each(['March'])('saves %s', saves);`,
+            errors: [{ column: 16, line: 2, messageId: 'existenceOnly' }],
+            filename: TEST_FILE,
+        },
+        {
+            name: 'Several existence checks still accept the wrong item and the wrong notification.',
+            code: `test.each([1])('builds', async () => {
+                expect.soft(build()).toBeDefined();
+                await expect(load()).resolves.not.toBeUndefined();
+                expect(onSent).toHaveBeenCalled();
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'existenceOnly' }],
+            filename: TEST_FILE,
+        },
+        {
             name: 'The whole proof is that something came back.',
             code: `test('builds', () => {
                 expect(build()).toBeDefined();
@@ -15,7 +32,7 @@ ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
                 {
                     column: 0,
                     line: 1,
-                    message: /^found: `toBeDefined\(\)` is this test's only oracle/u,
+                    message: /^found: the test checks only that a value exists/u,
                 },
             ],
             filename: TEST_FILE,
@@ -29,7 +46,7 @@ ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
                 {
                     column: 0,
                     line: 1,
-                    message: /^found: `not\.toBeNull\(\)` is this test's only oracle/u,
+                    messageId: 'existenceOnly',
                 },
             ],
             filename: TEST_FILE,
@@ -44,6 +61,29 @@ ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
         },
     ],
     valid: [
+        {
+            name: 'A compile-time contract makes no existence check.',
+            code: `test('returns a title', () => {
+                expectTypeOf(title).returns.toEqualTypeOf<string>();
+            });`,
+            filename: TEST_FILE,
+        },
+        {
+            name: 'An exact absence or value describes the outcome regardless of assertion order.',
+            code: `test('no account', () => {
+                expect(account).toBeNull();
+                expect(session).toBeDefined();
+            });
+            test('no result', () => {
+                expect(row).toBeUndefined();
+                expect(session).not.toBeNull();
+            });
+            test('no notification', () => {
+                expect(account).not.toBeUndefined();
+                expect(onSent).not.toHaveBeenCalled();
+            });`,
+            filename: TEST_FILE,
+        },
         {
             name: 'A call checked with its arguments is no bare check, a call that is no test and production code are not judged.',
             code: `test('notifies', () => {

@@ -218,10 +218,17 @@ export function isSampledValue(node: AstNode): boolean {
     );
 }
 
+const TRANSPARENT = new Set([
+    'ParenthesizedExpression',
+    'TSAsExpression',
+    'TSNonNullExpression',
+    'TSSatisfiesExpression',
+    'TSTypeAssertion',
+]);
+
+/** Read the expression that still runs after removing type annotations and parentheses. */
 export function unwrapped(node: AstNode | undefined): AstNode | undefined {
-    return node?.type === 'TSAsExpression' ||
-        node?.type === 'TSSatisfiesExpression' ||
-        node?.type === 'ParenthesizedExpression'
+    return node !== undefined && TRANSPARENT.has(node.type)
         ? unwrapped(child(node, 'expression'))
         : node;
 }

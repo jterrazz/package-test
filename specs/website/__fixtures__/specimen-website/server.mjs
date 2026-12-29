@@ -107,12 +107,15 @@ const pages = {
     </body></html>`,
     // A page that reads web storage when its first script runs: what the chain
     // seeded, nothing, or the error name when the browser refuses the read.
+    // The page consumes the two values so the next visit can see their removal.
     '/storage': `<!doctype html><html lang="en"><head>${head('Fixture — Storage', '/storage')}
     </head><body><h1>Storage</h1><p id="theme">unset</p><p id="draft">unset</p>
     <script>
     try {
         document.getElementById('theme').textContent = localStorage.getItem('theme') ?? 'none';
         document.getElementById('draft').textContent = sessionStorage.getItem('draft') ?? 'none';
+        localStorage.removeItem('theme');
+        sessionStorage.removeItem('draft');
     } catch (error) {
         document.getElementById('theme').textContent = error.name;
         document.getElementById('draft').textContent = error.name;
@@ -151,6 +154,12 @@ const pages = {
     <dialog open><button type="button">Delete post</button></dialog>
     <footer><a href="/articles">Articles</a></footer>
     </body></html>`,
+    '/orders': `<!doctype html><html lang="en"><head>${head('Fixture — Orders', '/orders')}
+    </head><body><main>
+        ${Array.from({ length: 11 }, (_, index) =>
+            `<button aria-label="Inspect">Order ${index + 1}</button>`
+        ).join('')}
+    </main></body></html>`,
     // Every landmark and container the element vocabulary names, and the
     // controls the four remaining verbs drive: a checkbox, a field answered
     // by a key, a button that explains itself on hover.

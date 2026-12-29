@@ -33,6 +33,20 @@ function visit(node: AstNode, parent: AstNode | null, handlers: Visitor): void {
     handlers[`${node.type}:exit`]?.(node);
 }
 
+function sourceOf(file: string) {
+    const text = readFileSync(file, 'utf8');
+    const { comments, program } = parsedModule(file, text);
+    return {
+        ast: program,
+        getAllComments: () => comments,
+        getCommentsInside: (node: AstNode) =>
+            comments.filter((comment) => comment.start >= node.start && comment.end <= node.end),
+        // outside: only the Oxlint CLI scenarios resolve local references.
+        getScope: () => ({ references: [] }),
+        text,
+    };
+}
+
 /** One visitor per rule, handed file after file, as oxlint does with a `createOnce` rule. */
 export function session(
     rule: PluginRule,
@@ -71,21 +85,11 @@ export function session(
     Object.defineProperties(host, Object.getOwnPropertyDescriptors(context));
     const handlers = rule.createOnce(host);
     return (file) => {
-        const text = readFileSync(file, 'utf8');
-        const parsed = parsedModule(file, text);
-        const { comments } = parsed;
-        const program: unknown = parsed.program;
+        const source = sourceOf(file);
+        const program: unknown = source.ast;
         state.file = file;
         state.verdicts = [];
-        state.source = {
-            ast: program,
-            getAllComments: () => comments,
-            getCommentsInside: (node: AstNode) =>
-                comments.filter(
-                    (comment) => comment.start >= node.start && comment.end <= node.end,
-                ),
-            text,
-        };
+        state.source = source;
         if (isNode(program) && handlers.before?.() !== false) {
             visit(program, null, handlers);
             handlers.after?.();

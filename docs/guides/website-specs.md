@@ -168,7 +168,7 @@ A `.fetch()` opens no page, so it refuses a clock.
 const result = await website.storage({ local: { theme: 'dark' } }).visit('/settings');
 ```
 
-`.storage('throws')` makes every read throw, as a browser that blocks site data does. A later call replaces the earlier one. A key the page already holds is kept, since the setup runs again at each navigation. A `.fetch()` refuses it.
+`.storage('throws')` makes every read throw, as a browser that blocks site data does. A later call replaces the earlier one. A seed sets the initial values. When the page removes a key, opening another page in that visit leaves it removed. The refusal applies on every navigation. A `.fetch()` refuses it.
 
 ## The result
 

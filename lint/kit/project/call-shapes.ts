@@ -6,6 +6,7 @@ import {
     isNode,
     memberPropertyName,
     stringValue,
+    unwrapped,
     walk,
 } from './ast.js';
 import type { AstNode } from './ast.js';
@@ -95,20 +96,6 @@ function openingOf(node: AstNode): string | undefined {
         return cookedText(first);
     }
     return stringValue(node);
-}
-
-const TRANSPARENT = new Set([
-    'ParenthesizedExpression',
-    'TSAsExpression',
-    'TSNonNullExpression',
-    'TSSatisfiesExpression',
-    'TSTypeAssertion',
-]);
-
-function unwrapped(node: AstNode | undefined): AstNode | undefined {
-    return node !== undefined && TRANSPARENT.has(node.type)
-        ? unwrapped(child(node, 'expression'))
-        : node;
 }
 
 function argumentMatches(call: AstNode, argument: Argument): boolean {

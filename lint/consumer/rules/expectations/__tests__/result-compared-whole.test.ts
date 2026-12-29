@@ -225,6 +225,16 @@ ruleTester().run('result-compared-whole', resultComparedWhole, {
     ],
     valid: [
         {
+            name: 'A native response decodes JSON with a method, while a test result exposes a value.',
+            code: "test('t', async () => { const native = await update(); const body = await native.json(); expect(body).toStrictEqual({ revision: 3 }); });",
+            filename: SPEC,
+        },
+        {
+            name: 'A response factory is a method even when called on an awaited value.',
+            code: "test('t', async () => { const client = await create(); const reply = await client.response(); expect(reply.status).toBe(204); });",
+            filename: SPEC,
+        },
+        {
             name: 'A value wrapped by a helper inside the request is carried.',
             code: "test('t', async () => { const first = await api.get('/facts'); const second = await api.post('/facts', encode(first.json.next)); expect(second.response).toMatch(`HTTP/1.1 200 OK`); });",
             filename: SPEC,

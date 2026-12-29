@@ -150,6 +150,7 @@ export class AppiumAdapter implements DevicePort {
                 throw ambiguousScreenElementError({
                     target: level,
                     matches: await captureMatches(matches),
+                    total: matches.length,
                 });
             }
             scope = first;

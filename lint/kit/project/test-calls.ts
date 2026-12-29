@@ -1,10 +1,11 @@
-import type { Comment } from '@oxlint/plugins';
+import type { Comment, Context, ESTree } from '@oxlint/plugins';
 
 import {
     chainRootName,
     child,
     childList,
     identifierName,
+    isNode,
     memberPropertyName,
     nodeStart,
     stringValue,
@@ -28,10 +29,63 @@ export function testCalleeHasModifier(callee: AstNode | undefined, modifier: str
     );
 }
 
-export function findTestCallback(args: AstNode[]): AstNode | undefined {
-    return args.find(
-        (arg) => arg.type === 'ArrowFunctionExpression' || arg.type === 'FunctionExpression',
-    );
+/** A table can introduce the case before its title. Other tests narrate only the callback. */
+export function narrationScope(test: AstNode, callback: AstNode): AstNode {
+    const inline = childList(test, 'arguments').includes(callback);
+    return inline && testCalleeHasModifier(child(test, 'callee'), 'each') ? test : callback;
+}
+
+function isFunction(node: AstNode): boolean {
+    return node.type === 'ArrowFunctionExpression' || node.type === 'FunctionExpression';
+}
+
+function isReference(argument: AstNode): argument is AstNode & ESTree.IdentifierReference {
+    return argument.type === 'Identifier';
+}
+
+// invariant: the reference at registration decides which body runs, including inside a nested suite.
+// Imports, calls and mutable bindings have no single local body the rule can read.
+function localCallback(
+    context: Context,
+    argument: ESTree.IdentifierReference,
+): AstNode | undefined {
+    const scope = context.sourceCode.getScope(argument);
+    const reference = scope.references.find((entry) => entry.identifier === argument);
+    const binding = reference?.resolved;
+    if (binding === null || binding === undefined) {
+        return undefined;
+    }
+    const definition = binding.defs.find(({ node }) => node.type !== 'TSDeclareFunction');
+    const declaration = definition?.node;
+    if (!isNode(declaration)) {
+        return undefined;
+    }
+    if (definition?.type === 'FunctionName') {
+        return binding.references.some((use) => use.isWrite()) ? undefined : declaration;
+    }
+    return constantCallback(declaration);
+}
+
+function constantCallback(declaration: AstNode): AstNode | undefined {
+    if (child(declaration, 'parent')?.kind !== 'const') {
+        return undefined;
+    }
+    const value = child(declaration, 'init');
+    return value !== undefined && isFunction(value) ? value : undefined;
+}
+
+export function findTestCallback(args: AstNode[], context?: Context): AstNode | undefined {
+    for (const [index, arg] of args.entries()) {
+        if (isReference(arg) && context !== undefined && index > 0) {
+            const local = localCallback(context, arg);
+            if (local !== undefined) {
+                return local;
+            }
+        } else if (isFunction(arg)) {
+            return arg;
+        }
+    }
+    return undefined;
 }
 
 export function testName(callNode: AstNode): string | undefined {
@@ -69,6 +123,13 @@ export function hasMarker(markers: MarkerComment[], marker: Marker): boolean {
 export function firstMarkerAt(markers: MarkerComment[], marker: Marker): number {
     const found = markers.find((entry) => entry.marker === marker && entry.start >= 0);
     return found?.start ?? -1;
+}
+
+export function hasMarkerAfter(markers: MarkerComment[], marker: Marker, earlier: Marker): boolean {
+    const boundary = firstMarkerAt(markers, earlier);
+    return (
+        boundary >= 0 && markers.some((entry) => entry.marker === marker && entry.start > boundary)
+    );
 }
 
 export function isDescribeCallee(callee: AstNode | undefined): boolean {

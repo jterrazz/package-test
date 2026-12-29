@@ -18,7 +18,7 @@ export type ElementMatch = {
 
 export const MAX_REPORTED_MATCHES = 10;
 
-export const MATCH_TEXT_LENGTH = 80;
+const MATCH_TEXT_LENGTH = 80;
 
 export function shortened(text: string): string {
     return text.replaceAll(/\s+/gu, ' ').trim().slice(0, MATCH_TEXT_LENGTH);
@@ -40,11 +40,11 @@ export const CANDIDATE_LIMITS: CandidateLimits = {
 export function candidatesOf(
     nodes: Element[],
     { landmarks, limit, textLength }: CandidateLimits,
-): ElementMatch[] {
+): { matches: ElementMatch[]; total: number } {
     const landmarkOf = (node: Element): Pick<ElementMatch, 'context' | 'contextName'> => {
         const landmark = node.parentElement?.closest(landmarks);
         if (landmark === null || landmark === undefined) {
-            return { context: undefined, contextName: undefined };
+            return {};
         }
         const labelledBy = (landmark.getAttribute('aria-labelledby') ?? '')
             .split(/\s+/u)
@@ -59,14 +59,13 @@ export function candidatesOf(
             contextName: name === '' ? undefined : name,
         };
     };
-    return nodes.slice(0, limit).map((node) => {
+    const matches = nodes.slice(0, limit).map((node) => {
         const detail = node.getAttribute('href') ?? node.getAttribute('name');
         const text = (node.textContent ?? '').replaceAll(/\s+/gu, ' ').trim().slice(0, textLength);
         const label = node.getAttribute('aria-label')?.trim();
         const { context, contextName } = landmarkOf(node);
         return {
-            accessibleName:
-                label === undefined || label === '' || label === text ? undefined : label,
+            accessibleName: label === '' || label === text ? undefined : label,
             context,
             contextName,
             detail: detail ?? undefined,
@@ -74,4 +73,5 @@ export function candidatesOf(
             text,
         };
     });
+    return { matches, total: nodes.length };
 }

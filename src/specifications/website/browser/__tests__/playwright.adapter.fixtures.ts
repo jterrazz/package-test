@@ -157,7 +157,12 @@ function stubContext(recorder: Recorder, page: StubPage, settings: object): obje
     return {
         addInitScript: async (script: (state: unknown) => void, state: unknown) => {
             recorder.log.push(`init ${script.name} ${JSON.stringify(state)}`);
-            await Promise.resolve();
+            return await Promise.resolve({
+                dispose: async () => {
+                    recorder.log.push(`remove ${script.name}`);
+                    await Promise.resolve();
+                },
+            });
         },
         close: async () => {
             recorder.closes[at] = (recorder.closes[at] ?? 0) + 1;

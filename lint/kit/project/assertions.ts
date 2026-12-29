@@ -24,6 +24,17 @@ export type Assertion = {
     subject: AstNode | undefined;
 };
 
+export function isExistenceCheck(assertion: Assertion, call: AstNode): boolean {
+    const { matcher, modifiers } = assertion;
+    if (modifiers.includes('not')) {
+        return matcher === 'toBeNull' || matcher === 'toBeUndefined';
+    }
+    return (
+        matcher === 'toBeDefined' ||
+        (matcher === 'toHaveBeenCalled' && childList(call, 'arguments').length === 0)
+    );
+}
+
 const MODIFIERS = new Set(['element', 'not', 'rejects', 'resolves']);
 
 /** `expect(x).not.toBe(y)` gives subject `x`, matcher `toBe`, modifiers `['not']`. */

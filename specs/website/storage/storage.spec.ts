@@ -1,3 +1,4 @@
+import { content } from '@jterrazz/test';
 import { describe, expect, test } from 'vitest';
 
 import { website } from '../website.specification.js';
@@ -13,6 +14,22 @@ describe('storage', () => {
         expect(result.content.text).toBe('Storage\n\ndark\n\nhalf a post');
     });
 
+    test('a second page does not recover the entries the first page removed', async () => {
+        // Given - the page reads and removes both values on first load
+        const result = await website
+            .storage({ local: { theme: 'dark' }, session: { draft: 'half a post' } })
+            .visit('/storage', async (visitor) => {
+                await visitor.see(content('dark'));
+                await visitor.see(content('half a post'));
+
+                // When - the same browser loads the page again
+                await visitor.goto('/storage');
+            });
+
+        // Then - neither store brings a consumed value back
+        expect(result.content.text).toBe('Storage\n\nnone\n\nnone');
+    });
+
     test('a page finds nothing in a store the chain did not seed', async () => {
         // Given - the same page, visited with no storage stated
         const result = await website.visit('/storage');
@@ -24,6 +41,17 @@ describe('storage', () => {
     test("a chain blocking storage makes every read of it throw the browser's own error", async () => {
         // Given - the same page, visited as by a browser that refuses site data
         const result = await website.storage('throws').visit('/storage');
+
+        // Then - the read failed with a SecurityError, and the page said so
+        expect(result.content.text).toBe('Storage\n\nSecurityError\n\nSecurityError');
+    });
+
+    test('a browser still refuses storage after a second navigation', async () => {
+        // Given - the reader has blocked storage for this site
+        const result = await website.storage('throws').visit('/storage', async (visitor) => {
+            // When - the reader loads another document
+            await visitor.goto('/storage');
+        });
 
         // Then - the read failed with a SecurityError, and the page said so
         expect(result.content.text).toBe('Storage\n\nSecurityError\n\nSecurityError');

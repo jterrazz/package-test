@@ -48,6 +48,30 @@ describe('ambiguity', () => {
         expect(message).toContain('read: docs/reference/linting.md#target-matches-one-element');
     });
 
+    test('reports all eleven matching orders but lists only the first ten', async () => {
+        // Given - eleven orders with the same accessible button name
+        // When - the reader tries to inspect one without choosing an order
+        const message = await refusalOf('/orders', async (visitor) => {
+            await visitor.click(button('Inspect'));
+        });
+
+        // Then - the total survives the display limit and each sample names the right order
+        expect(message).toContain('button("Inspect") matched 11 elements');
+        expect(message).toContain('Showing the first 10 matches.');
+        expect(message.match(/<button>[^<]+<\/button>/gu)).toStrictEqual([
+            '<button>Order 1</button>',
+            '<button>Order 2</button>',
+            '<button>Order 3</button>',
+            '<button>Order 4</button>',
+            '<button>Order 5</button>',
+            '<button>Order 6</button>',
+            '<button>Order 7</button>',
+            '<button>Order 8</button>',
+            '<button>Order 9</button>',
+            '<button>Order 10</button>',
+        ]);
+    });
+
     test('names a candidate inside a `<search>` element by its landmark', async () => {
         // Given - a "Go" button inside the page's `<search>` and another in its `<main>`
         const message = await refusalOf('/search', async (visitor) => {

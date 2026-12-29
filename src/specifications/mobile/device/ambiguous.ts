@@ -52,12 +52,14 @@ function formatFixes(target: Target, matches: MobileElementMatch[]): string[] {
 export function ambiguousScreenElementError(options: {
     target: Target;
     matches: MobileElementMatch[];
+    total: number;
 }): Error {
-    const { target, matches } = options;
+    const { target, matches, total } = options;
     return ambiguityError({
         target,
         fixes: formatFixes(target, matches),
         lines: matches.map((match, index) => formatMatch(match, index)),
+        total,
         where: 'the screen',
     });
 }

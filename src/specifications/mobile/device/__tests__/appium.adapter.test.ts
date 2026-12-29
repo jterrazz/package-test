@@ -134,6 +134,33 @@ describe('AppiumAdapter', () => {
         ]);
     });
 
+    test('reports all eleven Pay buttons without tapping or listing the eleventh', async () => {
+        // Given - eleven orders with separate Pay buttons
+        const outcome = await scenarioOn(
+            (log) => ({
+                query: () =>
+                    Array.from({ length: 11 }, (_, index) =>
+                        element(log, String(index), {
+                            label: 'Pay',
+                            name: `order-${index + 1}`,
+                            type: 'XCUIElementTypeButton',
+                        }),
+                    ),
+            }),
+            async (visitor) => {
+                // When - the scenario taps Pay without choosing an order
+                await visitor.tap(button('Pay'));
+            },
+        );
+
+        // Then - the refusal includes the full count and bounds the sample
+        expect(outcome.log).toStrictEqual([]);
+        expect(outcome.error?.message).toContain('button("Pay") matched 11 elements on the screen');
+        expect(outcome.error?.message).toContain('Showing the first 10 matches.');
+        expect(outcome.error?.message).toContain('10. Button "Pay"  [testId: order-10]');
+        expect(outcome.error?.message).not.toContain('order-11');
+    });
+
     test('appium adapter — the verbs — an element off screen is scrolled to once, on the first miss, and then acted on', async () => {
         // Given - a Pay button visible only once scrolled to
         const outcome = await scenarioOn(

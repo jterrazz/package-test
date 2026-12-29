@@ -28,7 +28,7 @@ describe('oxlint-pin', () => {
         const declared = declaredRange(ROOT);
 
         // Then - the mirror is exact: the rule tests import `oxlint/plugins-dev`, and a second opinion about the toolchain's own binary is how a clone ends up with two copies
-        expect(declared).toBeDefined();
+        expect(declared).toMatch(/\S/u);
         expect(declared).toBe(toolchainRange(ROOT));
     });
 

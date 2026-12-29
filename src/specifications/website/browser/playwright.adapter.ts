@@ -111,9 +111,10 @@ export class PlaywrightAdapter implements BrowserPort {
         this.contexts.add(context);
         try {
             const aborted = await blockExternal(context, options);
-            if (options.storage !== undefined) {
-                await context.addInitScript(seedStorage, options.storage);
-            }
+            const storage =
+                options.storage === undefined
+                    ? undefined
+                    : await context.addInitScript(seedStorage, options.storage);
             const page = await context.newPage();
             // invariant: pinned before the first byte: a script reading `Date.now()` on load must see the stated instant.
             if (options.clock !== undefined) {
@@ -121,6 +122,10 @@ export class PlaywrightAdapter implements BrowserPort {
             }
             const consoleMessages = recordConsole(page, aborted);
             const response = await page.goto(url, { waitUntil: 'load' });
+            // invariant: a seed is initial data. Only a browser refusing storage must refuse it on every navigation.
+            if (options.storage !== 'throws') {
+                await storage?.dispose();
+            }
 
             if (options.scenario) {
                 try {

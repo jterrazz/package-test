@@ -58,7 +58,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A `// When -` marker is optional; written, it sits after `// Given -` and before `// Then -`.",
+            "sentence": "Every optional `// When -` belongs after the setup and before the first `// Then -`. A `test.each` table shares one narration with its inline callback. A locally declared function passed by name holds its own markers. The rules follow local function declarations and `const` functions through the binding at the call site.",
             "specification": "model",
             "family": "chain",
             "fix": "Move it to the action it narrates, or drop it when the chain is the action.",
@@ -91,7 +91,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "Every test carries `// Given -` then `// Then -` (both, in that order); a Given declared after a Then is an error. A `test.each` table is judged ONCE, on the table, not once per row. A `<case>.spec.yaml` document has no comments: its narration is its `description:`.",
+            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A precondition may be asserted earlier, provided at least one assertion follows the outcome marker. A `test.each` table shares one narration with its inline callback. A locally declared function passed by name holds its own markers. The rules follow local function declarations and `const` functions through the binding at the call site. A `<case>.spec.yaml` document uses its `description`.",
             "specification": "model",
             "family": "chain",
             "fix": "Write the two markers, in order, as sentences about the subject, not about the code (Conventions § The narration).",
@@ -152,6 +152,17 @@
             "fix": "Add a named scenario export to the facade and import that instead.",
             "name": "stubs-imported-through-facade",
             "rationale": "Unit stubs are composition details; going through the facade keeps each scenario named in the same place as the world it derives from.",
+            "reach": "tests"
+        },
+        {
+            "audience": "consumer",
+            "channel": "static",
+            "sentence": "A stub supplies its own requests and replies and may share only types with production code.",
+            "specification": "model",
+            "family": "stubs",
+            "fix": "State the external contract in the stub or its fixtures and import only the type.",
+            "name": "stub-independent-of-production",
+            "rationale": "An application that constructs both sides of a comparison can change the request and its expected value together.",
             "reach": "tests"
         },
         {
@@ -278,18 +289,18 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "No sampled value under an oracle: `new Date()` (no argument), `Date.now()`, `performance.now()`, `Math.random()` and `randomUUID()` are an error as a direct argument of `expect` or of its matcher, and anywhere inside a structural matcher's expected shape. A test that pins the clock (`clock.at`, `clock.advance`) is out of reach (the reading is then the constant it chose) and so is a `*.specification.ts(x)`, where a runner legitimately samples at startup.",
+            "sentence": "An expectation needs a repeatable value. The rule checks direct arguments to `expect` and its matchers, including values within a structural comparison. A scoped `using _ = clock.at(iso)` or `clock.run(iso)` fixes `new Date()` and `Date.now()` after the declaration until the block ends. `performance.now()`, `Math.random()` and `randomUUID()` still vary. Startup code in `*.specification.ts(x)` is outside the rule.",
             "specification": "model",
             "family": "expectations",
-            "fix": "Pin it with `clock.at()`, or match it with `{{iso8601}}`/`match.uuid`.",
+            "fix": "Use a fixed expectation, a scoped clock for dates or a token such as `match.uuid` for a generated identifier.",
             "name": "no-sampled-value-in-expectation",
-            "rationale": "An assertion that reads the machine twice holds whatever the subject does, and the day it fails it fails for the clock.",
+            "rationale": "Sampling the clock or a random value twice can make the same result pass on one run and fail on another.",
             "reach": "tests"
         },
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A sampled value anywhere in a test callback is an error. It is the wider net around `no-sampled-value-in-expectation`, silent where that rule already refuses, on a name built in a template literal, and on a `new Date()` or `Date.now()` after a `using _ = clock.at(<instant>)` or `clock.run(<instant>)` in the same block, where the reading is the pinned instant. A pin fakes `Date` alone, so `Math.random()`, `randomUUID()` and `performance.now()` stay samples under it, and an argument-less `clock.run()` pins no instant. A `*.specification.ts(x)` is out of reach.",
+            "sentence": "A sampled value anywhere in a test callback is an error. It is the wider net around `no-sampled-value-in-expectation`, silent where that rule already refuses, on a name built in a template literal, and on a `new Date()` or `Date.now()` after a `using _ = clock.at(<instant>)` or `clock.run(<instant>)` in the same block, where the reading is the pinned instant. A pin fakes `Date` alone, so `Math.random()`, `randomUUID()` and `performance.now()` stay samples under it, and `clock.run()` pins no instant. A spread needs an explicit first element in a literal array to establish a start. Type annotations leave the clock and its arguments unchanged. A `*.specification.ts(x)` is out of reach.",
             "specification": "model",
             "family": "clock",
             "fix": "Reach for `clock.at()`, `clock.advance()`, or a token in the golden.",
@@ -333,7 +344,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test whose ONE assertion is an existence check (`toBeDefined`, `not.toBeNull`, `not.toBeUndefined` or a bare `toHaveBeenCalled`) is an error. Beside a real assertion the same check is a precondition and stays silent, `expect.soft` counts as an assertion, and a NEGATED bare matcher (`not.toHaveBeenCalled`) is a precise proof rather than a loose one. `toBeTruthy` and a bare `toThrow` are refused wherever they stand, by `vitest/prefer-strict-boolean-matchers` and `vitest/require-to-throw-message`.",
+            "sentence": "A test needs more than existence checks (`toBeDefined`, `not.toBeNull`, `not.toBeUndefined` or a bare `toHaveBeenCalled`). Stacking them still leaves the value unspecified. They may accompany a value assertion, including `expect.soft`. A negative `not.toHaveBeenCalled` states a precise absence. The Vitest rules reject `toBeTruthy` and a bare `toThrow` independently.",
             "specification": "model",
             "family": "expectations",
             "fix": "Assert the value, a golden, or a row.",
@@ -355,7 +366,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test that reads a response, a json or a table (`<result>.response`, `<result>.json`, `<result>.table('<name>')` of a result it awaited) compares it WHOLE, once: `toMatch` handed the whole result written in place or its golden, or a table's `toBeEmpty()`. A precise assertion on one of its properties (`expect(result.json.value.total).toBe(1)`) is allowed only IN ADDITION, and the first read of a result no whole comparison reaches is an error. A negation, a RegExp and a read through a helper are no whole comparison; a result read through a helper, a computed table name, or a comparison made in a helper is out of reach, and the rule stays silent. A read whose value is only CARRIED into a later request of the same test (every use of it, through the names and helpers it passes, ends in the arguments of a chain off a handle the test awaits, in place or through the name that holds it: a path, `params`, a body, a header, as the cursor a page hands back) claims nothing and owes no comparison; one `expect(...)` of that value makes it a read again, and the result the test does claim is still compared whole.",
+            "sentence": "A test that reads a response, a json or a table (`<result>.response`, `<result>.json`, `<result>.table('<name>')` of a result it awaited) compares it WHOLE, once: `toMatch` handed the whole result written in place or its golden, or a table's `toBeEmpty()`. A native `response.json()` call decodes a body and is outside this rule. A precise assertion on one of its properties (`expect(result.json.value.total).toBe(1)`) is allowed only IN ADDITION, and the first read of a result no whole comparison reaches is an error. A negation, a RegExp and a read through a helper are no whole comparison; a result read through a helper, a computed table name, or a comparison made in a helper is out of reach, and the rule stays silent. A read whose value is only CARRIED into a later request of the same test (every use of it, through the names and helpers it passes, ends in the arguments of a chain off a handle the test awaits, in place or through the name that holds it: a path, `params`, a body, a header, as the cursor a page hands back) claims nothing and owes no comparison; one `expect(...)` of that value makes it a read again, and the result the test does claim is still compared whole.",
             "specification": "model",
             "family": "expectations",
             "fix": "Write `expect(<result>.<subject>).toMatch('')` and run `TEST_UPDATE=1`: the whole result is written in place; keep the precise assertion beside it if one property IS the subject.",
@@ -443,7 +454,18 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test whose ONLY assertions are HTTP status probes (`expect(X.status).toBe(N)` / `.toEqual(N)`, N a numeric literal from 100 to 599) is an error: this case wants a full golden (`expect(result.response).toMatch(file('./__expected__/case.http'))`). A status probe BESIDE a real assertion (a whole-result `toMatch`, a table's rows, `toContain`...) stays silent (a legitimate scalpel).",
+            "sentence": "An equality assertion needs an independent expectation. Comparing a value with itself can pass for every answer. The rule follows fixed fields and indices through type annotations and optional access. Calls and dynamic keys can give different readings.",
+            "specification": "model",
+            "family": "expectations",
+            "fix": "Write the expected value or take an independent reading before the action.",
+            "name": "no-self-comparison",
+            "rationale": "A reply cannot supply both the value being checked and the value that would prove it wrong.",
+            "reach": "tests"
+        },
+        {
+            "audience": "consumer",
+            "channel": "static",
+            "sentence": "A test that checks an HTTP status must also check a value or an effect. Comparing `.status` with an integer from 100 to 599 using `toBe`, `toEqual` or `toStrictEqual` still leaves the body unspecified, even beside existence checks. A partial object containing only a numeric status and a `toHaveProperty` check for that status are still status probes. Compare the full response or the resulting rows.",
             "specification": "api",
             "family": "expectations",
             "fix": "Assert what the response carries, not only the code it came back with.",

@@ -136,11 +136,11 @@ describe('checker', () => {
     test('the single paths the checker probes — through the same tree — a manifest `.gitignore` names is no package (the member pass)', () => {
         // Given - one new manifest and one ignored one
         const root = repository(['fresh/package.json', 'local/package.json'], [], 'local/\n');
-        writeFileSync(join(root, 'fresh', 'package.json'), '{}\n');
+        writeFileSync(join(root, 'fresh', 'package.json'), '{"name":"fresh","private":true}\n');
         writeFileSync(join(root, 'local', 'package.json'), '{}\n');
 
         // Then - only the new one declares a package
-        expect(readManifest(join(root, 'fresh'))).not.toBeNull();
+        expect(readManifest(join(root, 'fresh'))).toStrictEqual({ name: 'fresh', private: true });
         expect(readManifest(join(root, 'local'))).toBeNull();
     });
 

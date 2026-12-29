@@ -171,6 +171,8 @@ fix: designate one of them:
 read: docs/reference/linting.md#target-matches-one-element
 ```
 
+The count covers every matching element. The report lists the first ten in order and shortens each text to 80 characters after collapsing whitespace. When the list is cut short, the suggestions describe only the examples shown.
+
 It offers only what helps: a landmark that holds every candidate is left out, and so is a `<section>` with no name. When an element matched by a name that is not its text, such as an `aria-label`, that name is shown.
 
 On mobile there are no landmarks, so the error shows the identifiers it found:

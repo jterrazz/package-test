@@ -7,6 +7,49 @@ const SPEC = '/repo/specs/api/events/create-event.test.ts';
 ruleTester().run('no-status-only-test', noStatusOnlyTest, {
     invalid: [
         {
+            name: 'A status in a named callback still needs a body or an effect.',
+            code: `function saved() { expect(reply.status).toBe(201); }
+                test('creates', saved);`,
+            errors: [{ column: 16, line: 2, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
+            name: 'A partial status object and a status property leave the body unspecified.',
+            code: `test('retry', async () => {
+                await expect(retry()).resolves.toMatchObject({ status: 503 });
+                expect(reply).toHaveProperty('status', 200);
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
+            name: 'An object containing only a numeric status still needs a value.',
+            code: "test('refusal', () => { expect(result).toStrictEqual({ 'status': 422 }); });",
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
+            name: 'A full equality on the status envelope is still only a code.',
+            code: "test('idle', () => { expect(reply).toEqual({ status: 204 }); });",
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
+            name: 'A status beside an existence check still accepts any response body.',
+            code: `test('incomplete', () => {
+                expect.soft(result.status).toBe(200);
+                expect(result.body).toBeDefined();
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
+            name: 'Strict equality on the status alone also misses the body.',
+            code: "test('missing', () => { expect(result.status).toStrictEqual(404); });",
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: SPEC,
+        },
+        {
             name: "A lone status probe as the test's sole assertion.",
             code: `test('rejects', async () => {
                 expect(result.status).toBe(422);
@@ -36,6 +79,21 @@ ruleTester().run('no-status-only-test', noStatusOnlyTest, {
     ],
     valid: [
         {
+            name: 'Another key or an explicit response body adds value.',
+            code: `test('result', () => { expect(reply).toStrictEqual({ status: 422, body: 'missing' }); });
+                test('response', () => { expect(reply).toMatchObject({ message: 422 }); });
+                test('count', () => { expect(result).toHaveProperty('count', 200); });
+                test('state', () => { expect(result).toHaveProperty('status', 'open'); });
+                test('metadata', () => { expect(result).toMatchObject({ status: 'ready' }); });
+                test('headers', () => { expect(response).toContainEqual({ status: 200 }); });`,
+            filename: SPEC,
+        },
+        {
+            name: 'A soft value assertion is a real check of the response.',
+            code: "test('created', () => { expect(result.status).toBe(201); expect.soft(result.id).toBe(17); });",
+            filename: SPEC,
+        },
+        {
             name: 'What is no status — out of range, a fraction, a string, a name, nothing — or no equality, or no `.status`, is no probe.',
             code: [
                 "test('t', () => { check(result.status).toBe(200); });",
@@ -50,8 +108,6 @@ ruleTester().run('no-status-only-test', noStatusOnlyTest, {
                 "test('t', () => { expect(result.status)['toBe'](200); });",
                 "test('t', () => { expect(status).toBe(200); });",
                 "test('t', () => { expect(result.code).toBe(200); });",
-                "test('t', () => { expect.soft(result.status).toBe(200); expect(x).toBeDefined(); });",
-                "test('t', () => { expect(result.status).toBe(200); check(result.status).toEqual(201); expect(y).toBeDefined(); });",
             ].join('\n'),
             filename: SPEC,
         },

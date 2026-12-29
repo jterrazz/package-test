@@ -1,33 +1,25 @@
 import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import setup, { TEMP_ROOTS_PARENT } from '../temp-root.global-setup.js';
+import setup from '../temp-root.global-setup.js';
 
 describe('setup', () => {
-    test("the temp-root setup — a run's scratch lives and dies in one folder — points the temp directory at a root of the run, in the one parent of roots", () => {
-        // Given - the run's temp directory
+    test("the run's scratch directory belongs to the current user and process", () => {
+        // Given - a temporary directory shared by several users and test runs
         const system = tmpdir();
-        const prefix = join(system, TEMP_ROOTS_PARENT, `${process.pid}-`);
+        const user = process.getuid?.() ?? 'user';
+        const parent = join(system, `jterrazz-test-runs-${user}`);
 
-        // When - a project's setup runs
+        // When - a project opens a fresh run
         const teardown = setup();
         const root = tmpdir();
         teardown();
 
-        // Then - the root sat in the parent of roots below the directory it replaced, named by the run's pid
-        expect(dirname(root)).toBe(join(system, TEMP_ROOTS_PARENT));
-        expect(root.startsWith(prefix)).toBe(true);
-    });
-
-    test("the temp-root setup — a run's scratch lives and dies in one folder — names the parent of roots for the user, so a shared temp directory holds each user's apart", () => {
-        // Given - the user the run is
-        const uid = process.getuid?.();
-
-        // Then - that user's parent, and no other's
-        expect(TEMP_ROOTS_PARENT).toBe(`jterrazz-test-runs-${uid ?? 'user'}`);
-        expect(uid).toBeDefined();
+        // Then - the directory names the process inside the current user's own folder
+        expect(dirname(root)).toBe(parent);
+        expect(/^(?<pid>\d+)-.+$/u.exec(basename(root))?.groups?.pid).toBe(String(process.pid));
     });
 
     test("the temp-root setup — a run's scratch lives and dies in one folder — every project joins the one root, and the teardown of the setup that made it removes it", () => {

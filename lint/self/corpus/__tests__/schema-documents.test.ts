@@ -1,4 +1,5 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import type { ErrorObject } from 'ajv/dist/2020.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -20,22 +21,22 @@ function schemaOf(text: string): Record<string, unknown> {
 const shapesOf = (record: Readonly<Record<PresenceShape, unknown>>): PresenceShape[] =>
     Object.keys(record).filter((key): key is PresenceShape => key in record);
 
-function schemaValidator(): (data: unknown) => string[] {
-    const validate = new Ajv2020({ allErrors: true }).compile(
-        schemaOf(readFileSync(SCHEMA, 'utf8')),
+const checkSchema = new Ajv2020({ allErrors: true }).compile(
+    schemaOf(readFileSync(SCHEMA, 'utf8')),
+);
+
+function issues(data: unknown): ErrorObject[] {
+    return checkSchema(data) ? [] : (checkSchema.errors ?? []);
+}
+
+function validate(data: unknown): string[] {
+    return issues(data).map(
+        (error) => `${error.instancePath || '/'} ${error.message ?? 'is invalid'}`,
     );
-    return (data) =>
-        validate(data)
-            ? []
-            : (validate.errors ?? []).map(
-                  (error) => `${error.instancePath || '/'} ${error.message ?? 'is invalid'}`,
-              );
 }
 
 // outside: the parser holds these; an editor validating against the schema does not see them.
 const BEYOND_A_SCHEMA = new Map<string, string>();
-
-const validate = schemaValidator();
 
 type Mapping = Record<string, unknown>;
 
@@ -116,9 +117,7 @@ const LAWS = shapesOf(PRESENCE).flatMap((shape) =>
 describe('schema-documents', () => {
     test('the published schema validates every document of the tree (meta-test) — every document the parser reads, the schema validates', () => {
         // Given - every `.spec.yaml` of the repository, the ones the parser reads
-        const read = schemaVerdicts(ROOT, schemaValidator()).filter(
-            ({ parser }) => parser === null,
-        );
+        const read = schemaVerdicts(ROOT, validate).filter(({ parser }) => parser === null);
 
         // Then - none carries a schema error: an editor never flags what the runner runs
         expect(read.length).toBeGreaterThan(30);
@@ -127,9 +126,7 @@ describe('schema-documents', () => {
 
     test('the published schema validates every document of the tree (meta-test) — a document the parser refuses is an input, kept under __fixtures__/', () => {
         // Given - every document the parser refuses
-        const refused = schemaVerdicts(ROOT, schemaValidator()).filter(
-            ({ parser }) => parser !== null,
-        );
+        const refused = schemaVerdicts(ROOT, validate).filter(({ parser }) => parser !== null);
 
         // Then - each is deliberately invalid: no live document is one
         expect(refused.length).toBeGreaterThan(0);
@@ -138,7 +135,7 @@ describe('schema-documents', () => {
 
     test('the published schema validates every document of the tree (meta-test) — a document the parser refuses, the schema refuses — but for what no schema can state', () => {
         // Given - every document the parser refuses, less the refusals no JSON Schema keyword can express
-        const refused = schemaVerdicts(ROOT, schemaValidator()).filter(
+        const refused = schemaVerdicts(ROOT, validate).filter(
             ({ file, parser }) => parser !== null && !BEYOND_A_SCHEMA.has(file),
         );
 
@@ -169,40 +166,61 @@ describe('schema-documents', () => {
     });
 
     test.each([
-        ['cli', 'a document with no runs', 'description: x\nfixture: ./__fixtures__/shop/\n'],
-        [
-            'cli',
-            'a fixture whose first ground folder is __seeds__/',
-            'description: x\nfixture: ./__seeds__/__fixtures__/shop/\nruns:\n    - command: build\n      exit: 0\n',
-        ],
-        [
-            'cli',
-            'a key no document reads',
-            'description: x\nseed: ./__seeds__/one.sql\nruns:\n    - command: build\n      exit: 0\n',
-        ],
-        [
-            'cli',
-            'a kind, which no document states',
-            'kind: api\ndescription: x\nruns:\n    - command: build\n      exit: 0\n',
-        ],
-        [
-            'cli',
-            'two runs that wait',
-            'description: x\nruns:\n    - command: serve\n      waitFor: ready\n      exit: 0\n    - command: serve\n      waitFor: ready\n      exit: 0\n',
-        ],
-        [
-            'cli',
-            'a run that waits and writes stdin',
-            'description: x\nruns:\n    - command: serve\n      stdin: x\n      waitFor: ready\n      exit: 0\n',
-        ],
-    ])('the published schema refuses a wrong document — %s: %s', (_kind, _case, text) => {
-        // Given - the document's data
-        const data = documentData(text);
+        {
+            title: 'a document with no runs',
+            text: 'description: x\nfixture: ./__fixtures__/shop/\n',
+            refusal: '1: missing "runs:"',
+            issue: { instancePath: '', keyword: 'required', params: { missingProperty: 'runs' } },
+        },
+        {
+            title: 'a fixture whose first ground folder is __seeds__/',
+            text: 'description: x\nfixture: ./__seeds__/__fixtures__/shop/\nruns:\n    - command: build\n      exit: 0\n',
+            refusal: '2: fixture: reads __fixtures__/',
+            issue: { instancePath: '/fixture', keyword: 'pattern' },
+        },
+        {
+            title: 'a key no document reads',
+            text: 'description: x\nseed: ./__seeds__/one.sql\nruns:\n    - command: build\n      exit: 0\n',
+            refusal: '2: unknown key "seed:"',
+            issue: {
+                instancePath: '',
+                keyword: 'additionalProperties',
+                params: { additionalProperty: 'seed' },
+            },
+        },
+        {
+            title: 'a kind, which no document states',
+            text: 'kind: api\ndescription: x\nruns:\n    - command: build\n      exit: 0\n',
+            refusal: '1: unknown key "kind:"',
+            issue: {
+                instancePath: '',
+                keyword: 'additionalProperties',
+                params: { additionalProperty: 'kind' },
+            },
+        },
+        {
+            title: 'two runs that wait',
+            text: 'description: x\nruns:\n    - command: serve\n      waitFor: ready\n      exit: 0\n    - command: serve\n      waitFor: ready\n      exit: 0\n',
+            refusal: '4: waitFor: is only allowed on the LAST run',
+            issue: { instancePath: '/runs', keyword: 'contains' },
+        },
+        {
+            title: 'a run that waits and writes stdin',
+            text: 'description: x\nruns:\n    - command: serve\n      stdin: x\n      waitFor: ready\n      exit: 0\n',
+            refusal: '5: waitFor: and stdin: cannot share a run',
+            issue: { instancePath: '/runs/0', keyword: 'not' },
+        },
+    ])(
+        'the published schema refuses a wrong document — cli: $title',
+        ({ text, refusal, issue }) => {
+            // Given - a document with one misplaced field or an invalid combination
+            const data = documentData(text);
 
-        // Then - the parser refuses it, and the schema names at least one error
-        expect(parserRefusal(text, 'case.spec.yaml')).not.toBeNull();
-        expect(validate(data).length).toBeGreaterThan(0);
-    });
+            // Then - the runner locates the problem and the editor flags the same broken rule
+            expect(parserRefusal(text, 'case.spec.yaml')).toContain(`case.spec.yaml:${refusal}`);
+            expect(issues(data)).toContainEqual(expect.objectContaining(issue));
+        },
+    );
 
     test.each([
         ['cli', 'description: x\nruns:\n    - command: build\n      exit: 0\n'],

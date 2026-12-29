@@ -199,15 +199,23 @@ describe('production', () => {
     });
 
     test('reachOf across a run — a file linted a second time begins a new run', () => {
-        // Given - the same walk, the helper changed, and the first file linted again
+        // Given - the helper originally has no test dependency
         const { from, later } = helperPackage();
         lintBegins(from('a.ts'));
-        reachOf(from('a.ts'), '../tests/helper.js');
+        const before = reachOf(from('a.ts'), '../tests/helper.js');
+
+        // When - the helper begins importing a fixture and the same file is linted again
         later();
         lintBegins(from('a.ts'));
+        const after = reachOf(from('a.ts'), '../tests/helper.js');
 
-        // Then - the helper is read again
-        expect(reachOf(from('a.ts'), '../tests/helper.js')?.through).toHaveLength(1);
+        // Then - the report identifies the new dependency and the file that led to it
+        expect(before).toBeUndefined();
+        expect(after).toStrictEqual({
+            kind: 'the specs tree',
+            through: [from('../tests/helper.ts')],
+            what: from('../specs/__fixtures__/users.js'),
+        });
     });
 
     test('reachOf across a run — a module a walk passed through, linted, begins a new run', () => {

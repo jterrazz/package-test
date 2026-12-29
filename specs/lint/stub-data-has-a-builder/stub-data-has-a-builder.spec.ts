@@ -24,8 +24,8 @@ describe('stub-data-has-a-builder', () => {
                 fix: write \`__setup__/stubs/http/articles.ts\` (the data pairs with the unit named by its stem, up to the first dot), or delete the orphan
                 read: docs/reference/linting.md#stub-data-has-a-builder
             specs/app/widget/widget.test.ts:7:1  jterrazz(no-status-only-test)
-                found: the test's only assertions probe the HTTP status
-                why: A test whose ONLY assertions are HTTP status probes (\`expect(X.status).toBe(N)\` / \`.toEqual(N)\`, N a numeric literal from 100 to 599) is an error: this case wants a full golden (\`expect(result.response).toMatch(file('./__expected__/case.http'))\`).
+                found: the test checks the HTTP status without checking the response content or its effect
+                why: A test that checks an HTTP status must also check a value or an effect.
                 fix: compare the whole response, \`\`expect(result.response).toMatch(\`HTTP/1.1 ...\`)\`\` (\`TEST_UPDATE=1\` fills an empty one), and keep the status probe beside it only if the status is the point
                 read: docs/reference/linting.md#no-status-only-test
         `);

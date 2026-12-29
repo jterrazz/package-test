@@ -7,6 +7,56 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-sampled-value-in-expectation', noSampledValueInExpectation, {
     invalid: [
         {
+            name: 'Keeping the date fixed leaves the UUID, duration and roll unpredictable.',
+            code: `test('mints', () => {
+                using _ = clock.at('2026-03-04T09:30:00Z');
+                expect(stamp()).toStrictEqual({ at: Date.now(), id: randomUUID() });
+                expect(roll()).toBe(Math.random());
+                expect(performance.now()).toBe(100);
+            });`,
+            errors: [
+                { column: 68, line: 3, messageId: 'sampledOracle' },
+                { column: 36, line: 4, messageId: 'sampledOracle' },
+                { column: 23, line: 5, messageId: 'sampledOracle' },
+            ],
+            filename: TEST_FILE,
+        },
+        {
+            name: 'The date is a sample before taking the clock and after releasing it.',
+            code: `test('stamps', () => {
+                expect(stamp().at).toBe(Date.now());
+                {
+                    using _ = clock.at('2026-03-04T09:30:00Z');
+                    expect(stamp().at).toBe(Date.now());
+                }
+                expect(new Date()).toEqual(stamp().at);
+            });`,
+            errors: [
+                { column: 40, line: 2, messageId: 'sampledOracle' },
+                { column: 23, line: 7, messageId: 'sampledOracle' },
+            ],
+            filename: TEST_FILE,
+        },
+        {
+            name: 'Moving the scheduler without a starting date leaves the instant unknown.',
+            code: `test('moves', async () => {
+                using _ = clock.run(undefined);
+                await clock.advance(500);
+                expect(stamp().at).toBe(Date.now());
+            });`,
+            errors: [{ column: 40, line: 4, messageId: 'sampledOracle' }],
+            filename: TEST_FILE,
+        },
+        {
+            name: 'Calling the factory without a scoped clock does not declare a pin.',
+            code: `test('stamps', () => {
+                const pin = clock.at('2026-03-04T09:30:00Z');
+                expect(stamp().at).toBe(Date.now());
+            });`,
+            errors: [{ column: 40, line: 3, messageId: 'sampledOracle' }],
+            filename: TEST_FILE,
+        },
+        {
             name: 'The oracle IS a second reading of the clock.',
             code: `test('stamps', () => {
                 expect(stamp().at).toBe(Date.now());
@@ -43,6 +93,15 @@ ruleTester().run('no-sampled-value-in-expectation', noSampledValueInExpectation,
         },
     ],
     valid: [
+        {
+            name: 'A scheduler with a chosen start fixes the date inside its scope.',
+            code: `test('runs', () => {
+                using _ = clock.run('2026-03-04T09:30:00Z');
+                expect(new Date()).toEqual(stamp().at);
+                expect(stamp()).toStrictEqual({ at: Date.now(), id: 'one' });
+            });`,
+            filename: TEST_FILE,
+        },
         {
             name: 'A call that is no test, and a test with no callback, hold no oracle.',
             code: "run(() => { expect(x).toBe(Date.now()); });\ntest('t');",
