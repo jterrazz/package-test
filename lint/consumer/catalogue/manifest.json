@@ -91,7 +91,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A `test.each` table shares one narration with its callback. A `<case>.spec.yaml` document uses its `description`.",
+            "sentence": "Every test describes its starting condition with `// Given -` and its outcome with `// Then -`. Each marker needs a description. All setup comes before the action and the outcome. A precondition may be asserted earlier, provided at least one assertion follows the outcome marker. A `test.each` table shares one narration with its callback. A `<case>.spec.yaml` document uses its `description`.",
             "specification": "model",
             "family": "chain",
             "fix": "Write the two markers, in order, as sentences about the subject, not about the code (Conventions § The narration).",
@@ -366,7 +366,7 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test that reads a response, a json or a table (`<result>.response`, `<result>.json`, `<result>.table('<name>')` of a result it awaited) compares it WHOLE, once: `toMatch` handed the whole result written in place or its golden, or a table's `toBeEmpty()`. A precise assertion on one of its properties (`expect(result.json.value.total).toBe(1)`) is allowed only IN ADDITION, and the first read of a result no whole comparison reaches is an error. A negation, a RegExp and a read through a helper are no whole comparison; a result read through a helper, a computed table name, or a comparison made in a helper is out of reach, and the rule stays silent. A read whose value is only CARRIED into a later request of the same test (every use of it, through the names and helpers it passes, ends in the arguments of a chain off a handle the test awaits, in place or through the name that holds it: a path, `params`, a body, a header, as the cursor a page hands back) claims nothing and owes no comparison; one `expect(...)` of that value makes it a read again, and the result the test does claim is still compared whole.",
+            "sentence": "A test that reads a response, a json or a table (`<result>.response`, `<result>.json`, `<result>.table('<name>')` of a result it awaited) compares it WHOLE, once: `toMatch` handed the whole result written in place or its golden, or a table's `toBeEmpty()`. A native `response.json()` call decodes a body and is outside this rule. A precise assertion on one of its properties (`expect(result.json.value.total).toBe(1)`) is allowed only IN ADDITION, and the first read of a result no whole comparison reaches is an error. A negation, a RegExp and a read through a helper are no whole comparison; a result read through a helper, a computed table name, or a comparison made in a helper is out of reach, and the rule stays silent. A read whose value is only CARRIED into a later request of the same test (every use of it, through the names and helpers it passes, ends in the arguments of a chain off a handle the test awaits, in place or through the name that holds it: a path, `params`, a body, a header, as the cursor a page hands back) claims nothing and owes no comparison; one `expect(...)` of that value makes it a read again, and the result the test does claim is still compared whole.",
             "specification": "model",
             "family": "expectations",
             "fix": "Write `expect(<result>.<subject>).toMatch('')` and run `TEST_UPDATE=1`: the whole result is written in place; keep the precise assertion beside it if one property IS the subject.",
@@ -454,7 +454,18 @@
         {
             "audience": "consumer",
             "channel": "static",
-            "sentence": "A test that checks an HTTP status must also check a value or an effect. Comparing `.status` with an integer from 100 to 599 using `toBe`, `toEqual` or `toStrictEqual` still leaves the body unspecified, even beside existence checks. Compare the full response or the resulting rows.",
+            "sentence": "An equality assertion needs an independent expectation. Comparing a name or a static property path with itself can pass for every answer. Calls and computed keys have no single known reading.",
+            "specification": "model",
+            "family": "expectations",
+            "fix": "Write the expected value or take an independent reading before the action.",
+            "name": "no-self-comparison",
+            "rationale": "A reply cannot supply both the value being checked and the value that would prove it wrong.",
+            "reach": "tests"
+        },
+        {
+            "audience": "consumer",
+            "channel": "static",
+            "sentence": "A test that checks an HTTP status must also check a value or an effect. Comparing `.status` with an integer from 100 to 599 using `toBe`, `toEqual` or `toStrictEqual` still leaves the body unspecified, even beside existence checks. A partial object containing only a numeric status and a `toHaveProperty` check for that status are still status probes. Compare the full response or the resulting rows.",
             "specification": "api",
             "family": "expectations",
             "fix": "Assert what the response carries, not only the code it came back with.",

@@ -20,6 +20,11 @@ describe('no-status-only-test', () => {
                 why: A test that checks an HTTP status must also check a value or an effect.
                 fix: compare the whole response, \`\`expect(result.response).toMatch(\`HTTP/1.1 ...\`)\`\` (\`TEST_UPDATE=1\` fills an empty one), and keep the status probe beside it only if the status is the point
                 read: docs/reference/linting.md#no-status-only-test
+            specs/api/events/events.test.ts:20:1  jterrazz(no-status-only-test)
+                found: the test checks the HTTP status without checking the response content or its effect
+                why: A test that checks an HTTP status must also check a value or an effect.
+                fix: compare the whole response, \`\`expect(result.response).toMatch(\`HTTP/1.1 ...\`)\`\` (\`TEST_UPDATE=1\` fills an empty one), and keep the status probe beside it only if the status is the point
+                read: docs/reference/linting.md#no-status-only-test
         `);
     });
 

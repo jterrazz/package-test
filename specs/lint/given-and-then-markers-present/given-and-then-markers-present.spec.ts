@@ -28,6 +28,11 @@ describe('given-and-then-markers-present', () => {
                 why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
                 fix: move the Given marker above the setup it narrates, before the Then
                 read: docs/reference/linting.md#given-and-then-markers-present
+            __tests__/scenario.test.ts:16:1  jterrazz(given-and-then-markers-present)
+                found: all assertions precede the \`// Then -\` marker
+                why: Every test describes its starting condition with \`// Given -\` and its outcome with \`// Then -\`.
+                fix: keep setup preconditions with Given and put the outcome marker above the checks that prove it
+                read: docs/reference/linting.md#given-and-then-markers-present
         `);
     });
 

@@ -20,6 +20,7 @@ import { noImportedExpectation } from './expectations/no-imported-expectation.js
 import { noProbeCluster } from './expectations/no-probe-cluster.js';
 import { noRawBypass } from './expectations/no-raw-bypass.js';
 import { noSampledValueInExpectation } from './expectations/no-sampled-value-in-expectation.js';
+import { noSelfComparison } from './expectations/no-self-comparison.js';
 import { noSingleUseRef } from './expectations/no-single-use-ref.js';
 import { noStatusOnlyTest } from './expectations/no-status-only-test.js';
 import { noTransformDuplicatingTokens } from './expectations/no-transform-duplicating-tokens.js';
@@ -101,6 +102,7 @@ const plugin: LintPlugin = {
         'no-raw-bypass': noRawBypass,
         'no-single-use-ref': noSingleUseRef,
         'negative-golden-frozen': negativeGoldenFrozen,
+        'no-self-comparison': noSelfComparison,
         'no-status-only-test': noStatusOnlyTest,
         'no-simulated-dom': noSimulatedDom,
         'include-points-at-a-folder': includePointsAtAFolder,

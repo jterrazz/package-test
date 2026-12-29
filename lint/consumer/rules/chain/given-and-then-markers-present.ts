@@ -2,10 +2,12 @@ import { defineRule, readAt, rowNamed } from '@jterrazz/typescript/rules';
 import type { Context } from '@oxlint/plugins';
 
 import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
-import { child, childList } from '../../../kit/project/ast.js';
+import { assertionOf } from '../../../kit/project/assertions.js';
+import { child, childList, nodeEnd, walk } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
 import {
     findTestCallback,
+    firstMarkerAt,
     hasMarker,
     hasMarkerAfter,
     isTestCallee,
@@ -15,6 +17,16 @@ import {
 import { consumerRows } from '../../catalogue/manifest.js';
 
 const row = rowNamed(consumerRows, 'given-and-then-markers-present');
+
+function outcomesEndBefore(callback: AstNode, boundary: number): boolean {
+    let last = -1;
+    walk(callback, (node) => {
+        if (assertionOf(node)) {
+            last = Math.max(last, nodeEnd(node));
+        }
+    });
+    return last !== -1 && last <= boundary;
+}
 
 export const givenAndThenMarkersPresent = defineRule(
     {
@@ -27,6 +39,10 @@ export const givenAndThenMarkersPresent = defineRule(
             givenAfterThen: {
                 found: '`// Given -` written after `// Then -`',
                 fix: 'move the Given marker above the setup it narrates, before the Then',
+            },
+            lateThen: {
+                found: 'all assertions precede the `// Then -` marker',
+                fix: 'keep setup preconditions with Given and put the outcome marker above the checks that prove it',
             },
             missing: {
                 found: 'the test has no `// {{marker}} -` marker',
@@ -57,8 +73,11 @@ export const givenAndThenMarkersPresent = defineRule(
                     if (!hasMarker(markers, 'Given')) {
                         context.report({ data: { marker: 'Given' }, messageId: 'missing', node });
                     }
-                    if (!hasMarker(markers, 'Then')) {
+                    const outcome = firstMarkerAt(markers, 'Then');
+                    if (outcome === -1) {
                         context.report({ data: { marker: 'Then' }, messageId: 'missing', node });
+                    } else if (outcomesEndBefore(callback, outcome)) {
+                        context.report({ messageId: 'lateThen', node });
                     }
                     if (hasMarkerAfter(markers, 'Given', 'Then')) {
                         context.report({ messageId: 'givenAfterThen', node });

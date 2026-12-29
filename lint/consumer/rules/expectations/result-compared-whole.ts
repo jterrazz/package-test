@@ -55,6 +55,10 @@ function inRefusal(node: AstNode): boolean {
 }
 
 function accessorOf(node: AstNode, results: ReadonlySet<string>): string | undefined {
+    // invariant: response.json() decodes a native reply. The framework exposes result.json as a value.
+    if (child(child(node, 'parent'), 'callee') === node) {
+        return undefined;
+    }
     const root = identifierName(child(node, 'object'));
     // Stryker disable next-line StringLiteral: no whole subject is named by the text standing for an unnamed member
     const property = memberPropertyName(node) ?? '';

@@ -16,4 +16,12 @@ test('accepts any error message', () => {
     expect.soft(result.status).toStrictEqual(422);
     expect(result.body).toBeDefined();
 });
+
+test('forgets what the retry actually returned', async () => {
+    // Given - a failure and a retry
+    const reply = await retry();
+    // Then - these codes would accept an unrelated card
+    expect(reply).toMatchObject({ status: 200 });
+    expect(reply).toHaveProperty('status', 200);
+});
 });

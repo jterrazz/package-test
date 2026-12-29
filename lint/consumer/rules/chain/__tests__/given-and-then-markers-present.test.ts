@@ -5,6 +5,33 @@ import { givenAndThenMarkersPresent } from '../given-and-then-markers-present.js
 ruleTester().run('given-and-then-markers-present', givenAndThenMarkersPresent, {
     invalid: [
         {
+            name: 'Every assertion precedes the outcome the reader was promised.',
+            code: `test("x", () => {
+                // Given - a saved edit
+                expect.soft(title).toBe('March');
+                // Then - the edited title is visible
+                cleanup();
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'lateThen' }],
+        },
+        {
+            name: 'A trailing marker on the last assertion has no outcome below it.',
+            code: `test("x", () => {
+                // Given - a saved edit
+                expect(title).toBe('March')// Then - the edited title is visible
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'lateThen' }],
+        },
+        {
+            name: 'A table with all assertions before the first outcome.',
+            code: `test.each(['June'])("x", (value) => {
+                // Given - a saved edit
+                expect(title).toBe(value);
+                // Then - the edited title is visible
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'lateThen' }],
+        },
+        {
             name: 'An empty marker describes neither the starting condition nor the outcome.',
             code: `test("x", () => {
                 // Given -
