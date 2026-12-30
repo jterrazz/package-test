@@ -14,8 +14,7 @@ import {
     unwrapped,
 } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
-import { identityOf } from '../../../kit/project/linted-file.js';
-import { isTestRole } from '../../../kit/project/role.js';
+import { hasTestScenarios } from '../../../kit/project/linted-file.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
 const row = rowNamed(consumerRows, 'no-self-comparison');
@@ -59,7 +58,7 @@ export const noSelfComparison = defineRule(
     {
         createOnce(context: Context): Visitor {
             return {
-                before: () => isTestRole(identityOf(context).role),
+                before: () => hasTestScenarios(context),
                 CallExpression(node: AstNode) {
                     const assertion = assertionOf(node);
                     if (

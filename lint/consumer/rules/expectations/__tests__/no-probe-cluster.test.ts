@@ -7,6 +7,16 @@ const SPEC_FILE = '/repo/specs/cli/build/build.spec.ts';
 ruleTester().run('no-probe-cluster', noProbeCluster, {
     invalid: [
         {
+            name: 'The order of the three lines in a rendered card matters.',
+            code: `test('opens a card', () => {
+                expect(card.content).toContain('Paris');
+                expect(card.content).toContain('rain');
+                expect(card.content).toContain('11 °C');
+            });`,
+            errors: [{ column: 0, line: 1, messageId: 'cluster' }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'Three greps where a golden would say the whole thing.',
             code: `test('builds', async () => {
                 const result = await cli.exec('build');

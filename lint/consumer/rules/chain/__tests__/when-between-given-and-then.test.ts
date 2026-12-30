@@ -9,6 +9,19 @@ const lines = (...text: string[]): string => text.join('\n');
 ruleTester().run('when-between-given-and-then', whenBetweenGivenAndThen, {
     invalid: [
         {
+            name: 'A reader action still belongs before its outcome in a Jest render test.',
+            code: lines(
+                "test('opens the saved event', () => {",
+                '    // Given - a saved event',
+                '    // Then - its title is visible',
+                '    // When - the reader opens it',
+                '    openEvent();',
+                '});',
+            ),
+            errors: [{ column: 0, line: 1, messageId: 'afterThen' }],
+            filename: '/repo/src/__tests__/event.render.tsx',
+        },
+        {
             name: 'A separate callback cannot act after it has given the outcome.',
             code: `const read = () => {
                     // Given - a saved title

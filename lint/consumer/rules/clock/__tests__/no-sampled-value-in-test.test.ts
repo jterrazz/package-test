@@ -7,6 +7,12 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-sampled-value-in-test', noSampledValueInTest, {
     invalid: [
         {
+            name: 'A rendered greeting needs a fixed instant.',
+            code: `test('greets', () => { const at = Date.now(); expect(greeting(at)).toBe('Hello'); });`,
+            errors: [{ column: 34, line: 1, messageId: 'ambientValue' }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'Passing undefined to the scheduler is the same as omitting its start.',
             code: `test('runs', () => {
                 using _ = clock.run(undefined);

@@ -5,8 +5,7 @@ import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { assertionOf, isExistenceCheck } from '../../../kit/project/assertions.js';
 import { child, childList, walk } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
-import { identityOf } from '../../../kit/project/linted-file.js';
-import { isTestRole } from '../../../kit/project/role.js';
+import { hasTestScenarios } from '../../../kit/project/linted-file.js';
 import { findTestCallback, isTestCallee } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
@@ -28,7 +27,7 @@ export const noExistenceOnlyAssertion = defineRule(
     {
         createOnce(context: Context): Visitor {
             return {
-                before: () => isTestRole(identityOf(context).role),
+                before: () => hasTestScenarios(context),
                 CallExpression(node: AstNode) {
                     if (!isTestCallee(child(node, 'callee'))) {
                         return;

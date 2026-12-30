@@ -8,6 +8,12 @@ const UNIT = '/repo/src/__tests__/title.test.ts';
 ruleTester().run('no-self-comparison', noSelfComparison, {
     invalid: [
         {
+            name: 'A rendered title needs an independent expectation.',
+            code: `expect(title).toBe(title);`,
+            errors: [{ column: 0, line: 1, message: /compares `title` with itself/u }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'A variable cannot be its own expected value in a module test.',
             code: 'expect(title).toBe(title);',
             errors: [{ column: 0, line: 1, message: /compares `title` with itself/u }],

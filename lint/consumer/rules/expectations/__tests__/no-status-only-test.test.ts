@@ -7,6 +7,12 @@ const SPEC = '/repo/specs/api/events/create-event.test.ts';
 ruleTester().run('no-status-only-test', noStatusOnlyTest, {
     invalid: [
         {
+            name: 'A successful request in an Expo test leaves the screen unchecked.',
+            code: `test('opens a card', () => { expect(reply.status).toBe(200); });`,
+            errors: [{ column: 0, line: 1, messageId: 'statusOnlyProbe' }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'A status in a named callback still needs a body or an effect.',
             code: `function saved() { expect(reply.status).toBe(201); }
                 test('creates', saved);`,

@@ -7,6 +7,12 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-existence-only-assertion', noExistenceOnlyAssertion, {
     invalid: [
         {
+            name: 'Finding a headline alone says nothing about its words.',
+            code: `test('shows a headline', () => { expect(headline()).toBeDefined(); });`,
+            errors: [{ column: 0, line: 1, messageId: 'existenceOnly' }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'A const arrow as the body of test.each cannot stop at presence.',
             code: `const saves = title => { expect(load(title)).toBeDefined(); };
                 test.each(['March'])('saves %s', saves);`,

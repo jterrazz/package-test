@@ -5,9 +5,8 @@ import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { assertionOf, isExpectCall } from '../../../kit/project/assertions.js';
 import { child, childList, isSampledValue, nodeStart, walk } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
-import { identityOf } from '../../../kit/project/linted-file.js';
+import { hasTestScenarios } from '../../../kit/project/linted-file.js';
 import { pinnedDatesIn } from '../../../kit/project/pinned-dates.js';
-import { isTestRole } from '../../../kit/project/role.js';
 import { findTestCallback, isTestCallee } from '../../../kit/project/test-calls.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
@@ -44,7 +43,7 @@ export const noSampledValueInTest = defineRule(
     {
         createOnce(context: Context): Visitor {
             return {
-                before: () => isTestRole(identityOf(context).role),
+                before: () => hasTestScenarios(context),
                 CallExpression(node: AstNode) {
                     if (!isTestCallee(child(node, 'callee'))) {
                         return;

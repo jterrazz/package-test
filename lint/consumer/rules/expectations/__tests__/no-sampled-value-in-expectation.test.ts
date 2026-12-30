@@ -7,6 +7,12 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('no-sampled-value-in-expectation', noSampledValueInExpectation, {
     invalid: [
         {
+            name: 'The expected timestamp in an Expo test must be reproducible.',
+            code: `test('stamps', () => { expect(card.at).toBe(Date.now()); });`,
+            errors: [{ column: 44, line: 1, messageId: 'sampledOracle' }],
+            filename: '/repo/src/__tests__/card.render.tsx',
+        },
+        {
             name: 'Keeping the date fixed leaves the UUID, duration and roll unpredictable.',
             code: `test('mints', () => {
                 using _ = clock.at('2026-03-04T09:30:00Z');
