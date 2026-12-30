@@ -12,7 +12,7 @@ import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 
 const APPIUM = 'appium@4.2.0';
-const XCUITEST = 'xcuitest@13.17.2';
+const XCUITEST = 'xcuitest@13.17.3';
 /** WebDriverAgent is built on a simulator's first session: minutes, once. */
 const FIRST_SESSION_MS = 600_000;
 
