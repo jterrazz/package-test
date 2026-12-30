@@ -7,6 +7,18 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('marker-on-one-line', markerOnOneLine, {
     invalid: [
         {
+            name: 'The setup in a Jest render test occupies one line.',
+            code: `test('shows the saved event', () => {
+    // Given - a saved event
+    // with an article
+    const saved = eventWithArticle();
+    // Then - its title is visible
+    expect(title(saved)).toBe('Floods');
+});`,
+            errors: [{ column: 4, line: 2, messageId: 'wrapped' }],
+            filename: '/repo/src/__tests__/event.render.tsx',
+        },
+        {
             name: 'A table follows the same one-line rule as its callback.',
             code: `test.each([1])(
     // Given - a paid order

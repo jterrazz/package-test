@@ -4,8 +4,7 @@ import type { Context } from '@oxlint/plugins';
 import { CATALOGUE_CHAPTER } from '../../../kit/catalogue/chapter.js';
 import { child, identifierName } from '../../../kit/project/ast.js';
 import type { AstNode, Visitor } from '../../../kit/project/ast.js';
-import { identityOf } from '../../../kit/project/linted-file.js';
-import { isTestRole } from '../../../kit/project/role.js';
+import { hasTestScenarios } from '../../../kit/project/linted-file.js';
 import { consumerRows } from '../../catalogue/manifest.js';
 
 const BUILDERS = new Set(['beforeAll', 'beforeEach']);
@@ -27,7 +26,7 @@ export const givenInTheTest = defineRule(
     {
         createOnce(context: Context): Visitor {
             return {
-                before: () => isTestRole(identityOf(context).role),
+                before: () => hasTestScenarios(context),
                 CallExpression(node: AstNode) {
                     const name = identifierName(child(node, 'callee'));
                     // Stryker disable next-line ConditionalExpression: no name is in the set

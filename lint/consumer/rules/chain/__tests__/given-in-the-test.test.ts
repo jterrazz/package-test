@@ -7,6 +7,12 @@ const TEST_FILE = '/repo/src/domain/order.test.ts';
 ruleTester().run('given-in-the-test', givenInTheTest, {
     invalid: [
         {
+            name: 'A Jest render test owns the state its component receives.',
+            code: `beforeEach(() => { saved = saveEvent(); });`,
+            errors: [{ column: 0, line: 1, messageId: 'givenInAHook' }],
+            filename: '/repo/src/__tests__/event.render.tsx',
+        },
+        {
             name: 'The Given, above the tests that stand on it.',
             code: `beforeEach(() => { order = paid(); });`,
             errors: [{ column: 0, line: 1, messageId: 'givenInAHook' }],

@@ -1,5 +1,5 @@
 import { isProductionModule } from './material.js';
-import { projectSegments, roleOf } from './role.js';
+import { isTestRole, projectSegments, roleOf } from './role.js';
 import type { FileIdentity } from './role.js';
 import { specsAnchor } from './specs-anchor.js';
 import type { SpecsAnchor } from './specs-anchor.js';
@@ -34,6 +34,11 @@ export function identityOf(file: LintedFile): FileIdentity {
     const kept = answersFor(file);
     kept.identity ??= roleOf(kept.filename);
     return kept.identity;
+}
+
+/** Jest collects Expo's `.render.tsx` tests separately from the browser component project. */
+export function hasTestScenarios(file: LintedFile): boolean {
+    return isTestRole(identityOf(file).role) || file.physicalFilename.endsWith('.render.tsx');
 }
 
 export function isProductionFile(file: LintedFile): boolean {

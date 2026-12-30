@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { identityOf, isProductionFile, segmentsOf, specsAnchorOf } from '../linted-file.js';
+import {
+    hasTestScenarios,
+    identityOf,
+    isProductionFile,
+    segmentsOf,
+    specsAnchorOf,
+} from '../linted-file.js';
 import type { LintedFile } from '../linted-file.js';
 import { isProductionModule } from '../material.js';
 import { projectSegments, roleOf } from '../role.js';
@@ -12,6 +18,18 @@ const linted = (physicalFilename: string, sourceCode: object = {}): LintedFile =
 });
 
 describe('linted-file', () => {
+    test('checks the steps of Expo render tests without enrolling them in the browser project', () => {
+        // Given - a Jest test next to a helper and a component collected by Vitest
+        const expo = linted('/repo/src/__tests__/card.render.tsx');
+        const helper = linted('/repo/src/__tests__/card.render.fixtures.tsx');
+        const browser = linted('/repo/src/__tests__/card.test.tsx');
+
+        // Then - the two suites tell stories and only the browser runs the component project
+        expect([expo, helper, browser].map(hasTestScenarios)).toStrictEqual([true, false, true]);
+        expect(identityOf(expo).role).toBe('other');
+        expect(identityOf(browser).role).toBe('component');
+    });
+
     test('linted-file — what every rule asks, answered once per file — the answers are the ones the path functions give', () => {
         // Given - a spec under a specs tree
         const path = '/repo/specs/api/users/creation.spec.ts';

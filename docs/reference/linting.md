@@ -103,6 +103,8 @@ The last one refuses a title that opens on a word such as `HTTP`, and has no exc
 
 `given-and-then-markers-present` asks every test for a `// Given -` line, then a `// Then -` line. They are comments, and a fixer may move or rewrite a comment while the check stays green. Two habits avoid it.
 
+Jest collects Expo render tests named `*.render.tsx`. State the setup inside each test and keep each marker on one line. An optional `// When -` belongs between Given and Then. Use fixed inputs and check the rendered value. The rules also catch self-comparisons, presence or status as the only assertion, groups of partial checks on the same content and fresh clock readings in the input or expectation. These checks leave the choice of runner to the project. Vitest still collects browser components under `*.test.tsx`.
+
 **Put a marker between two statements.** With `one-var` in its `always` mode (oxlint 1.83 and later), the fixer joins neighbouring `const`, and the marker ends up inside a declaration:
 
 ```typescript
