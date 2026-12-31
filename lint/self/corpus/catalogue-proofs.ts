@@ -110,6 +110,7 @@ export const TOOLCHAIN_ROWS = new Set(
 
 export const handedToTheToolchain = new Set([
     ...(testPreset().layers ?? []).map(({ name }) => name),
+    ...(testPreset({ productExamples: true }).layers ?? []).map(({ name }) => name),
     ...(testPreset().names ?? []).map(({ name }) => name),
     ...(self().names ?? []).map(({ name }) => name),
 ]);

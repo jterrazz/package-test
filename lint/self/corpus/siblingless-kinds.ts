@@ -75,6 +75,7 @@ export const SIBLINGLESS_KINDS: SiblinglessKind[] = [
             'lint/kit/catalogue/row.ts',
             'lint/kit/checker/registry.ts',
             'lint/kit/project/rule.ts',
+            'lint/consumer/rulebook/options.ts',
         ),
         name: 'type-only declaration',
         why: 'it declares a shape and executes nothing; the compiler is its test, and the consumer module `specs/cli/tsc/__fixtures__/consumer/consumer.ts` holds, against the installed declarations, what the compiler must refuse',
