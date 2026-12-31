@@ -8,23 +8,21 @@ import {
     SPECIAL_FOLDERS,
     whyOf,
 } from '@jterrazz/typescript/rules';
-import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import STANDARD from '../../../src/standard/standard.js';
 import { CATALOGUE_CHAPTER } from '../../kit/catalogue/chapter.js';
 import { derivedProjects, specificationModules } from '../../kit/project/derived-projects.js';
-import { isRecord } from '../../kit/project/json-shape.js';
 import { packagesLoadedFor } from '../../kit/project/loaded-packages.js';
 import { TEST_SECTION } from '../../kit/project/test-section.js';
 import { consumerRows, recommendedRules } from '../catalogue/manifest.js';
 import { BUN_SETTINGS, bunOnTests, loadedOnBun, onBun } from './bun.js';
 import { importRulesForSpecifications } from './import.js';
+import { loadedByName } from './loaded-by-name.js';
+import type { TestPresetOptions } from './options.js';
 import { vitestOnTests } from './vitest.js';
 
 type Lesson = Pick<ArchitectureRule, 'read' | 'why'>;
-
-export type TestPresetOptions = { runner?: 'bun' | 'vitest' };
 
 function taughtBy(name: string): Lesson {
     const row = rowNamed(consumerRows, name);
@@ -245,25 +243,26 @@ export const TEST_COMMENT_OPENINGS: readonly string[] = Object.freeze([
 // Stryker disable next-line LogicalOperator: the standard always states its test section; the type keeps every section optional
 const TEST_STANDARD = STANDARD.test ?? {};
 
-const recordOf = (value: unknown): Readonly<Record<string, unknown>> =>
-    isRecord(value) ? value : {};
+const EXAMPLE_FILE = String.raw`\.(stories|journey|design)${SOURCE}`;
+const EXAMPLE_FOLDER = '(^|/)(__design__|__fixtures__)/';
+const EXAMPLES: ArchitectureRule = {
+    ...taughtBy('product-examples-outside-production'),
+    name: 'product-examples-outside-production',
+    fix: 'pass values and callbacks into production components from a development entry',
+    from: { pathNot: either([TEST_CODE, EXAMPLE_FOLDER, EXAMPLE_FILE, '(^|/)specs/']) },
+    to: { path: either([EXAMPLE_FOLDER, EXAMPLE_FILE]) },
+};
 
-// outside: the files a project's test section names for vitest to load by their path (the component project's `wrap`), which no import reaches.
-function loadedByName(section: Readonly<Record<string, unknown>>): string[] {
-    return Object.values(recordOf(section.projects)).flatMap((project) => {
-        const { root, wrap } = recordOf(project);
-        return typeof wrap === 'string'
-            ? [posix.normalize(typeof root === 'string' ? posix.join(root, wrap) : wrap)]
-            : [];
-    });
-}
-
-export function testPreset({ runner = 'vitest' }: TestPresetOptions = {}): Preset {
+export function testPreset({
+    runner = 'vitest',
+    productExamples = false,
+}: TestPresetOptions = {}): Preset {
     const runsOnBun = runner === 'bun';
     const bunOverrides = runsOnBun ? [bunOnTests] : [];
     return {
         baseline: [TEST_SECTION],
-        layers: layersFor(runner),
+        ...(productExamples === false ? {} : { productExamples }),
+        layers: [...layersFor(runner), ...(productExamples === false ? [] : [EXAMPLES])],
         name: TEST_SECTION,
         names: NAMES,
         oxlint: {

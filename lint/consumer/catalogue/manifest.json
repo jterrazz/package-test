@@ -654,6 +654,17 @@
         {
             "audience": "consumer",
             "channel": "toolchain",
+            "sentence": "With `test({ productExamples: true })`, production modules cannot import local design examples, journeys or shared fixture folders.",
+            "specification": "model",
+            "family": "imports",
+            "fix": "Pass values and callbacks into production components from a development entry.",
+            "name": "product-examples-outside-production",
+            "rationale": "A production bundle must not load a scenario or fake data through a re-export.",
+            "reach": "all"
+        },
+        {
+            "audience": "consumer",
+            "channel": "toolchain",
             "sentence": "A test file imports no second test runtime: `@testing-library/*`, `happy-dom`, `jsdom`, `vitest/browser`, `vitest-browser-*`, `@vitest/browser*`, `msw`, `msw/*`, `nock`, `sinon`, `vitest-mock-extended`, `jest`, `@jest/*`, `mockdate`, `playwright`, `playwright-core`, `@playwright/test`, `webdriverio` and `appium` are errors, one layer per seam (`no-second-test-runtime-<seam>`), each named with what replaces it; `react-dom/server` is one too, in the `module` role alone. `bun:test` is the second runner of a project on vitest. On a project `bun test` runs (`test({ runner: 'bun' })`), a test file imports no runner at all, `bun:test`, `vitest`, `@vitest/*`, `jest` and `@jest/*` alike: `bun test` puts `describe`, `test`, `expect` and `vi` in scope, an import of `bun:test` takes them away, and no rule reads a call it brings. Reach: the roles that RUN a test (`module`, `component`, `spec`, `specification`); a fixture project's config and a providers module under `specs/` legitimately name the adapter.",
             "specification": "model",
             "family": "imports",
