@@ -9,7 +9,7 @@ const TEST_FILE = /\.test\.[cm]?[jt]s$/u;
 export type StackFrame = { column: number; file: string; line: number };
 
 // invariant: a frame's location, in either shape V8 prints it in: `at fn (<location>)` or `at <location>`.
-const FRAME_LOCATION = /^at (?:.*? \((?<wrapped>[^()]+)\)|(?:async )?(?<bare>[^()\s]+))$/u;
+const FRAME_LOCATION = /^at (?:.*? \((?<wrapped>.+)\)|(?:async )?(?<bare>.+))$/u;
 
 const POSITION = /^(?<file>.+):(?<line>\d+):(?<column>\d+)$/u;
 

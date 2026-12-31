@@ -44,14 +44,18 @@ describe('caller', () => {
             'Error: expected at /not/a/frame.ts:1:1',
             '    at Object.run (/work/specs/a.spec.ts:3:5)',
             '    at async file:///work/specs/b.spec.ts:7:9',
+            '    at run (/work (test)/specs/one file.spec.ts:3:7)',
+            '    at async /work (test)/specs/one file.spec.ts:5:8',
             '    at node:internal/process/task_queues:95:5',
             '    at new Promise (<anonymous>)',
         ].join('\n');
 
-        // Then - the two frames of files, innermost first
+        // Then - the frames of files, innermost first
         expect(stackFrames(stack)).toStrictEqual([
             { column: 5, file: '/work/specs/a.spec.ts', line: 3 },
             { column: 9, file: '/work/specs/b.spec.ts', line: 7 },
+            { column: 7, file: '/work (test)/specs/one file.spec.ts', line: 3 },
+            { column: 8, file: '/work (test)/specs/one file.spec.ts', line: 5 },
         ]);
     });
 

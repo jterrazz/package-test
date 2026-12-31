@@ -306,4 +306,38 @@ describe('preset', () => {
             path: String.raw`\.(test\.tsx?|spec\.ts|specification\.tsx?)$`,
         });
     });
+
+    test('only an opted-in preset supplies source roots and tells how to fix an import', () => {
+        // Given - a product that enables local examples
+        const preset = testPreset({ productExamples: true });
+        const rule = lawNamed(preset, 'product-examples-outside-production');
+
+        // Then - the default stays untouched and the product gets an actionable hint
+        expect(rule?.fix).toBe(
+            'pass values and callbacks into production components from a development entry',
+        );
+        expect(preset).toHaveProperty('productExamples', true);
+        expect(lawNamed(testPreset(), 'product-examples-outside-production')).toBeUndefined();
+        expect(testPreset()).not.toHaveProperty('productExamples');
+    });
+
+    test('only development examples can read shared product fixtures', () => {
+        // Given - the product opts into local declarations
+        const preset = testPreset({ productExamples: true });
+        // When - a dependency enters the example tree
+        const rule = lawNamed(preset, 'product-examples-outside-production');
+        const blocked = (from: string, to: string) =>
+            new RegExp(String(rule?.to.path), 'u').test(to) &&
+            !new RegExp(String(rule?.from.pathNot), 'u').test(from);
+        // Then - production cannot load a fixture through a barrel or a story
+        expect(blocked('src/index.ts', 'src/item/card.ts')).toBe(false);
+        expect(blocked('src/index.ts', 'src/item/__fixtures__/items.ts')).toBe(true);
+        expect(blocked('src/item.tsx', 'src/item/__design__/item.design.tsx')).toBe(true);
+        expect(
+            blocked('src/item/__design__/item.design.tsx', 'src/item/__fixtures__/items.ts'),
+        ).toBe(false);
+        expect(blocked('src/item/__tests__/item.test.tsx', 'src/item/__fixtures__/items.ts')).toBe(
+            false,
+        );
+    });
 });
